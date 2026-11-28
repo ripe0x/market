@@ -11,7 +11,8 @@ import {ActionBase} from "./ActionBase.sol";
 
 /// @title CoveredNFTPurchase
 /// @notice A Holder order that lets its token's owner buy one escrowed ordinary ERC721 for a
-/// fixed ETH price. The order holds the NFT before activation. Activation snapshots the ERC2981
+/// fixed ETH price. The order holds the NFT from activation; if the issuer still holds it then,
+/// this contract moves it in with the approval the issuer granted it. Activation snapshots the ERC2981
 /// royalty recipient and amount for that price, within the issuer's cap. Execution takes the
 /// exact price, delivers the NFT and credits the royalty and proceeds, which the beneficiaries
 /// withdraw from the order. No trading fee applies. A price of zero is allowed.
@@ -44,13 +45,13 @@ contract CoveredNFTPurchase is ActionBase {
     constructor(Market market_) ActionBase(market_) {}
 
     /// @return abi.encode(address royaltyTo, uint256 royalty), fixed for the order's life.
-    function validate(address order, bytes calldata config) external view returns (bytes memory) {
-        Order o = _validating(order);
+    function onActivate(address order, bytes calldata config) external returns (bytes memory) {
+        Order o = _activating(order);
         if (o.admission() != Admission.Holder || o.residual() != o.issuer()) revert Unsupported();
         Config memory c = abi.decode(config, (Config));
         if (address(c.nft) == address(market.actions())) revert Unsupported();
         if (c.proceedsTo == address(0) || c.maxRoyaltyBps > 10_000) revert InvalidConfig();
-        if (c.nft.ownerOf(c.tokenId) != order) revert NotCovered();
+        _escrow(o, c.nft, c.tokenId);
         address royaltyTo;
         uint256 royalty;
         if (ERC165Checker.supportsInterface(address(c.nft), type(IERC2981).interfaceId)) {

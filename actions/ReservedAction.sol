@@ -35,8 +35,8 @@ contract ReservedAction is ActionBase {
     constructor(Market market_) ActionBase(market_) {}
 
     /// @return abi.encode(bytes32 targetCodehash)
-    function validate(address order, bytes calldata config) external view returns (bytes memory) {
-        Order o = _validating(order);
+    function onActivate(address order, bytes calldata config) external view returns (bytes memory) {
+        Order o = _activating(order);
         Config memory c = abi.decode(config, (Config));
         if (
             address(c.target).code.length == 0 || c.operation.length == 0 || c.targetValue > c.price

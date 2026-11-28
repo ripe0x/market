@@ -12,7 +12,7 @@ Market is a permissionless protocol for orders over authorized contract actions.
 | Admission | `Public`: any account the action accepts may execute, repeatedly until the action reports completion. `Holder`: only the current owner of the order's Actions token, in one call that must complete. |
 | Deadline | Exclusive. At `block.timestamp >= deadline` execution and token transfer stop. Zero never expires. |
 | Residual | The beneficiary of backing and native surplus once the order is not live. Never zero. |
-| Activation terms | Bytes the action returns from `validate`, stored once at activation. |
+| Activation terms | Bytes the action returns from `onActivate`, stored once at activation. |
 | Credit | ETH inside an order reserved for a beneficiary. |
 
 ## Market
@@ -22,7 +22,8 @@ Immutable, no admin, no fee. Deploys `Actions` and the `Order` implementation in
 - `create(OrderSpec spec, bytes32 salt) payable`: validates and deploys a Pending order issued by `msg.sender`, forwarding `msg.value`. Sets `isOrder[order] = true` before any callback can run, then emits `Created(order, issuer, action, salt, spec)`.
   - Reverts `ZeroResidual` for a zero residual, `NoActionCode` for an action without code, `DelegatedAction` for an EIP-7702 delegation designator, `Clones.CloneArgumentsTooLong` for a config too long for clone code (limit 24,430 config bytes), and the clone's `FailedDeployment` if the address is taken.
 - A deadline at or before now is accepted: the order is created Pending and expired, can never activate, and its residual can `release` backing that was sent to the predicted address early. No check in `create` depends on time. The address commits the action's runtime code hash and `create` requires the action to have code and not be an EIP-7702 delegation, so an action whose code can change moves or blocks its predicted addresses; the shipped actions are immutable.
-- `createAndActivate(spec, salt) payable`: `create`, then activates that order. Backing must already be at the predicted address or be the ETH sent.
+- `createAndActivate(spec, salt) payable`: `create`, then activates that order. Backing is the ETH sent, backing already at the predicted address, or backing the action brings in during activation.
+- `createAndActivateMany(specs, salts)`: `createAndActivate` for each pair, issued by the caller, in one call that succeeds or reverts as a whole. No ETH.
 - `orderAddress(issuer, spec, salt) view`: the address `create` would deploy for `issuer` while the action has its current runtime code. It does not check the deadline.
 - `isOrder(account)`: true only for orders this Market created.
 
@@ -42,13 +43,13 @@ Read from the clone's own code: `issuer()`, `action()`, `actionCodehash()`, `adm
 
 `phase()` (transient) is Idle, Activating, Executing, Releasing or Withdrawing. Every state-changing entrypoint requires Idle, so an order never runs two operations at once. Independent orders remain composable within one transaction.
 
-Readable context: `actor()` (caller of the current execute or release), `suppliedValue()`, `releaseRecipient()`, `activationTerms()`, `creditOf(beneficiary)`, `totalCredits()`, `freeBalance()` (`balance - totalCredits`), `isExpired()`, `isLive()` (Live, Idle and unexpired), `previewActivation()` (advisory `validate` through the real account).
+Readable context: `actor()` (caller of the current execute or release), `suppliedValue()`, `releaseRecipient()`, `activationTerms()`, `creditOf(beneficiary)`, `totalCredits()`, `freeBalance()` (`balance - totalCredits`), `isExpired()`, `isLive()` (Live, Idle and unexpired).
 
 ### Lifecycle
 
 | Function | Caller | Allowed from | Effect |
 | --- | --- | --- | --- |
-| `activate()` | issuer, or Market inside `createAndActivate` | Pending, before deadline | `validate`, store terms, Live; a Holder order mints its token to the issuer without a receiver callback |
+| `activate()` | issuer, or Market inside `createAndActivate` | Pending, before deadline | `onActivate` (phase Activating), store terms, Live; a Holder order mints its token to the issuer without a receiver callback |
 | `execute(input) payable` | Public: anyone. Holder: token owner | Live, before deadline | `onExecute`; `complete` ends the order as Completed and burns a Holder token; a Holder order reverts `Incomplete` otherwise |
 | `cancel()` | issuer | Pending (either admission) or Live Public, before deadline | Canceled |
 | `surrender()` | token owner | Live Holder, before deadline | Surrendered, burns |
@@ -92,13 +93,15 @@ ERC721 named "Market Actions" (`ACTION`). Token id = order address, for Holder o
 
 ```solidity
 interface IAction {
-    function validate(address order, bytes calldata config) external view returns (bytes memory activationTerms);
+    function onActivate(address order, bytes calldata config) external returns (bytes memory activationTerms);
     function onExecute(address actor, uint256 suppliedValue, bytes calldata config, bytes calldata activationTerms, bytes calldata input)
         external returns (bool complete, bytes memory result);
     function onRelease(address actor, address recipient, bytes calldata config, bytes calldata activationTerms, bytes calldata input)
         external returns (bytes memory result);
 }
 ```
+
+`onActivate` puts backing in place and checks it. It may move the issuer's own assets into the order using approvals the issuer granted to the implementation, and must check the result by state; a revert leaves the order Pending and undoes the move.
 
 Anyone can call an action directly with any arguments. An implementation must authenticate that `msg.sender` is a Market order bound to it, in the matching phase, with `actor`, `suppliedValue`, `releaseRecipient`, config and activation terms equal to the order's readable values. `actions/ActionBase.sol` does this.
 

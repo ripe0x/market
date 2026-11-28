@@ -23,6 +23,7 @@ contract Market {
     error NoActionCode();
     error DelegatedAction();
     error ZeroResidual();
+    error LengthMismatch();
 
     constructor() {
         actions = new Actions(address(this));
@@ -45,11 +46,25 @@ contract Market {
         emit Created(order, msg.sender, spec.action, salt, spec);
     }
 
-    /// @notice Create an order and activate it in the same call. Backing must already be at the
-    /// predicted address or be the ETH sent.
-    function createAndActivate(OrderSpec calldata spec, bytes32 salt) external payable returns (Order order) {
+    /// @notice Create an order and activate it in the same call. Backing is the ETH sent,
+    /// backing already at the predicted address, or backing the action brings in during
+    /// activation.
+    function createAndActivate(OrderSpec calldata spec, bytes32 salt) public payable returns (Order order) {
         order = create(spec, salt);
         order.activate();
+    }
+
+    /// @notice `createAndActivate` for each spec and salt, all issued by the caller, in one
+    /// transaction that succeeds or reverts as a whole. Carries no ETH.
+    function createAndActivateMany(OrderSpec[] calldata specs, bytes32[] calldata salts)
+        external
+        returns (Order[] memory orders)
+    {
+        if (specs.length != salts.length) revert LengthMismatch();
+        orders = new Order[](specs.length);
+        for (uint256 i; i < specs.length; ++i) {
+            orders[i] = createAndActivate(specs[i], salts[i]);
+        }
     }
 
     /// @notice The address `create` deploys to for `issuer` while `spec.action` has its current

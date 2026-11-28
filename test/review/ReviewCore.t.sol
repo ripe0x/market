@@ -32,7 +32,7 @@ contract ProbeAction is IAction {
         returnComplete = v;
     }
 
-    function validate(address order, bytes calldata) external view returns (bytes memory) {
+    function onActivate(address order, bytes calldata) external view returns (bytes memory) {
         require(msg.sender == order, "notorder");
         require(market.isOrder(order), "notmkt");
         return "";

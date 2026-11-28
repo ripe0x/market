@@ -19,6 +19,18 @@ contract GasTest is Base {
         Order sale = market.createAndActivate(saleSpec, sSalt);
         vm.snapshotGasLastCall("create+activate sale");
 
+        // ---- sale listed in one call: the action pulls the seller's token in (D513) ----
+        nft.mint(seller, 1_000);
+        vm.prank(seller);
+        nft.setApprovalForAll(address(exchange), true);
+        OrderSpec memory pullSpec =
+            _spec(address(exchange), Admission.Public, 0, seller, _saleConfig(address(nft), 1_000, _fixed(price), seller, 10_000));
+        vm.prank(seller);
+        market.createAndActivate(pullSpec, keccak256("gas-pull"));
+        vm.snapshotGasLastCall("create+activate sale, pulled");
+        vm.prank(seller);
+        nft.setApprovalForAll(address(exchange), false);
+
         // ---- sale: execute ----
         vm.prank(buyer);
         sale.execute{value: price}(abi.encode(buyer, price, uint64(0)));

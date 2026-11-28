@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IAction, Order, Phase} from "../src/Order.sol";
 import {Market} from "../src/Market.sol";
 
@@ -13,15 +14,31 @@ abstract contract ActionBase is IAction {
 
     error NotAuthorized();
     error NothingToRelease();
+    error NotEscrowed();
 
     constructor(Market market_) {
         market = market_;
     }
 
-    /// @dev For validate: the order itself asks, during activation or a preview.
-    function _validating(address order) internal view returns (Order o) {
+    /// @dev For onActivate: the genuine order, inside its own `activate`. The Activating phase is
+    /// what makes moving the issuer's assets safe. An order in that phase makes no call but this
+    /// one (`Order.call` refuses it), and makes it with its own `config()`, so the config argument
+    /// needs no separate check.
+    function _activating(address order) internal view returns (Order o) {
         if (msg.sender != order) revert NotAuthorized();
         o = _bound();
+        if (o.phase() != Phase.Activating) revert NotAuthorized();
+    }
+
+    /// @dev Escrow `id` in the activating order. If the issuer still holds it, move it in with the
+    /// approval the issuer granted this contract, then check custody by ownerOf. Only the issuer's
+    /// own token, only into its own order.
+    function _escrow(Order o, IERC721 nft, uint256 id) internal {
+        address held = nft.ownerOf(id);
+        if (held == address(o)) return;
+        if (held != o.issuer()) revert NotEscrowed();
+        nft.transferFrom(held, address(o), id);
+        if (nft.ownerOf(id) != address(o)) revert NotEscrowed();
     }
 
     function _executing(address actor, uint256 value, bytes calldata config, bytes calldata terms)
