@@ -1,5 +1,20 @@
 # Status
 
+## Activation pull and many listings (D513), 2026-11-28
+
+Branch `claude/activation-pull`. `IAction.validate` (view) became `onActivate`; `ExchangeAction` sales and `CoveredNFTPurchase` move the issuer's named token into its own order at activation with the issuer's approval to the action; `Market.createAndActivateMany`; `previewActivation` removed. Owner approved the design on 2026-11-28 (DECISIONS D513).
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Changed and dependent suites | `forge test --match-path "test/{ActivationEscrow,Core,ListingRecovery,Exchange,Covered,Credits,Reserved,Smoke,FillVerifier,Acquire,ActionsToken,BidApproval}.t.sol"` | 228 passed, 0 failed. ActivationEscrow 25 (one-call listing, per-token and approve-all, no approval, stranger, ERC721 operator and non-issuer holders, direct hook calls, a hostile action driving a victim's activation, failed activation undoing the pull, covered rights with expiry and surrender round trips, Actions-token resale, a collection re-entering six entry points, a diverting collection, many: all listed, all or nothing, length mismatch, non-payable). |
+| Review and invariant suites | `forge test --match-path "test/review/*"`; `forge test --match-path "test/{Invariant,Gas}.t.sol" --isolate` | All passed (default invariant profile, not the deep campaign). |
+| Gas | `forge test --match-path test/Gas.t.sol --isolate` | create+activate sale 303,694 (+1,508); one-call pulled listing 339,221; covered issue 157,303; sale execute 168,597; bid create 219,060; bid execute 162,022. |
+| Mainnet fork | `forge test --match-path test/fork/NFTFork.t.sol --isolate` | 6 passed at block 26,450,000, including one-call listings of BAYC, Azuki (ERC721A), Opepen and Chimpers that then sell with expected proceeds. |
+| Sizes | `forge build --sizes` | Runtime Market 2,367, Order 7,220, Actions 7,803, ExchangeAction 10,555, CoveredNFTPurchase 5,557, ReservedAction 4,346 bytes. |
+| Independent review | Separate agent, adversarial and economic pass over the diff | No critical, high or medium finding. Two lows fixed: docs described a config check the code had removed; STATUS and DEPLOYMENT were stale. Its five real-contract checks were added to ActivationEscrow. Measured 45 listings in one `createAndActivateMany` at 13,718,935 execution gas with warm storage (an underestimate). |
+
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; Sepolia deployment of D513 (candidate addresses in DEPLOYMENT.md); a cold-state mainnet measurement of a 40-listing batch (the client uses 40 per transaction off Sepolia, 8 on Sepolia); how many calls real wallets accept in one EIP-5792 batch. Approve-all to `ExchangeAction` is now the normal listing path, so a future defect in its bid path would expose every lister's approved collection, not just bid sellers'.
+
 ## Mainnet readiness, 2026-11-25
 
 Protocol PRs #17 and #18 merged to `main` (merge commit `c671b3c`); client PRs #7 and #8 merged to client `main` (`eddca79`). Production bytecode unchanged from `45492b9`.

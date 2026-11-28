@@ -5,7 +5,7 @@ import {IERC721Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.s
 import {Base} from "./utils/Base.sol";
 import {TestNFT, RoyaltyNFT} from "./utils/Mocks.sol";
 import {Market} from "../src/Market.sol";
-import {Admission, Order, OrderSpec, OrderState} from "../src/Order.sol";
+import {Admission, Order, OrderSpec, OrderState, IAction} from "../src/Order.sol";
 import {ActionBase} from "../actions/ActionBase.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
 import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
@@ -66,6 +66,26 @@ contract DivertingNFT is TestNFT {
     function transferFrom(address from, address, uint256 id) public override {
         super.transferFrom(from, sink, id);
     }
+}
+
+/// Hostile action: during its own order's activation, tries to drive ExchangeAction's hook for
+/// a victim's pending ExchangeAction order and to activate that order.
+contract HostileAction is IAction {
+    ExchangeAction ex;
+    address victim;
+    bytes victimCfg;
+    uint256 public succeeded;
+    constructor(ExchangeAction e) { ex = e; }
+    function arm(address v, bytes memory c) external { victim = v; victimCfg = c; }
+    function onActivate(address, bytes calldata) external returns (bytes memory) {
+        (bool a,) = address(ex).call(abi.encodeCall(ExchangeAction.onActivate, (victim, victimCfg)));
+        (bool b,) = victim.call(abi.encodeCall(Order.activate, ()));
+        if (a) ++succeeded;
+        if (b) ++succeeded;
+        return "";
+    }
+    function onExecute(address, uint256, bytes calldata, bytes calldata, bytes calldata) external pure returns (bool, bytes memory) { return (true, ""); }
+    function onRelease(address, address, bytes calldata, bytes calldata, bytes calldata) external pure returns (bytes memory) { return ""; }
 }
 
 /// Activation moves the issuer's own named token into its own order with the approval the issuer
@@ -369,5 +389,79 @@ contract ActivationEscrowTest is Base {
         vm.prank(seller);
         (bool ok,) = address(market).call{value: 1}(abi.encodeCall(Market.createAndActivateMany, (specs, salts)));
         assertFalse(ok, "non-payable");
+    }
+
+    function _saleSpec(address who, uint256 id, uint64 deadline) internal view returns (OrderSpec memory) {
+        return _spec(address(exchange), Admission.Public, deadline, who, _saleConfig(address(nft), id, _fixed(1 ether), who, 10_000));
+    }
+
+    // ---- from the independent review: operators, a hostile action, covered round trips ----
+
+    function test_operatorCannotPullOwnersToken() public {
+        nft.mint(seller, 1);
+        vm.startPrank(seller);
+        nft.setApprovalForAll(address(exchange), true);
+        nft.setApprovalForAll(attacker, true); // attacker is a full ERC721 operator for seller
+        vm.stopPrank();
+        vm.prank(attacker);
+        vm.expectRevert(ActionBase.NotEscrowed.selector);
+        market.createAndActivate(_saleSpec(attacker, 1, 0), bytes32(uint256(1)));
+        assertEq(nft.ownerOf(1), seller);
+    }
+
+    function test_hostileActionCannotDriveVictimActivation() public {
+        nft.mint(seller, 2);
+        vm.prank(seller);
+        nft.setApprovalForAll(address(exchange), true);
+        OrderSpec memory vs = _saleSpec(seller, 2, 0);
+        vm.prank(seller);
+        Order victim = market.create(vs, bytes32(uint256(5)));
+        HostileAction h = new HostileAction(exchange);
+        h.arm(address(victim), vs.config);
+        vm.prank(attacker);
+        market.createAndActivate(_spec(address(h), Admission.Public, 0, attacker, hex"01"), bytes32(uint256(6)));
+        assertEq(h.succeeded(), 0);
+        assertEq(nft.ownerOf(2), seller);
+        assertEq(uint8(victim.state()), uint8(OrderState.Pending));
+    }
+
+    function test_coveredPull_expiry_release_roundTrip() public {
+        nft.mint(issuer, 3);
+        vm.prank(issuer);
+        nft.setApprovalForAll(address(covered), true);
+        OrderSpec memory spec = _spec(address(covered), Admission.Holder, uint64(block.timestamp + 100), issuer, _coveredConfig(address(nft), 3, 1 ether, issuer, 10_000));
+        vm.prank(issuer);
+        Order o = market.createAndActivate(spec, bytes32(uint256(1)));
+        assertEq(nft.ownerOf(3), address(o));
+        vm.prank(issuer);
+        actions.transferFrom(issuer, holder, _id(o));
+        skip(200);
+        o.finalizeExpiry();
+        vm.prank(issuer);
+        o.release(issuer, "");
+        assertEq(nft.ownerOf(3), issuer, "issuer recovers after expiry");
+        assertEq(actions.balanceOf(holder), 0);
+    }
+
+    function test_coveredPull_holderSurrender_release() public {
+        nft.mint(issuer, 4);
+        vm.prank(issuer);
+        nft.setApprovalForAll(address(covered), true);
+        OrderSpec memory spec = _spec(address(covered), Admission.Holder, 0, issuer, _coveredConfig(address(nft), 4, 1 ether, issuer, 10_000));
+        vm.prank(issuer);
+        Order o = market.createAndActivate(spec, bytes32(uint256(1)));
+        vm.prank(issuer);
+        actions.transferFrom(issuer, holder, _id(o));
+        vm.prank(attacker);
+        vm.expectRevert();
+        o.release(attacker, "");
+        vm.prank(holder);
+        o.surrender();
+        vm.prank(attacker);
+        vm.expectRevert();
+        o.release(issuer, ""); // stranger to residual: action refuses non-residual actor
+        vm.prank(issuer);
+        o.release(issuer, "");
+        assertEq(nft.ownerOf(4), issuer);
     }
 }

@@ -21,9 +21,9 @@ abstract contract ActionBase is IAction {
     }
 
     /// @dev For onActivate: the genuine order, inside its own `activate`. The Activating phase is
-    /// what makes moving the issuer's assets safe. An order in that phase makes no call but this
-    /// one (`Order.call` refuses it), and makes it with its own `config()`, so the config argument
-    /// needs no separate check.
+    /// what makes moving the issuer's assets safe. In that phase an order calls only this hook,
+    /// with its own `config()`, and then `Actions.mint`; `Order.call` refuses the phase. So the
+    /// config argument needs no separate check.
     function _activating(address order) internal view returns (Order o) {
         if (msg.sender != order) revert NotAuthorized();
         o = _bound();

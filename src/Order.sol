@@ -49,7 +49,10 @@ interface IAction {
     /// @notice Put backing in place and check it, with the terms, before the order goes live.
     /// Called only by the order, inside `activate`, while its phase is Activating. An
     /// implementation may move the issuer's own assets into the order with approvals the issuer
-    /// granted to the implementation; it must check the result by state. A revert leaves the
+    /// granted to the implementation, but only after authenticating that the caller is a Market
+    /// order bound to it, in phase Activating (as `ActionBase._activating` does), only from that
+    /// order's issuer, and only for an order whose residual the implementation requires to be the
+    /// issuer. It must check the result by state. A revert leaves the
     /// order Pending and undoes any such move. The order stores the returned bytes once as its
     /// activation terms.
     function onActivate(address order, bytes calldata config) external returns (bytes memory activationTerms);
