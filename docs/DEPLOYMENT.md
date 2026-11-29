@@ -5,12 +5,12 @@
 | Chain | Chain ID | Status |
 | --- | --- | --- |
 | Local simulation | 31337 | Unified action candidate implemented here; **not deployed** to any public chain |
-| Ethereum Sepolia | 11155111 | **D512 candidate deployed 2026-11-25**, blocks 12,211,840 to 12,211,844 (addresses under "Superseded" below). **The current candidate (D513) is not deployed yet.** The pre-D512 contracts and the legacy order-only release of 2026-11-16 also remain live on Sepolia. |
+| Ethereum Sepolia | 11155111 | **D513 candidate deployed 2026-11-28**, blocks 12,233,732 to 12,233,733, from branch `claude/activation-pull` at `5f6fb87` before its merge to main (owner's choice). Addresses in the D513 table below. The D512 candidate, the pre-D512 contracts and the legacy order-only release of 2026-11-16 also remain live on Sepolia. |
 | Ethereum mainnet | 1 | **Not deployed.** Any future deployment needs a frozen candidate, rehearsal, review and the owner's explicit approval. |
 
 ## Unified action candidate addresses, 2026-11-28 (D513)
 
-Source: branch `claude/activation-pull` (commit recorded in STATUS.md). Salt `keccak256("market.actions.v1")`, standard CREATE2 deployer `0x4e59b44847b379578588920cA78FbF26c0B4956C`, FeeConfig admin `0xCB43078C32423F5348Cab5885911C3B5faE217F9`, fee recipient `0xD4ba7cA95f3983514DDa317C4428CDb8F59c7e72`. Computed by `forge script script/Deploy.s.sol` (simulation). **Not deployed on any public chain.** These addresses run different code from every earlier table; never attach the new ABI (`onActivate`, `createAndActivateMany`) to an earlier address.
+Source: branch `claude/activation-pull` (commit recorded in STATUS.md). Salt `keccak256("market.actions.v1")`, standard CREATE2 deployer `0x4e59b44847b379578588920cA78FbF26c0B4956C`, FeeConfig admin `0xCB43078C32423F5348Cab5885911C3B5faE217F9`, fee recipient `0xD4ba7cA95f3983514DDa317C4428CDb8F59c7e72`. Computed by `forge script script/Deploy.s.sol` (simulation). **Deployed on Sepolia 2026-11-28** (blocks 12,233,732 to 12,233,733, signer `0xCB43078C32423F5348Cab5885911C3B5faE217F9`); all nine on-chain code hashes and all eleven contract links read back and match the client manifest. Not deployed on mainnet. These addresses run different code from every earlier table; never attach the new ABI (`onActivate`, `createAndActivateMany`) to an earlier address.
 
 | Contract | Computed address | keccak of compiler runtime (immutables unfilled) |
 | --- | --- | --- |
