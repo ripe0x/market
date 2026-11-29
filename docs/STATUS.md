@@ -1,5 +1,22 @@
 # Status
 
+## Activation pull and many listings (D513), 2026-11-28
+
+Branch `claude/activation-pull`. `IAction.validate` (view) became `onActivate`; `ExchangeAction` sales and `CoveredNFTPurchase` move the issuer's named token into its own order at activation with the issuer's approval to the action; `Market.createAndActivateMany`; `previewActivation` removed. Owner approved the design on 2026-11-28 (DECISIONS D513).
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Changed and dependent suites | `forge test --match-path "test/{ActivationEscrow,Core,ListingRecovery,Exchange,Covered,Credits,Reserved,Smoke,FillVerifier,Acquire,ActionsToken,BidApproval}.t.sol"` | 228 passed, 0 failed. ActivationEscrow 25 (one-call listing, per-token and approve-all, no approval, stranger, ERC721 operator and non-issuer holders, direct hook calls, a hostile action driving a victim's activation, failed activation undoing the pull, covered rights with expiry and surrender round trips, Actions-token resale, a collection re-entering six entry points, a diverting collection, many: all listed, all or nothing, length mismatch, non-payable). |
+| Review and invariant suites | `forge test --match-path "test/review/*"`; `forge test --match-path "test/{Invariant,Gas}.t.sol" --isolate` | All passed (default invariant profile, not the deep campaign). |
+| Gas | `forge test --match-path test/Gas.t.sol --isolate` | create+activate sale 303,694 (+1,508); one-call pulled listing 339,221; covered issue 157,303; sale execute 168,597; bid create 219,060; bid execute 162,022. |
+| Sepolia deployment | owner ran `forge script script/Deploy.s.sol --rpc-url https://sepolia.gateway.tenderly.co --account ripe0x --broadcast -g 900` from `5f6fb87` | 5 transactions succeeded, blocks 12,233,732 to 12,233,733, 0.00672 ETH. Readback: nine code hashes match the client manifest; eleven contract links (`implementation`, `actions`, `market`, `fees`, `exchange`, `covered`) match. Deployed before PR #20 merged; a merge that changes contract code would leave Sepolia behind main. |
+| Mainnet fork | `forge test --match-path test/fork/NFTFork.t.sol --isolate` | 6 passed at block 26,450,000, including one-call listings of BAYC, Azuki (ERC721A), Opepen and Chimpers that then sell with expected proceeds. |
+| Sizes | `forge build --sizes` | Runtime Market 2,367, Order 7,220, Actions 7,803, ExchangeAction 10,555, CoveredNFTPurchase 5,557, ReservedAction 4,346 bytes. |
+| Client end to end | Client `claude/actions-sepolia` pinned to this branch; Playwright against a local Anvil chain, indexer and production web build | 42/42 passed, desktop and mobile: approve then one-call listing, 10 NFTs in one batched confirmation, 2 NFTs in two plain transactions, one transaction once approved, covered issuance, bids, buys, offers, acquire, reserved, cancel and recovery. |
+| Independent review | Separate agent, adversarial and economic pass over the diff | No critical, high or medium finding. Two lows fixed: docs described a config check the code had removed; STATUS and DEPLOYMENT were stale. Its five real-contract checks were added to ActivationEscrow. Measured 45 listings in one `createAndActivateMany` at 13,718,935 execution gas with warm storage (an underestimate). |
+
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; a cold-state mainnet measurement of a 40-listing batch (the client uses 40 per transaction off Sepolia, 8 on Sepolia); how many calls real wallets accept in one EIP-5792 batch. Approve-all to `ExchangeAction` is now the normal listing path, so a future defect in its bid path would expose every lister's approved collection, not just bid sellers'.
+
 ## Mainnet readiness, 2026-11-25
 
 Protocol PRs #17 and #18 merged to `main` (merge commit `c671b3c`); client PRs #7 and #8 merged to client `main` (`eddca79`). Production bytecode unchanged from `45492b9`.
@@ -18,6 +35,12 @@ Owner ran `Deploy.run()` from `main` with `--account ripe0x` (signer `0xCB43078C
 Readback from chain: runtime sizes Market 2,047, Order implementation 7,409, Actions 7,803, FeeConfig 924, ExchangeAction 10,155, CoveredNFTPurchase 5,131, ReservedAction 4,329, AcquireAndExecute 4,468, FillVerifier 1,058 bytes. `Market.implementation()` and `actions()`, `Actions.market()`, the implementation's `market()` and `actions()`, each action's `market()`, `ExchangeAction.fees()` and `actions()`, and `AcquireAndExecute.market()`, `actions()`, `exchange()`, `covered()` all point at the table addresses. `FeeConfig` admin `0xCB43…17F9`, recipient `0xD4ba7cA95f3983514DDa317C4428CDb8F59c7e72`, `feeBps` 100.
 
 Gas finding: Sepolia now prices state creation far above mainnet. Node estimates: Market deployment 27,979,862 gas on Sepolia versus 3,986,414 on mainnet; an empty contract 214,117 versus 54,469; about 1,557 versus 200 gas per byte of deployed code. Forge simulates with local rules, so the first broadcast (tx `0x55dab960bb0c8744bd95d73d7b1ab482d3e11b475fb0da2e614426ecf3eb0d6f`, gas limit 5,735,671) reverted, created nothing and cost 0.000052 ETH; the rerun used `-g 900`. The node does not expose `eth_config`, so the fork name is unconfirmed. If mainnet adopts this pricing, each order (one new clone) costs several hundred thousand more gas and the 14,341,828-gas mainnet estimate no longer holds; re-estimate with the mainnet node before deploying.
+
+### Sepolia redeploy with D512, 2026-11-25
+
+Owner ran `Deploy.run()` from `main` at `c0c129c` with `--account ripe0x -g 900`. Five transactions, all status 1, blocks 12,211,840 to 12,211,844, 65,526,354 gas, 0.00328 Sepolia ETH; Market tx `0x8a2112817dce080eeae6f85359afd3e78ec20fd354fc227d0f66c7ee081e2f1c`. Market creates the Order implementation and Actions; FeeConfig and FillVerifier were already present and reused. Readback: runtime sizes Market 1,964, Order 7,409, Actions 7,803, ExchangeAction 10,155, CoveredNFTPurchase 5,131, ReservedAction 4,329, AcquireAndExecute 4,468 bytes; every relationship getter matches the address table; all nine code hashes match the client manifest. The client indexer (schema `market_actions_d512`) reports ready on the new Market.
+
+The pre-D512 Sepolia contracts stay live. One owner listing created on them during testing (`0x5e67454b987c0Ba4b191Fc0d43C8a8E6Cd0DE2d2`, Shapes #104) is not visible to the current client.
 
 ### Listing recovery at every step and D512, 2026-11-25
 

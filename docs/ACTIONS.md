@@ -63,8 +63,8 @@ The target authorizes reservation creation with its own rules, records one perma
 ## Integration walkthrough
 
 1. Build an `OrderSpec` and pick a salt. `Market.orderAddress(issuer, spec, salt)` gives the address.
-2. Put backing in place, preferably after `create` and before `activate` so assets never sit at an undeployed address: transfer the NFT to the predicted address (sale, covered), have the target reserve for it (reserved), or send ETH with creation (bid).
-3. `Market.createAndActivate{value}(spec, salt)`, or `create` then `activate`. `previewActivation()` on a Pending order shows the terms activation would store.
+2. Backing. Sale and covered: approve the action for the token (`approve` or `setApprovalForAll`) and activation moves it in from the issuer; or transfer it to the order yourself after `create`. Reserved: have the target reserve for the predicted address. Bid: send ETH with creation. Avoid sending assets to an address before its order exists.
+3. `Market.createAndActivate{value}(spec, salt)`, `createAndActivateMany(specs, salts)` for many at once, or `create` then `activate`. Simulate `activate` (or `createAndActivate`) to see the terms it would store.
 4. Execute with `order.execute{value}(input)`.
 5. After termination, withdraw credits (`releaseCredit`/`withdrawCredit`), release backing (`release`) and surplus (`withdrawSurplus`).
 

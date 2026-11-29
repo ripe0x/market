@@ -71,8 +71,8 @@ contract ProbeAction is ActionBase {
 
     constructor(Market market_) ActionBase(market_) {}
 
-    function validate(address order, bytes calldata) external view returns (bytes memory) {
-        _validating(order);
+    function onActivate(address order, bytes calldata config) external view returns (bytes memory) {
+        _activating(order);
         return TERMS;
     }
 
@@ -434,14 +434,28 @@ contract CoreTest is ProbeBase {
         assertEq(actions.ownerOf(_id(o)), address(rr), "token not minted to reverting receiver");
     }
 
-    function test_previewActivationMatchesStoredTerms() public {
+    function test_activationStoresActionTerms() public {
         OrderSpec memory spec = _probeSpec(Admission.Public, 0, issuer);
         vm.prank(issuer);
         Order o = market.create(spec, SALT);
-        bytes memory preview = o.previewActivation();
         vm.prank(issuer);
         o.activate();
-        assertEq(o.activationTerms(), preview, "stored terms != preview");
+        assertEq(o.activationTerms(), hex"5052", "stored terms != action's");
+    }
+
+    /// onActivate answers only the genuine order inside its own activation: not a stranger, and
+    /// not the order's address outside the Activating phase.
+    function test_onActivateOnlyDuringActivation() public {
+        OrderSpec memory spec = _probeSpec(Admission.Public, 0, issuer);
+        vm.prank(issuer);
+        Order o = market.create(spec, SALT);
+        bytes memory cfg = o.config();
+        vm.prank(attacker);
+        vm.expectRevert(ActionBase.NotAuthorized.selector);
+        probe.onActivate(address(o), cfg);
+        vm.prank(address(o));
+        vm.expectRevert(ActionBase.NotAuthorized.selector);
+        probe.onActivate(address(o), cfg);
     }
 
     // ===================== public repeat + cancel =====================

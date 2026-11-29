@@ -46,9 +46,16 @@ struct OrderSpec {
 /// it concerns; an implementation must authenticate that the caller is a Market order bound to
 /// it and that the arguments match the order's own readable context before relying on them.
 interface IAction {
-    /// @notice Check backing and terms before the order goes live. The order stores the
-    /// returned bytes once as its activation terms. Also used for advisory previews.
-    function validate(address order, bytes calldata config) external view returns (bytes memory activationTerms);
+    /// @notice Put backing in place and check it, with the terms, before the order goes live.
+    /// Called only by the order, inside `activate`, while its phase is Activating. An
+    /// implementation may move the issuer's own assets into the order with approvals the issuer
+    /// granted to the implementation, but only after authenticating that the caller is a Market
+    /// order bound to it, in phase Activating (as `ActionBase._activating` does), only from that
+    /// order's issuer, and only for an order whose residual the implementation requires to be the
+    /// issuer. It must check the result by state. A revert leaves the
+    /// order Pending and undoes any such move. The order stores the returned bytes once as its
+    /// activation terms.
+    function onActivate(address order, bytes calldata config) external returns (bytes memory activationTerms);
 
     /// @notice Perform one execution through the calling order. `input` is untrusted. Return
     /// `complete` to end the order; a Holder order reverts unless this is true.
@@ -197,18 +204,11 @@ contract Order {
         return state == OrderState.Live && phase == Phase.Idle && !isExpired();
     }
 
-    /// @notice What `activate` would store, computed now. Advisory: backing can change before
-    /// activation.
-    function previewActivation() external view returns (bytes memory) {
-        _checkCode();
-        return IAction(action()).validate(address(this), config());
-    }
-
     // ---- lifecycle ----
 
-    /// @notice Validate backing and go live. Only the issuer, or Market inside
-    /// `createAndActivate` for the order it just created. A Holder order mints its token to the
-    /// issuer without a receiver callback.
+    /// @notice Have the action put backing in place and check it, then go live. Only the issuer,
+    /// or Market inside `createAndActivate` for the order it just created. A Holder order mints
+    /// its token to the issuer without a receiver callback.
     function activate() external {
         if (msg.sender != issuer() && msg.sender != market) revert Unauthorized();
         _requireIdle();
@@ -216,7 +216,7 @@ contract Order {
         if (isExpired()) revert DeadlinePassed();
         _checkCode();
         phase = Phase.Activating;
-        bytes memory terms = IAction(action()).validate(address(this), config());
+        bytes memory terms = IAction(action()).onActivate(address(this), config());
         activationTerms = terms;
         state = OrderState.Live;
         if (admission() == Admission.Holder) actions.mint(issuer(), tokenId());

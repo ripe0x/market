@@ -228,4 +228,45 @@ contract NFTForkTest is Test {
         assertEq(proceeds.balance, price - royalty, "proceeds paid out");
         assertEq(address(order).balance, 0, "order drained after withdrawals");
     }
+
+    // ---- one-call listing: the action pulls the holder's token in (D513) ----
+
+    /// Each real collection, including ERC721A Azuki, lets ExchangeAction move the holder's token
+    /// into the order during activation with the holder's approve-all, and the listing then sells.
+    function test_pulledListing_realCollections() public {
+        IERC721[4] memory cols = [BAYC, AZUKI, OPEPEN, CHIMPERS];
+        uint256[4] memory ids = [uint256(1), 1, 1, 3000];
+        uint256 price = 2 ether;
+        for (uint256 i; i < 4; ++i) {
+            IERC721 nft = cols[i];
+            uint256 id = ids[i];
+            address holder = nft.ownerOf(id);
+            OrderSpec memory spec = OrderSpec(
+                address(exchange),
+                Admission.Public,
+                0,
+                holder,
+                abi.encode(
+                    ExchangeAction.Config(
+                        ExchangeAction.Side.Sale, nft, _fixed(price), 100, abi.encode(ExchangeAction.SaleTerms(id, proceeds, 10_000))
+                    )
+                )
+            );
+            vm.startPrank(holder);
+            nft.setApprovalForAll(address(exchange), true);
+            Order order = market.createAndActivate(spec, bytes32(++salt));
+            vm.stopPrank();
+            assertEq(nft.ownerOf(id), address(order), "pulled into order");
+            assertTrue(order.isLive(), "live");
+
+            (, uint256 royalty) = _royalty(nft, id, price);
+            uint256 fee = price / 100;
+            if (royalty > price - fee) royalty = price - fee;
+            uint256 before = proceeds.balance;
+            vm.prank(buyer);
+            order.execute{value: price}(abi.encode(buyer, price, uint64(0)));
+            assertEq(nft.ownerOf(id), buyer, "delivered");
+            assertEq(proceeds.balance - before, price - fee - royalty, "seller proceeds");
+        }
+    }
 }

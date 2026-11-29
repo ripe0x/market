@@ -5,28 +5,32 @@
 | Chain | Chain ID | Status |
 | --- | --- | --- |
 | Local simulation | 31337 | Unified action candidate implemented here; **not deployed** to any public chain |
-| Ethereum Sepolia | 11155111 | **Previous unified candidate deployed 2026-11-25**, blocks 12,211,383 to 12,211,389 (STATUS.md), at the superseded addresses listed under the table below. The current candidate (D512) is not deployed yet. The legacy order-only release of 2026-11-16 remains at its historical addresses. |
+| Ethereum Sepolia | 11155111 | **D513 candidate deployed 2026-11-28**, blocks 12,233,732 to 12,233,733, from branch `claude/activation-pull` at `5f6fb87` before its merge to main (owner's choice). Addresses in the D513 table below. The D512 candidate, the pre-D512 contracts and the legacy order-only release of 2026-11-16 also remain live on Sepolia. |
 | Ethereum mainnet | 1 | **Not deployed.** Any future deployment needs a frozen candidate, rehearsal, review and the owner's explicit approval. |
 
-## Unified action candidate addresses, 2026-11-25 (D512)
+## Unified action candidate addresses, 2026-11-28 (D513)
 
-Frozen production source: `45492b9aa6f7bdfe232a5f174fe5f76d59d414c7`. Salt `keccak256("market.actions.v1")`, standard CREATE2 deployer `0x4e59b44847b379578588920cA78FbF26c0B4956C`, FeeConfig admin `0xCB43078C32423F5348Cab5885911C3B5faE217F9`, fee recipient `0xD4ba7cA95f3983514DDa317C4428CDb8F59c7e72`. Computed by `forge script script/Deploy.s.sol` (simulation). **Not deployed on any public chain.** These addresses run different code from every earlier table below; never attach the new ABI to an earlier address.
+Source: branch `claude/activation-pull` (commit recorded in STATUS.md). Salt `keccak256("market.actions.v1")`, standard CREATE2 deployer `0x4e59b44847b379578588920cA78FbF26c0B4956C`, FeeConfig admin `0xCB43078C32423F5348Cab5885911C3B5faE217F9`, fee recipient `0xD4ba7cA95f3983514DDa317C4428CDb8F59c7e72`. Computed by `forge script script/Deploy.s.sol` (simulation). **Deployed on Sepolia 2026-11-28** (blocks 12,233,732 to 12,233,733, signer `0xCB43078C32423F5348Cab5885911C3B5faE217F9`); all nine on-chain code hashes and all eleven contract links read back and match the client manifest. Not deployed on mainnet. These addresses run different code from every earlier table; never attach the new ABI (`onActivate`, `createAndActivateMany`) to an earlier address.
 
 | Contract | Computed address | keccak of compiler runtime (immutables unfilled) |
 | --- | --- | --- |
-| Market | `0x54c0c040d5197FEdE18fDc5A0De5196956553113` | `0x5584fada1c628bae192c9e363ac2ef67fd82285340e2dc068241e7563cbad5da` |
-| Order implementation (created by Market) | `0x17743de18585b9C52f2493751420e3a30a867034` | `0x58bbe8625a478a3c0f9290bff9d0731631de87a7d2e62272f788fdd34fe7c6c4` |
-| Actions (created by Market) | `0xa51f16052f65684c2460e78D364C19fAEF090b55` | `0xb4197ee1d171eb2fefc005fcb276989aaec18ee8da3ef4a847f075c78f3b8634` |
+| Market | `0xeC1bFe59b151b1A0B60867C2B769040d25291f50` | `0x4593667301d3eb11a3e3da5ca288f695ff30799fde533d9fc7fe523dbd311366` |
+| Order implementation (created by Market) | `0x2398B2C1288F9aF1d972681d232766bBB0c26198` | `0x0736b0345002aabae0cf24de3cf05cc055c7794dde64b124c7307c0f23c38c34` |
+| Actions (created by Market) | `0xF30782E3965CAC7e4416934521d41F068FdEadBB` | `0x4de729239b833e4d542b0edb139549a856623ed6d7ffc2dcffc55e4c0d754e1b` |
 | FeeConfig | `0xab7494a3Af234eEFC55C6de6D824A9c1ffc7B179` | `0xb22a316734ba058e071db380bef6d9da389f8ebbf771f14341eb65f7853fa3dd` |
-| ExchangeAction | `0x9Af710E45D873d82920056044D4cb165A213A9E9` | `0xf7b68e1576d2f193dc3d489f32ad312fdd8a989fd06a9ef6e512ca299dd5001e` |
-| CoveredNFTPurchase | `0x73416c9c0eD2F1e3c4dE1796fDdc10F46E10f027` | `0x5cc21b74855961c3b53daec9e25840c08e023265bd5f1fc3464750f4883a1afb` |
-| ReservedAction | `0x7d7b12c86AcE74756F80134d71196a840a6bF88c` | `0x30418a3b1a8372ced164a0d4cce0af66efd4173b8bcb65b15241566af411d4d5` |
-| AcquireAndExecute | `0xecdf2023D9EF0a4177d3a565360156103529439a` | `0xfe28e952cda3624f49b1511e632cd866034f8b7845718e340809f5f90062ee4d` |
+| ExchangeAction | `0xb4e4548adF6389304A96E9578B909B96f9098021` | `0xf2e7c99400dbed91f39214970bb7716504961e7f70616b196d2c5ee7f04c814f` |
+| CoveredNFTPurchase | `0x37C141730434Cd962c86367FeD39735566E1b7f7` | `0xffe50982e842d833543321b3dbb17d8a01819ebc7cb9b224d06ff6a4192f5409` |
+| ReservedAction | `0xE0e06dAf674b188E285757c4cC695FfE23fa7acF` | `0xeb66c08278b38b8baa835d85301e5030a511e6b56f05bc6c7c91aaf6a64c5dbe` |
+| AcquireAndExecute | `0xB91C31CBfE913499e78B7F0ebdD87fF7d78b7FA1` | `0x9d70edb4b8ba04a5f0986ae0ee0b65f24cd1d349f40a596c87d09fa27159bc7b` |
 | FillVerifier | `0x255445e486aFe67a7265470cfA802f0EcFb8c07B` | `0x5c467510a657e1ae31365a293d1afc917aaa5a7e5fc5d2315c3160015d37734b` |
+
+FeeConfig and FillVerifier are unchanged and already on Sepolia; the deploy script skips them.
+
+Superseded by D513 (D512 candidate, deployed on Sepolia 2026-11-25 at blocks 12,211,840 to 12,211,844, still live there): Market `0x54c0c040d5197FEdE18fDc5A0De5196956553113`, Order implementation `0x17743de18585b9C52f2493751420e3a30a867034`, Actions `0xa51f16052f65684c2460e78D364C19fAEF090b55`, ExchangeAction `0x9Af710E45D873d82920056044D4cb165A213A9E9`, CoveredNFTPurchase `0x73416c9c0eD2F1e3c4dE1796fDdc10F46E10f027`, ReservedAction `0x7d7b12c86AcE74756F80134d71196a840a6bF88c`, AcquireAndExecute `0xecdf2023D9EF0a4177d3a565360156103529439a`.
 
 Contracts with immutables have different onchain code hashes; the client generates those from a deployed local instance. `script/rehearse.sh` deploys the set and runs `script/ActionsLifecycle.s.sol` on a throwaway local Anvil. The earlier rights candidate and order-only tables below are historical.
 
-Superseded by D512 (deployed on Sepolia 2026-11-25 only): Market `0xE1a93Fae037fB7c609c17c88392d3BD24d4c9762`, Order implementation `0xC3052D0bc6130B6215EbC917cE2fF373ff23e96b`, Actions `0x63A21B9aB7A8eea6F40cE35a5F7173426A55f575`, ExchangeAction `0xE2dB9EcB01D48b3332302E189eA27DE8e6d05b46`, CoveredNFTPurchase `0x11A989E25B23D565D332469fa0Ceb06C171ca053`, ReservedAction `0x138294386660f95c5A61B5AF78A1c802322aB82b`, AcquireAndExecute `0xDFE0B731734BB27A80a229712b233c3B1431E00d`. FeeConfig and FillVerifier are unchanged and shared.
+Superseded by D512 (deployed on Sepolia 2026-11-25 at blocks 12,211,383 to 12,211,389, still live there): Market `0xE1a93Fae037fB7c609c17c88392d3BD24d4c9762`, Order implementation `0xC3052D0bc6130B6215EbC917cE2fF373ff23e96b`, Actions `0x63A21B9aB7A8eea6F40cE35a5F7173426A55f575`, ExchangeAction `0xE2dB9EcB01D48b3332302E189eA27DE8e6d05b46`, CoveredNFTPurchase `0x11A989E25B23D565D332469fa0Ceb06C171ca053`, ReservedAction `0x138294386660f95c5A61B5AF78A1c802322aB82b`, AcquireAndExecute `0xDFE0B731734BB27A80a229712b233c3B1431E00d`. FeeConfig and FillVerifier are unchanged and shared.
 
 ## Scripts
 

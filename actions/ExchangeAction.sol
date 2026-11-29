@@ -22,15 +22,19 @@ import {FeeConfig} from "./FeeConfig.sol";
 /// receiver reverts. `proceeds = price - fee - royalty`. Settlement, refunds and delivery are immediate and
 /// atomic with the execution.
 ///
-/// Sale: the order holds one token before activation and completes on delivery. Input
+/// Sale: the order holds one token from activation and completes on delivery. If the issuer
+/// still holds it at activation, this contract moves it into the order (see Approvals). Input
 /// `abi.encode(address recipient, uint256 maxPrice, uint64 minActionTimeLeft)`; ETH above the
 /// price returns to the actor.
 ///
 /// Bid: the order pays from its free ETH balance, which anyone may top up. Each execution buys
 /// one token, up to `maxExecutions`. Input `abi.encode(uint256 tokenId, uint256 minProceeds,
-/// address proceedsTo)`. The seller approves this contract, never the order: this contract
-/// moves only the executing actor's selected token, inside that order's genuine execution, to
-/// the bid's fixed recipient. It has no other way to use an approval.
+/// address proceedsTo)`.
+///
+/// Approvals go to this contract, never to an order. It uses one in exactly two places: during a
+/// sale order's genuine activation it moves the issuer's named token into that order, and during
+/// a bid order's genuine execution it moves the executing actor's selected token to the bid's
+/// fixed recipient. Both results are checked by ownerOf. It has no other way to use an approval.
 ///
 /// Actions tokens: trading one requires its underlying order to be live, with at least the
 /// requested time left before its deadline. Collection-wide bids on Actions are refused. The
@@ -105,7 +109,6 @@ contract ExchangeAction is ActionBase {
     error Unsupported();
     error InvalidConfig();
     error FeeAboveMax(uint256 bps, uint256 maxBps);
-    error NotEscrowed();
     error NotStarted(uint256 startTime);
     error AboveMaxPrice(uint256 price, uint256 maxPrice);
     error Underpaid(uint256 price, uint256 value);
@@ -127,8 +130,8 @@ contract ExchangeAction is ActionBase {
         actions = market_.actions();
     }
 
-    function validate(address order, bytes calldata config) external view returns (bytes memory) {
-        Order o = _validating(order);
+    function onActivate(address order, bytes calldata config) external returns (bytes memory) {
+        Order o = _activating(order);
         if (o.admission() != Admission.Public || o.residual() != o.issuer()) revert Unsupported();
         Config memory c = abi.decode(config, (Config));
         Schedule memory s = c.schedule;
@@ -141,8 +144,8 @@ contract ExchangeAction is ActionBase {
         if (c.side == Side.Sale) {
             SaleTerms memory t = abi.decode(c.terms, (SaleTerms));
             if (t.proceedsTo == address(0) || t.maxRoyaltyBps > 10_000) revert InvalidConfig();
-            if (c.nft.ownerOf(t.tokenId) != order) revert NotEscrowed();
             if (address(c.nft) == address(actions) && !actions.isLive(t.tokenId)) revert ActionNotLive();
+            _escrow(o, c.nft, t.tokenId);
         } else {
             BidTerms memory t = abi.decode(c.terms, (BidTerms));
             if (t.recipient == address(0) || t.recipient == order || t.maxExecutions == 0) revert InvalidConfig();

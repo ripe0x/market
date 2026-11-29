@@ -1,9 +1,10 @@
 {
-  "bid create": "218944",
-  "bid execute": "162167",
-  "covered execute": "167515",
-  "covered issue": "155974",
-  "create+activate sale": "302186",
+  "bid create": "219060",
+  "bid execute": "162022",
+  "covered execute": "167356",
+  "covered issue": "157303",
+  "create+activate sale": "303694",
+  "create+activate sale, pulled": "339221",
   "credit withdrawal": "37308",
-  "sale execute": "168764"
+  "sale execute": "168597"
 }
