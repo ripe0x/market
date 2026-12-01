@@ -182,8 +182,10 @@ contract Order {
         phase = Phase.Activating;
         bytes memory terms = IAction(action()).onActivate(address(this), config());
         activationTerms = terms;
-        state = OrderState.Live;
+        // Mint before going Live: until then Actions derives no owner, so a stored mint to a
+        // non-issuer starts from no owner. Live makes the lazily minted issuer the owner.
         actions.mint(owner_, tokenId());
+        state = OrderState.Live;
         phase = Phase.Idle;
         emit Activated(owner_, terms);
     }
