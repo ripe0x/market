@@ -8,7 +8,6 @@ import {Market} from "../src/Market.sol";
 import {Order, OrderSpec, OrderState, IAction} from "../src/Order.sol";
 import {ActionBase} from "../actions/ActionBase.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
 
 /// A collection that, while the action pulls its token into an order, tries every way back into
 /// the system it can reach: the activating order's own entry points, the action's activation
@@ -161,7 +160,7 @@ contract ActivationEscrowTest is Base {
         Order o = _create(seller, _saleSpec(address(nft), ID, 100), 0);
         uint256 before = seller.balance;
         vm.prank(buyer);
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         assertEq(nft.ownerOf(ID), buyer);
         assertEq(seller.balance - before, 0.99 ether, "proceeds = price - 1% fee");
         assertEq(treasury.balance, 0.01 ether, "fee");
@@ -251,19 +250,6 @@ contract ActivationEscrowTest is Base {
 
     // ---- failed activation undoes the pull ----
 
-    /// Covered royalty is checked after the pull; rejecting it leaves the NFT with the issuer.
-    function test_rejectedAfterPull_tokenStays() public {
-        rnft.mint(issuer, ID);
-        rnft.setRoyalty(artist, 1000);
-        vm.prank(issuer);
-        rnft.setApprovalForAll(address(covered), true);
-        OrderSpec memory spec = _spec(address(covered), 0, _coveredConfig(address(rnft), ID, 1 ether, 500));
-        vm.prank(issuer);
-        vm.expectRevert(CoveredNFTPurchase.RoyaltyAboveLimit.selector);
-        market.create(spec, address(0));
-        assertEq(rnft.ownerOf(ID), issuer);
-    }
-
     function test_feeAboveCap_tokenStays() public {
         nft.mint(seller, ID);
         vm.prank(seller);
@@ -274,23 +260,21 @@ contract ActivationEscrowTest is Base {
         assertEq(nft.ownerOf(ID), seller);
     }
 
-    // ---- covered rights and Actions tokens ----
+    // ---- Actions tokens ----
 
-    function test_coveredRight_issuedInOneCall() public {
+    function test_order_mintsActionsTokenToIssuer() public {
         nft.mint(issuer, ID);
         vm.prank(issuer);
-        nft.setApprovalForAll(address(covered), true);
-        OrderSpec memory spec = _spec(address(covered), 0, _coveredConfig(address(nft), ID, 1 ether, 10_000));
-        vm.prank(issuer);
-        Order o = market.create(spec, address(0));
+        nft.setApprovalForAll(address(exchange), true);
+        Order o = _create(issuer, _saleSpec(address(nft), ID, 100), 0);
         assertEq(nft.ownerOf(ID), address(o));
-        assertEq(actions.ownerOf(_id(o)), issuer, "right minted to issuer");
+        assertEq(actions.ownerOf(_id(o)), issuer, "Actions token minted to issuer");
     }
 
-    /// Reselling a held right: the Actions token is pulled into the resale order.
+    /// Reselling a held order: its Actions token is pulled into the resale order.
     function test_actionsTokenResale_pulled() public {
         nft.mint(issuer, ID);
-        Order right = _issueCovered(address(nft), ID, 1 ether, 0);
+        Order right = _listToken(issuer, address(nft), ID, _fixed(1 ether), 0);
         vm.prank(issuer);
         actions.setApprovalForAll(address(exchange), true);
         Order sale = _create(issuer, _saleSpec(address(actions), _id(right), 100), 0);
@@ -391,51 +375,4 @@ contract ActivationEscrowTest is Base {
         assertFalse(ok, "non-payable");
     }
 
-    // ---- covered round trips: collateral always returns to the issuer ----
-
-    function test_coveredPull_expiry_release_roundTrip() public {
-        nft.mint(issuer, 3);
-        vm.prank(issuer);
-        nft.setApprovalForAll(address(covered), true);
-        OrderSpec memory spec =
-            _spec(address(covered), uint64(block.timestamp + 100), _coveredConfig(address(nft), 3, 1 ether, 10_000));
-        vm.prank(issuer);
-        Order o = market.create(spec, address(0));
-        assertEq(nft.ownerOf(3), address(o));
-        vm.prank(issuer);
-        actions.transferFrom(issuer, holder, _id(o));
-        skip(200);
-        o.finalizeExpiry(); // ending owner is the holder
-        // the holder (residual) triggers release; the collateral still returns to the issuer.
-        vm.prank(holder);
-        o.release(holder, "");
-        assertEq(nft.ownerOf(3), issuer, "issuer recovers after expiry");
-        assertEq(actions.balanceOf(holder), 0);
-    }
-
-    function test_coveredPull_ownerCancel_release() public {
-        nft.mint(issuer, 4);
-        vm.prank(issuer);
-        nft.setApprovalForAll(address(covered), true);
-        OrderSpec memory spec = _spec(address(covered), 0, _coveredConfig(address(nft), 4, 1 ether, 10_000));
-        vm.prank(issuer);
-        Order o = market.create(spec, address(0));
-        vm.prank(issuer);
-        actions.transferFrom(issuer, holder, _id(o));
-
-        // a stranger can neither cancel nor release
-        vm.prank(attacker);
-        vm.expectRevert(Order.Unauthorized.selector);
-        o.cancel();
-        // the holder now owns the order and cancels it
-        vm.prank(holder);
-        o.cancel();
-        vm.prank(attacker);
-        vm.expectRevert(Order.Unauthorized.selector);
-        o.release(attacker, "");
-        // release returns the collateral to the issuer, never to the holder
-        vm.prank(holder);
-        o.release(holder, "");
-        assertEq(nft.ownerOf(4), issuer);
-    }
 }

@@ -9,7 +9,7 @@ Market is a permissionless protocol for orders over authorized contract actions.
 | Order | An isolated account (ERC-1167 clone of the fixed `Order` implementation) for one action. |
 | Action | A contract implementing `IAction`, shared by many orders. |
 | Issuer | The account that called `Market.create`. |
-| Owner | The current owner of the order's Actions token. Controls a live order's early end and, through the action, receives what the action pays or delivers to the owner. |
+| Owner | The current owner of the order's Actions token. Controls a live order's early end and, through the action, receives what the action pays or delivers to the owner. For a sale order, the owner may claim its NFT and sets its asking price. |
 | Deadline | Exclusive. At `block.timestamp >= deadline` execution and token transfer stop. Zero never expires. |
 | Residual | The owner when the order ended. Controls `release` and `withdrawSurplus` afterwards. |
 | Config | Opaque bytes only the action reads, appended to the clone's code. |
@@ -43,7 +43,7 @@ Read from the clone's own code: `issuer()`, `action()`, `actionCodehash()`, `dea
 
 `phase()` (transient) is Idle, Activating, Executing, Releasing or Withdrawing. Every state-changing entrypoint requires Idle, so an order never runs two operations at once. Independent orders remain composable within one transaction.
 
-Readable context: `owner()` (live orders), `residual()` (ended orders), `actor()`, `suppliedValue()`, `releaseRecipient()`, `activationTerms()`, `creditOf(beneficiary)`, `totalCredits()`, `freeBalance()` (`balance - totalCredits`), `isExpired()`, `isLive()` (Live, Idle and unexpired).
+Readable context: `owner()` (live orders), `residual()` (ended orders), `actor()`, `suppliedValue()`, `releaseRecipient()`, `activationOwner()` (only during activation), `activationTerms()`, `creditOf(beneficiary)`, `totalCredits()`, `freeBalance()` (`balance - totalCredits`), `isExpired()`, `isLive()` (Live, Idle and unexpired).
 
 ### Lifecycle
 
@@ -61,6 +61,7 @@ Every terminal transition records the owner as the residual (stored only when it
 
 - `call(target, value, data)`: only the bound action, only while Executing or Releasing. Releasing calls carry no ETH. `value` never exceeds `freeBalance()`.
 - `credit(beneficiary, amount)`: only the bound action, only while Executing, `amount <= freeBalance()`.
+- `transferOwnership(to)`: only the bound action, only while Executing. Moves the order's Actions token to `to` (not zero, not the order) through `Actions.move`, without approval, and the order stays Live (D516).
 
 Neither the issuer, the owner nor the residual can make arbitrary calls as the order.
 
@@ -83,6 +84,8 @@ ERC721 named "Market Actions" (`ACTION`). Token id = order address; one token pe
 - `mint(to, id)`: only the order, while Activating. When `to` is the issuer, only the balance and the `Transfer` event are written: until the first transfer the owner is derived as the issuer of a live order. Any other owner is stored.
 - `burn(id) returns (address from)`: only the order, as it ends; returns the owner it burned from.
 - Transfers require the order to be live (Live, Idle, unexpired) and reject the order itself as recipient. Approvals and operators work as in ERC721.
+- `move(id, to)`: only the order, while Executing (its `transferOwnership`); no approval or liveness check; refuses zero and the order.
+- `royaltyInfo(id, price)` (ERC-2981, `supportsInterface(0x2a55205a)`): the order's action's `IActionRoyalty.royaltyOf(order, price)` under a 100,000 gas cap; a revert, no receiver or an amount above the price gives none.
 - `orderOf(id)`, `isLive(id)`.
 - `metadata()`: the immutable `IActionsMetadata` set at construction. `tokenURI(id)` returns its answer, or `defaultURI(id)` when it is unset, reverts or answers empty.
 - `defaultURI(id)`: Base64 JSON from the order's commitments and state only: issuer, action, action code hash, config hash, activation terms hash, deadline and status (live, busy or expired). No action or target is called.
@@ -106,7 +109,6 @@ Anyone can call an action directly with any arguments. An implementation must au
 
 ## Periphery
 
-- `AcquireAndExecute`: buys a `CoveredNFTPurchase` order's Actions token listed through `ExchangeAction` and executes it in the same call. See [ACTIONS.md](ACTIONS.md).
 - `FillVerifier`: transient snapshot and outcome checks a caller can use around an execution.
 - `ActionsMetadata`: the deployed metadata source. A two-step admin may replace its renderer until `freeze()`, which is permanent (D515).
 - `ActionsRenderer`: JSON with an SVG card from live state for the shipped actions; any other action is labelled "Unrecognized action".

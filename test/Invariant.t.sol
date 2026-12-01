@@ -10,7 +10,6 @@ import {Actions} from "../src/Actions.sol";
 import {Order, OrderSpec, OrderState} from "../src/Order.sol";
 import {FeeConfig} from "../actions/FeeConfig.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
 import {ReservedAction} from "../actions/ReservedAction.sol";
 import {Artwork} from "../examples/Artwork.sol";
 import {TestNFT, RoyaltyNFT} from "./utils/Mocks.sol";
@@ -23,8 +22,8 @@ import {TestNFT, RoyaltyNFT} from "./utils/Mocks.sol";
 /// call; every order mints one Actions token (lazily when owner == issuer); whoever holds that
 /// token owns the order; the owner cancels a live order; terminal transitions burn the token;
 /// `residual()` is the owner when the order ended; ExchangeAction pays sale proceeds and delivers
-/// bid NFTs to the owner read at execution; CoveredNFTPurchase executes owner-only and always
-/// returns its collateral to the issuer on release.
+/// bid NFTs to the owner read at execution; a sale order's owner may claim its NFT for free (the
+/// K_COVERED entries model that owner-only claim path).
 ///
 /// Per order the model tracks the expected state, free balance, per-beneficiary credits, the
 /// current token owner while live and the owner recorded at the end. Globally it tracks expected
@@ -37,7 +36,6 @@ contract Handler is Test {
     Actions actions;
     FeeConfig fees;
     ExchangeAction exchange;
-    CoveredNFTPurchase covered;
     ReservedAction reserved;
     Artwork art;
     TestNFT nft;
@@ -68,9 +66,9 @@ contract Handler is Test {
     // ---- order kinds ----
     uint8 constant K_SALE = 0;
     uint8 constant K_BID = 1;
-    uint8 constant K_COVERED = 2;
+    uint8 constant K_COVERED = 2; // a sale order settled by the owner's free Claim (not by a buyer)
     uint8 constant K_RESERVED = 3;
-    uint8 constant K_LISTING = 4; // ExchangeAction sale whose NFT is a covered order's Actions token
+    uint8 constant K_LISTING = 4; // ExchangeAction sale whose NFT is another sale order's Actions token
 
     struct Entry {
         Order order;
@@ -81,20 +79,20 @@ contract Handler is Test {
         address modelOwner; // current token owner while live, or last owner once ended
         address endOwner; // owner recorded at the terminal transition (== residual())
         address nftAddr; // nft / rnft / art, or actions for a listing
-        uint256 nftId; // real id, or the covered order's token id for a listing
-        uint16 royaltyBps; // sale/covered on rnft: ROYALTY_BPS, else 0
-        uint256 royaltyAmt; // covered royalty snapshot
+        uint256 nftId; // real id, or the underlying order's token id for a listing
+        uint16 royaltyBps; // K_SALE on rnft: ROYALTY_BPS, else 0
+        uint256 royaltyAmt; // unused (kept for layout)
         uint256 price;
         uint16 feeBps; // fee snapshot at activation (exchange orders)
         uint64 maxExec;
         uint64 execCount;
         uint256 expFree; // ghost: free balance
         uint256 creditProceeds; // ghost: credit owed to proceedsBeneficiary
-        address proceedsBeneficiary; // covered: issuer; reserved: payee at execution
-        uint256 creditRoyalty; // ghost: credit owed to users[4]
+        address proceedsBeneficiary; // reserved: payee at execution
+        uint256 creditRoyalty; // ghost: credit owed to users[4] (unused now; no flow credits royalty)
         bool escrowed; // sale/covered/listing: asset still inside; reserved: reservation outstanding
-        bool parked; // covered token escrowed inside its listing (owner == the listing order)
-        uint256 linked; // 1-based index of the covered entry a listing escrows
+        bool parked; // underlying's token escrowed inside its listing (owner == the listing order)
+        uint256 linked; // 1-based index of the underlying entry a listing escrows
         bool ownerOnly; // reserved
         uint256 targetValue; // reserved
     }
@@ -152,7 +150,6 @@ contract Handler is Test {
         actions = market.actions();
         fees = new FeeConfig(feeAdmin, treasury);
         exchange = new ExchangeAction(market, fees);
-        covered = new CoveredNFTPurchase(market);
         reserved = new ReservedAction(market);
         art = new Artwork(artist);
         nft = new TestNFT();
@@ -184,6 +181,17 @@ contract Handler is Test {
             if (users[i].balance >= bal) {
                 bal = users[i].balance;
                 who = users[i];
+            }
+        }
+    }
+
+    /// Richest user who is not `who`; used so a sale's own owner never tries to buy it (OwnerBuys).
+    function _richestNot(address who) internal view returns (address best, uint256 bal) {
+        for (uint256 i; i < 5; ++i) {
+            if (users[i] == who) continue;
+            if (users[i].balance >= bal) {
+                bal = users[i].balance;
+                best = users[i];
             }
         }
     }
@@ -323,23 +331,21 @@ contract Handler is Test {
         _hit(B_CREATE_BID);
     }
 
+    /// A sale order that the model settles by the owner's free Claim (never bought). The schedule
+    /// price is irrelevant to Claim; it holds a plain TestNFT so no royalty ever applies.
     function createCovered(uint256 seed) external {
         if (entries.length >= MAX_ENTRIES) {
             skipped[2]++;
             return;
         }
         address iss = _issuer(seed);
-        bool royal = (seed >> 1) & 1 == 1;
-        address col = royal ? address(rnft) : address(nft);
         uint256 id = nextId++;
-        if (royal) rnft.mint(iss, id);
-        else nft.mint(iss, id);
+        nft.mint(iss, id);
         uint256 price = _bound(seed >> 8, 0.01 ether, 5 ether);
         uint64 dl = (seed >> 2) % 3 == 0 ? 0 : uint64(nowTs + _bound(seed, 1 days, 30 days));
         vm.startPrank(iss);
-        IERC721(col).approve(address(covered), id);
-        Order o =
-            market.create(_spec(address(covered), dl, abi.encode(CoveredNFTPurchase.Config(IERC721(col), id, price, 10_000))), address(0));
+        nft.approve(address(exchange), id);
+        Order o = market.create(_spec(address(exchange), dl, _saleConfig(address(nft), id, price)), address(0));
         vm.stopPrank();
 
         Entry storage e = entries.push();
@@ -349,14 +355,13 @@ contract Handler is Test {
         e.deadline = dl;
         e.issuer = iss;
         e.modelOwner = iss;
-        e.nftAddr = col;
+        e.nftAddr = address(nft);
         e.nftId = id;
         e.price = price;
-        e.royaltyBps = royal ? ROYALTY_BPS : 0;
-        e.royaltyAmt = royal ? price * ROYALTY_BPS / 10_000 : 0;
+        e.feeBps = fees.feeBps();
         e.escrowed = true;
-        expOwner[col][id] = address(o);
-        _trackNft(col, id);
+        expOwner[address(nft)][id] = address(o);
+        _trackNft(address(nft), id);
         accepted[2]++;
         _hit(B_CREATE_COVERED);
     }
@@ -408,22 +413,21 @@ contract Handler is Test {
         uint256 id = nextId++;
         nft.mint(iss, id);
         uint256 price = _bound(seed >> 8, 0.01 ether, 5 ether);
-        // 1) a covered purchase, owned (lazily) by the issuer.
+        // 1) a sale order holding a plain NFT, owned (lazily) by the issuer, settled by Claim.
         vm.startPrank(iss);
-        nft.approve(address(covered), id);
-        Order c =
-            market.create(_spec(address(covered), 0, abi.encode(CoveredNFTPurchase.Config(IERC721(address(nft)), id, price, 10_000))), address(0));
+        nft.approve(address(exchange), id);
+        Order c = market.create(_spec(address(exchange), 0, _saleConfig(address(nft), id, price)), address(0));
         vm.stopPrank();
         uint256 cTokenId = _id(c);
 
-        // 2) a sale that escrows the covered order's Actions token at activation.
+        // 2) a sale that escrows that order's Actions token at activation.
         uint256 premium = _bound(seed >> 20, 0.01 ether, 3 ether);
         vm.startPrank(iss);
         actions.approve(address(exchange), cTokenId);
         Order l = market.create(_spec(address(exchange), 0, _saleConfig(address(actions), cTokenId, premium)), address(0));
         vm.stopPrank();
 
-        // covered entry (parked: its token is owned by the listing order)
+        // underlying entry (parked: its Actions token is owned by the listing order), settled by Claim
         Entry storage ce = entries.push();
         ce.order = c;
         ce.kind = K_COVERED;
@@ -464,10 +468,17 @@ contract Handler is Test {
         for (uint256 k; k < n; ++k) {
             Entry storage e = entries[(st + k) % n];
             if ((e.kind != K_SALE && e.kind != K_LISTING) || !_live(e) || !e.escrowed) continue;
-            (address buyer, uint256 bal) = _richest();
+            // D516: owners cannot buy their own order, so pick a buyer other than the current owner.
+            (address buyer, uint256 bal) = _richestNot(e.modelOwner);
             if (bal < e.price) {
                 skipped[5]++;
                 return;
+            }
+            // D516: an asking price is bound to the account that set it. The config schedule applies
+            // only while the issuer owns the order; any later owner must set their own ask first.
+            if (e.modelOwner != e.issuer) {
+                vm.prank(e.modelOwner);
+                exchange.setAsk(e.order, _schedule(e.price), 0, 10_000);
             }
             uint256 fee = e.price * e.feeBps / 10_000;
             uint256 royalty;
@@ -484,7 +495,7 @@ contract Handler is Test {
             address ownerAtExec = e.modelOwner; // proceeds must land here
             uint256 ownerBefore = ownerAtExec.balance;
             vm.prank(buyer);
-            e.order.execute{value: value}(abi.encode(recipient, e.price, uint64(0)));
+            e.order.execute{value: value}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, recipient, e.price, uint64(0)));
 
             // Proceeds go to the owner read at execution, not the issuer.
             if (ownerAtExec != buyer && ownerAtExec != users[4]) {
@@ -494,7 +505,7 @@ contract Handler is Test {
             if (e.kind == K_LISTING) {
                 Entry storage ce = entries[e.linked - 1];
                 ce.parked = false;
-                ce.modelOwner = recipient; // the covered order's new owner
+                ce.modelOwner = recipient; // the underlying order's new owner
                 _hit(B_BUY_LISTING);
             } else {
                 expOwner[e.nftAddr][e.nftId] = recipient;
@@ -567,29 +578,26 @@ contract Handler is Test {
         skipped[7]++;
     }
 
+    /// The owner of a K_COVERED sale order claims its NFT for free (SaleMode.Claim, owner-only).
     function executeCovered(uint256 seed) external {
         uint256 n = entries.length;
         uint256 st = _start(seed);
         for (uint256 k; k < n; ++k) {
             Entry storage e = entries[(st + k) % n];
             if (e.kind != K_COVERED || e.parked || !_live(e) || !e.escrowed) continue;
-            address h = e.modelOwner; // owner-only execution
-            if (_userIndex(h) < 0 || h.balance < e.price) {
+            address h = e.modelOwner; // owner-only Claim
+            if (_userIndex(h) < 0) {
                 skipped[8]++;
                 return;
             }
             address recipient = _user(seed >> 8);
             if (recipient == address(e.order)) recipient = users[0];
             vm.prank(h);
-            e.order.execute{value: e.price}(abi.encode(recipient));
+            e.order.execute(abi.encode(ExchangeAction.SaleMode.Claim, recipient, uint256(0), uint64(0)));
 
+            // Claim takes no ETH: the NFT moves to the recipient, no fee, no royalty, no credits.
             expOwner[e.nftAddr][e.nftId] = recipient;
             e.escrowed = false;
-            if (e.royaltyAmt != 0) e.creditRoyalty += e.royaltyAmt;
-            if (e.price > e.royaltyAmt) {
-                e.creditProceeds += e.price - e.royaltyAmt;
-                e.proceedsBeneficiary = e.issuer; // price - royalty always credits the issuer
-            }
             e.state = S_COMPLETED;
             e.endOwner = h;
             accepted[8]++;
@@ -716,12 +724,11 @@ contract Handler is Test {
                 return;
             }
             if (e.kind == K_COVERED) {
-                if (recipient == e.issuer) recipient = (e.issuer == users[0]) ? users[1] : users[0];
+                // A K_COVERED sale order releases like any sale: the escrowed NFT goes where the
+                // ending owner (residual) chooses.
                 vm.prank(residual);
-                e.order.release(recipient, ""); // collateral always returns to the issuer
-                expOwner[e.nftAddr][e.nftId] = e.issuer;
-                assertEq(IERC721(e.nftAddr).ownerOf(e.nftId), e.issuer, "covered collateral -> issuer");
-                assertTrue(recipient != e.issuer, "recipient != issuer");
+                e.order.release(recipient, "");
+                expOwner[e.nftAddr][e.nftId] = recipient;
                 e.escrowed = false;
                 accepted[14]++;
                 _hit(B_RELEASE_COVERED);
@@ -1055,12 +1062,12 @@ contract InvariantTraceTest is Test {
         // Deterministic preamble. Seed 100 gives createSale and createCovered a deadline; a
         // fully-random loop starves expiries because every deadlined order is consumed first.
         handler.createSale(100); // entry 0: live sale with a deadline
-        handler.createCovered(100); // entry 1: live covered with a deadline, owned by the issuer
-        handler.createCovered(2); // entry 2: live covered, no deadline, owned by the issuer
+        handler.createCovered(100); // entry 1: live claim-settled sale with a deadline, owned by issuer
+        handler.createCovered(2); // entry 2: live claim-settled sale, no deadline, owned by issuer
         handler.createReserved(7); // entry 3: live reserved
-        handler.createListing(5); // entries 4 (parked covered) + 5 (listing sale)
+        handler.createListing(5); // entries 4 (parked underlying) + 5 (listing sale)
 
-        handler.cancelOrder(2); // cancels entry 2 (the first cancelable covered) -> covered cancel
+        handler.cancelOrder(2); // cancels entry 2 (the first cancelable K_COVERED) -> covered cancel
         handler.cancelOrder(5); // cancels the listing (entry 5) -> other cancel
         handler.releaseOrder(5); // releases the listing's Actions token -> listing release
         handler.cancelOrder(3); // cancels the reserved order (entry 3)
@@ -1092,8 +1099,14 @@ contract InvariantTraceTest is Test {
             handler.cancelOrder(s >> 26);
             handler.releaseOrder(s >> 30);
             handler.withdrawSurplusOrder(s >> 32);
-            handler.releaseCreditOrder(s >> 34);
-            handler.withdrawCreditOrder(s >> 36);
+            // Reserved orders are the only credit source since D516; alternate which path drains it.
+            if (i % 2 == 0) {
+                handler.releaseCreditOrder(s >> 34);
+                handler.withdrawCreditOrder(s >> 36);
+            } else {
+                handler.withdrawCreditOrder(s >> 36);
+                handler.releaseCreditOrder(s >> 34);
+            }
             handler.setFee(s >> 38);
             handler.probeReject(s >> 40);
             if (i % 50 == 0) handler.check(); // model holds through the sequence

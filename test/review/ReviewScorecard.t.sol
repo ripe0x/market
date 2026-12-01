@@ -9,7 +9,6 @@ import {Market} from "../../src/Market.sol";
 import {Actions} from "../../src/Actions.sol";
 import {Order, OrderSpec, OrderState} from "../../src/Order.sol";
 import {ExchangeAction} from "../../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../../actions/CoveredNFTPurchase.sol";
 import {FeeConfig} from "../../actions/FeeConfig.sol";
 
 // --- independent mocks (do not reuse repo's test mocks) ---
@@ -57,7 +56,6 @@ contract ReviewScorecard is Test {
     Market market;
     Actions actions;
     ExchangeAction exchange;
-    CoveredNFTPurchase covered;
     FeeConfig fees;
 
     address feeAdmin = address(0xFEE0);
@@ -71,7 +69,6 @@ contract ReviewScorecard is Test {
         actions = market.actions();
         fees = new FeeConfig(feeAdmin, feeTo);
         exchange = new ExchangeAction(market, fees);
-        covered = new CoveredNFTPurchase(market);
         // default fee is MAX_FEE_BPS = 100 (1%)
     }
 
@@ -104,7 +101,7 @@ contract ReviewScorecard is Test {
         uint256 royBefore = royaltyTo.balance;
 
         vm.prank(buyer);
-        o.execute{value: 1.5 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1.5 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
 
         assertEq(nft.ownerOf(1), buyer, "delivered");
         assertEq(uint8(o.state()), uint8(OrderState.Completed), "completed");
@@ -116,44 +113,43 @@ contract ReviewScorecard is Test {
         assertEq(o.totalCredits(), 0, "sale uses immediate settlement, no credits");
     }
 
-    // ---------- ECONOMIC SCORECARD: covered purchase ----------
-    // price 2 ETH, royalty 5% = 0.1, proceeds 1.9 to the issuer, credited (not pushed)
-    function test_scorecard_covered() public {
+    // ---------- ECONOMIC SCORECARD: buy a listing's Actions token (no claim) ----------
+    // price 2 ETH, fee 1% = 0.02, royalty 5% = 0.1, proceeds 1.88 to the owner; immediate push.
+    function test_scorecard_buy() public {
         NFT nft = new NFT();
         nft.setRoyalty(royaltyTo, 500);
         nft.mint(issuer, 7);
 
-        CoveredNFTPurchase.Config memory c =
-            CoveredNFTPurchase.Config({nft: nft, tokenId: 7, price: 2 ether, maxRoyaltyBps: 1000});
-        OrderSpec memory spec = OrderSpec({action: address(covered), deadline: 0, config: abi.encode(c)});
+        OrderSpec memory spec = OrderSpec({
+            action: address(exchange),
+            deadline: 0,
+            config: abi.encode(ExchangeAction.SaleConfig(ExchangeAction.Side.Sale, nft, 7, _fixed(2 ether), 100, 1000))
+        });
         vm.prank(issuer);
-        nft.approve(address(covered), 7);
+        nft.approve(address(exchange), 7);
         vm.prank(issuer);
-        Order o = market.create(spec, address(0));
+        Order o = market.create(spec, address(0)); // owned by issuer
 
         uint256 tok = uint256(uint160(address(o)));
         assertEq(actions.ownerOf(tok), issuer, "token to issuer");
-        vm.prank(issuer);
-        actions.transferFrom(issuer, buyer, tok);
 
         vm.deal(buyer, 2 ether);
-        vm.prank(buyer);
-        o.execute{value: 2 ether}(abi.encode(buyer));
-
-        assertEq(nft.ownerOf(7), buyer, "delivered to buyer");
-        assertEq(uint8(o.state()), uint8(OrderState.Completed));
-        assertEq(o.creditOf(royaltyTo), 0.1 ether, "royalty credit");
-        assertEq(o.creditOf(issuer), 1.9 ether, "issuer proceeds credit");
-        assertEq(o.totalCredits(), 2 ether, "credits == price");
-        assertEq(address(o).balance, 2 ether, "balance backs credits");
-        assertEq(o.freeBalance(), 0, "nothing free");
-        assertGe(address(o).balance, o.totalCredits(), "solvency invariant");
-
+        uint256 issuerBefore = issuer.balance;
+        uint256 feeBefore = feeTo.balance;
         uint256 royBefore = royaltyTo.balance;
-        o.releaseCredit(royaltyTo);
-        o.releaseCredit(issuer);
-        assertEq(royaltyTo.balance - royBefore, 0.1 ether);
-        assertEq(address(o).balance, 0, "fully settled");
+
+        vm.prank(buyer);
+        o.execute{value: 2 ether}(abi.encode(ExchangeAction.SaleMode.Buy, buyer, uint256(2 ether), uint64(0)));
+
+        // the order's Actions token moved to the buyer; the NFT stays escrowed and the order lives.
+        assertEq(actions.ownerOf(tok), buyer, "Actions token to buyer");
+        assertEq(nft.ownerOf(7), address(o), "NFT stays escrowed");
+        assertEq(uint8(o.state()), uint8(OrderState.Live), "order still live");
+        assertEq(feeTo.balance - feeBefore, 0.02 ether, "fee 1%");
+        assertEq(royaltyTo.balance - royBefore, 0.1 ether, "royalty 5%");
+        assertEq(issuer.balance - issuerBefore, 1.88 ether, "proceeds to owner");
+        assertEq(address(o).balance, 0, "immediate settlement; nothing stranded");
+        assertEq(o.totalCredits(), 0, "sale uses immediate settlement, no credits");
     }
 
     // ---------- Reentrancy: a malicious proceeds owner cannot re-execute ----------
@@ -171,11 +167,14 @@ contract ReviewScorecard is Test {
         vm.prank(issuer);
         Order o = market.create(spec, address(evil));
 
-        evil.arm(o, abi.encode(buyer, uint256(1 ether), uint64(0)));
+        evil.arm(o, abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
+        // D516: an owner other than the issuer starts with no asking price.
+        vm.prank(address(evil));
+        exchange.setAsk(o, ExchangeAction.Schedule(1 ether, 1 ether, uint64(block.timestamp), uint64(block.timestamp)), 0, 10_000);
 
         vm.deal(buyer, 1 ether);
         vm.prank(buyer);
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
 
         assertTrue(evil.tried(), "owner got control during settlement");
         assertTrue(evil.reentryReverted(), "reentrant execute() reverted (Busy)");
@@ -187,12 +186,14 @@ contract ReviewScorecard is Test {
     function test_actions_listing_release_after_underlying_expires() public {
         NFT nft = new NFT();
         nft.mint(issuer, 9);
-        CoveredNFTPurchase.Config memory cc =
-            CoveredNFTPurchase.Config({nft: nft, tokenId: 9, price: 1 ether, maxRoyaltyBps: 0});
         uint64 dl = uint64(block.timestamp + 1 days);
-        OrderSpec memory uspec = OrderSpec({action: address(covered), deadline: dl, config: abi.encode(cc)});
+        OrderSpec memory uspec = OrderSpec({
+            action: address(exchange),
+            deadline: dl,
+            config: abi.encode(ExchangeAction.SaleConfig(ExchangeAction.Side.Sale, nft, 9, _fixed(1 ether), 100, 0))
+        });
         vm.prank(issuer);
-        nft.approve(address(covered), 9);
+        nft.approve(address(exchange), 9);
         vm.prank(issuer);
         Order u = market.create(uspec, address(0));
         uint256 actId = uint256(uint160(address(u)));

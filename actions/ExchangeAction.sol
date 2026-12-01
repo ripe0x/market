@@ -6,15 +6,24 @@ import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
 import {ERC165Checker} from "@openzeppelin/contracts/utils/introspection/ERC165Checker.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {Market} from "../src/Market.sol";
-import {Actions} from "../src/Actions.sol";
+import {Actions, IActionRoyalty} from "../src/Actions.sol";
 import {Order} from "../src/Order.sol";
 import {ActionBase} from "./ActionBase.sol";
 import {FeeConfig} from "./FeeConfig.sol";
 
 /// @title ExchangeAction
-/// @notice ERC721 for native ETH, as a sale or a bid. Anyone may execute; the order's owner is
-/// the maker. A sale pays its proceeds to the owner at execution; a bid delivers each bought token
-/// to the owner at execution. Transferring the order's Actions token transfers both.
+/// @notice ERC721 for native ETH, as a sale or a bid.
+///
+/// Sale (D516): the order holds one NFT, and what is for sale is the order's Actions token. Its
+/// owner may claim the NFT at any time, for free. Anyone else may buy the order's Actions token
+/// at its asking price: the price pays the owner (after royalty and fee) and the order's Actions
+/// token moves to the buyer, who may claim in the same execution. The config's schedule is the
+/// initial asking price, bound to the owner named at creation (the issuer by default); `setAsk` and `cancelAsk` let any later owner set or
+/// clear their own. An asking price applies only while the account that set it owns the order's
+/// Actions token, so a transfer by any other route leaves the new owner with none.
+///
+/// Bid: anyone may execute by supplying a matching NFT; each bought NFT goes to the owner of the
+/// bid order's Actions token.
 ///
 /// Money terms, for both sides: `price` is all the buyer spends. `fee` is the rate the order
 /// snapshotted at activation, at most its `maxFeeBps`, rounded down, paid to the fee recipient
@@ -23,10 +32,15 @@ import {FeeConfig} from "./FeeConfig.sol";
 /// receiver reverts. `proceeds = price - fee - royalty`. Settlement, refunds and delivery are immediate and
 /// atomic with the execution.
 ///
-/// Sale: the order holds one token from activation and completes on delivery. If the issuer
-/// still holds it at activation, this contract moves it into the order (see Approvals). Input
-/// `abi.encode(address recipient, uint256 maxPrice, uint64 minActionTimeLeft)`; ETH above the
-/// price returns to the actor.
+/// Sale: the order holds one NFT from activation and completes when the NFT is delivered. If the
+/// issuer still holds it at activation, this contract moves it into the order (see Approvals).
+/// Input `abi.encode(SaleMode mode, address recipient, uint256 maxPrice, uint64
+/// minActionTimeLeft)`. BuyAndClaim and Buy charge the asking price (ETH above it returns to the
+/// actor); BuyAndClaim delivers the NFT to `recipient`, Buy moves the order's Actions token to
+/// `recipient`. Claim is the owner's alone, takes no ETH and delivers the NFT to `recipient`. The
+/// owner cannot buy. The fee rate is the order's activation snapshot for every sale; the royalty
+/// limit is the one set with the asking price (the config's `maxRoyaltyBps` for the initial
+/// price). When the NFT is another order's Actions token, a sale must claim (`ClaimRequired`).
 ///
 /// Bid: the order pays from its free ETH balance, which anyone may top up. Each execution buys
 /// one token, up to `maxExecutions`. Input `abi.encode(uint256 tokenId, uint256 minProceeds,
@@ -40,10 +54,16 @@ import {FeeConfig} from "./FeeConfig.sol";
 /// Actions tokens: trading one requires its underlying order to be live, with at least the
 /// requested time left before its deadline. Collection-wide bids on Actions are refused. The
 /// resale price of an Actions token is separate from any price its own action charges.
-contract ExchangeAction is ActionBase {
+contract ExchangeAction is ActionBase, IActionRoyalty {
     enum Side {
         Sale,
         Bid
+    }
+
+    enum SaleMode {
+        BuyAndClaim,
+        Buy,
+        Claim
     }
 
     /// @notice Moves linearly from startPrice at startTime to endPrice at endTime and holds
@@ -79,6 +99,17 @@ contract ExchangeAction is ActionBase {
         uint64 minActionTimeLeft;
     }
 
+    /// @dev A stored asking price. Until one is stored, the config's schedule applies, set by
+    /// the issuer, with no expiry. A stored zero seller means none.
+    struct Ask {
+        Schedule schedule;
+        address seller;
+        uint64 expiry;
+        bool set;
+        /// The setter's royalty limit for sales at this price.
+        uint16 maxRoyaltyBps;
+    }
+
     struct Quote {
         uint256 price;
         uint256 fee;
@@ -92,6 +123,10 @@ contract ExchangeAction is ActionBase {
     Actions public immutable actions;
     /// @notice Tokens bought by each bid order.
     mapping(address order => uint256) public executions;
+    mapping(address order => Ask) private asks;
+    /// @dev The owner named at creation, stored only when it is not the issuer: the config's
+    /// asking price belongs to that owner.
+    mapping(address order => address) private initialSeller;
 
     event Exchanged(
         address indexed order,
@@ -123,6 +158,14 @@ contract ExchangeAction is ActionBase {
     error ActionNotLive();
     error ActionTimeLeft(uint256 left, uint256 required);
     error InvalidLifetime();
+    error NotForSale();
+    error OwnerBuys();
+    error NotSale();
+    error ClaimRequired();
+
+    event AskSet(address indexed order, address indexed seller, Schedule schedule, uint64 expiry, uint16 maxRoyaltyBps);
+    event AskCanceled(address indexed order, address indexed seller);
+    event Claimed(address indexed order, address indexed owner, address recipient);
 
     constructor(Market market_, FeeConfig fees_) ActionBase(market_) {
         fees = fees_;
@@ -139,6 +182,8 @@ contract ExchangeAction is ActionBase {
             if (c.maxRoyaltyBps > 10_000) revert InvalidConfig();
             if (address(c.nft) == address(actions) && !actions.isLive(c.tokenId)) revert ActionNotLive();
             _escrow(o, c.nft, c.tokenId);
+            address first = o.activationOwner();
+            if (first != o.issuer()) initialSeller[order] = first;
         } else {
             BidConfig memory c = abi.decode(config, (BidConfig));
             _checkCommon(c.nft, c.schedule, end, bps, c.maxFeeBps);
@@ -189,6 +234,77 @@ contract ExchangeAction is ActionBase {
         return "";
     }
 
+    // ---- asking prices ----
+
+    /// @notice The owner of a live sale order's Actions token sets its asking price, ending at
+    /// `expiry` (zero: at the order's deadline), refusing sales whose royalty exceeds
+    /// `maxRoyaltyBps` of the price.
+    function setAsk(Order order, Schedule calldata schedule, uint64 expiry, uint16 maxRoyaltyBps) external {
+        _requireSaleOwner(order);
+        if (
+            schedule.startTime > schedule.endTime || (expiry != 0 && expiry <= block.timestamp)
+                || maxRoyaltyBps > 10_000
+        ) revert InvalidConfig();
+        asks[address(order)] = Ask(schedule, msg.sender, expiry, true, maxRoyaltyBps);
+        emit AskSet(address(order), msg.sender, schedule, expiry, maxRoyaltyBps);
+    }
+
+    /// @notice The owner of a live sale order's Actions token takes it off sale.
+    function cancelAsk(Order order) external {
+        _requireSaleOwner(order);
+        Ask storage a = asks[address(order)];
+        a.seller = address(0);
+        a.set = true;
+        emit AskCanceled(address(order), msg.sender);
+    }
+
+    /// @notice The asking price that applies now, and whether one does: set by the current owner,
+    /// unexpired, and not after the order's deadline. Does not check the schedule's start.
+    function askOf(Order order)
+        public
+        view
+        returns (Schedule memory schedule, address seller, uint64 expiry, bool active, uint16 maxRoyaltyBps)
+    {
+        SaleConfig memory c = abi.decode(order.config(), (SaleConfig));
+        (schedule, seller, expiry, active, maxRoyaltyBps) = _ask(order, c, order.owner());
+        active = active && order.isLive();
+    }
+
+    /// @dev As askOf, without the liveness check, which an executing order fails. Reads the
+    /// stored price only when one was set; otherwise the config's.
+    function _ask(Order order, SaleConfig memory c, address owner)
+        private
+        view
+        returns (Schedule memory schedule, address seller, uint64 expiry, bool active, uint16 maxRoyaltyBps)
+    {
+        Ask storage a = asks[address(order)];
+        if (a.set) (schedule, seller, expiry, maxRoyaltyBps) = (a.schedule, a.seller, a.expiry, a.maxRoyaltyBps);
+        else (schedule, seller, maxRoyaltyBps) = (c.schedule, _initialSeller(order), c.maxRoyaltyBps);
+        active = seller != address(0) && owner == seller && (expiry == 0 || block.timestamp < expiry);
+    }
+
+    /// @notice ERC-2981 for a sale order's Actions token: the escrowed NFT's royalty for `price`.
+    /// Bids and unknown orders report none.
+    function royaltyOf(address order, uint256 price) external view returns (address receiver, uint256 amount) {
+        if (!market.isOrder(order) || Order(payable(order)).action() != address(this)) return (address(0), 0);
+        bytes memory config = Order(payable(order)).config();
+        if (abi.decode(config, (Side)) != Side.Sale) return (address(0), 0);
+        SaleConfig memory c = abi.decode(config, (SaleConfig));
+        return royaltyOf(c.nft, c.tokenId, price);
+    }
+
+    function _initialSeller(Order order) private view returns (address s) {
+        s = initialSeller[address(order)];
+        if (s == address(0)) s = order.issuer();
+    }
+
+    function _requireSaleOwner(Order order) private view {
+        if (!market.isOrder(address(order)) || order.action() != address(this)) revert NotAuthorized();
+        if (abi.decode(order.config(), (Side)) != Side.Sale) revert NotSale();
+        if (!order.isLive()) revert ActionNotLive();
+        if (order.owner() != msg.sender) revert NotOwner();
+    }
+
     /// @notice Sale or bid, read from the first word of the order's config.
     function sideOf(Order order) external view returns (Side) {
         return abi.decode(order.config(), (Side));
@@ -202,7 +318,7 @@ contract ExchangeAction is ActionBase {
         return abi.decode(order.config(), (BidConfig));
     }
 
-    /// @notice Who may execute: false, anyone.
+    /// @notice Who may execute: false, anyone (a sale's Claim is the owner's alone).
     function ownerExecutes(Order) external pure returns (bool) {
         return false;
     }
@@ -214,7 +330,8 @@ contract ExchangeAction is ActionBase {
         uint256 bps = abi.decode(order.activationTerms(), (uint256));
         if (abi.decode(config, (Side)) == Side.Sale) {
             SaleConfig memory c = abi.decode(config, (SaleConfig));
-            return _quote(c.nft, c.schedule, bps, c.tokenId);
+            (Schedule memory s,,,,) = _ask(order, c, order.owner());
+            return _quote(c.nft, s, bps, c.tokenId);
         }
         BidConfig memory b = abi.decode(config, (BidConfig));
         (uint256 id,,) = abi.decode(input, (uint256, uint256, address));
@@ -243,21 +360,41 @@ contract ExchangeAction is ActionBase {
         private
         returns (bool, bytes memory)
     {
-        (address recipient, uint256 maxPrice, uint64 minLeft) = abi.decode(input, (address, uint256, uint64));
+        (SaleMode mode, address recipient, uint256 maxPrice, uint64 minLeft) =
+            abi.decode(input, (SaleMode, address, uint256, uint64));
         if (recipient == address(0) || recipient == address(o)) revert ZeroAddress();
+        address owner = o.owner();
+        if (mode == SaleMode.Claim) {
+            _requireOwner(o, actor);
+            if (value != 0) revert UnexpectedValue();
+            _sendHeld(o, c.nft, c.tokenId, recipient);
+            emit Claimed(address(o), owner, recipient);
+            return (true, "");
+        }
+        if (actor == owner) revert OwnerBuys();
+        // A nested sale must hand the other order's Actions token to the buyer, making the buyer
+        // that order's owner and, if it ends, its residual. Left inside this order, it could
+        // expire and leave the NFT behind it releasable only by this order.
+        if (mode == SaleMode.Buy && address(c.nft) == address(actions)) revert ClaimRequired();
         _requireLifetime(c.nft, c.tokenId, minLeft);
-        Quote memory q = _quote(c.nft, c.schedule, bps, c.tokenId);
+        (Schedule memory s,,, bool active, uint16 maxRoyaltyBps) = _ask(o, c, owner);
+        if (!active) revert NotForSale();
+        Quote memory q = _quote(c.nft, s, bps, c.tokenId);
         if (q.price > maxPrice) revert AboveMaxPrice(q.price, maxPrice);
         if (value < q.price) revert Underpaid(q.price, value);
-        uint256 limit = Math.mulDiv(q.price, c.maxRoyaltyBps, 10_000);
+        uint256 limit = Math.mulDiv(q.price, maxRoyaltyBps, 10_000);
         if (q.royalty > limit) revert RoyaltyAboveLimit(q.royalty, limit);
 
-        address owner = o.owner();
-        _sendHeld(o, c.nft, c.tokenId, recipient);
+        bool claim = mode == SaleMode.BuyAndClaim;
+        if (claim) _sendHeld(o, c.nft, c.tokenId, recipient);
+        else o.transferOwnership(recipient);
         _settle(o, q, owner);
         _pay(o, actor, value - q.price);
-        emit Exchanged(address(o), c.tokenId, Side.Sale, actor, recipient, owner, q.price, q.fee, q.royalty);
-        return (true, abi.encode(q));
+        // nftRecipient is zero when only the order's Actions token was sold (Actions emits Transfer).
+        emit Exchanged(
+            address(o), c.tokenId, Side.Sale, actor, claim ? recipient : address(0), owner, q.price, q.fee, q.royalty
+        );
+        return (claim, abi.encode(q));
     }
 
     function _buy(Order o, address actor, uint256 value, BidConfig memory t, uint256 bps, bytes calldata input)

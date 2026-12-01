@@ -7,7 +7,6 @@ import {Market} from "../../src/Market.sol";
 import {Actions} from "../../src/Actions.sol";
 import {Order, OrderSpec, OrderState} from "../../src/Order.sol";
 import {ExchangeAction} from "../../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../../actions/CoveredNFTPurchase.sol";
 import {ReservedAction} from "../../actions/ReservedAction.sol";
 import {Artwork} from "../../examples/Artwork.sol";
 import {IReservedActionTarget} from "../../reservations/IReservedActionTarget.sol";
@@ -36,6 +35,8 @@ contract OwnedOrdersReview is Base {
         vm.prank(seller);
         actions.transferFrom(seller, holder, _id(o));
         assertEq(o.owner(), holder, "owner is the transferee");
+        vm.prank(holder); // D516: the new owner sets its own asking price
+        exchange.setAsk(o, _fixed(price), 0, 10_000);
 
         uint256 holder0 = holder.balance;
         uint256 seller0 = seller.balance;
@@ -43,7 +44,7 @@ contract OwnedOrdersReview is Base {
         uint256 creator0 = creator.balance;
 
         vm.prank(buyer);
-        o.execute{value: price}(abi.encode(buyer, price, uint64(0)));
+        o.execute{value: price}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, price, uint64(0)));
 
         // fee = 1% = 0.01; royalty = 5% = 0.05; proceeds = 0.94
         assertEq(r.ownerOf(id), buyer, "NFT delivered to buyer");
@@ -75,49 +76,26 @@ contract OwnedOrdersReview is Base {
     }
 
     // ---------------------------------------------------------------------
-    // PoC 3: covered collateral ALWAYS returns to the issuer even when a
-    // different owner ends the order. One-way flow traced as a round trip.
-    // ---------------------------------------------------------------------
-    function test_PoC3_coveredCollateralAlwaysToIssuer() public {
-        nft.mint(issuer, 42);
-        Order o = _issueCovered(address(nft), 42, 1 ether, 0);
-        // issuer sells/hands the order to holder.
-        vm.prank(issuer);
-        actions.transferFrom(issuer, holder, _id(o));
-
-        // holder (owner) cancels: residual = holder.
-        vm.prank(holder);
-        o.cancel();
-        assertEq(o.residual(), holder);
-
-        // Anyone may trigger release with recipient == residual; NFT still goes to issuer.
-        o.release(holder, "");
-        assertEq(nft.ownerOf(42), issuer, "collateral returns to issuer, never the holder");
-    }
-
-    // ---------------------------------------------------------------------
     // PoC 4: owner-only execution is enforced by the action (_requireOwner),
-    // since the core no longer gates execution. A non-owner is rejected.
+    // since the core no longer gates execution. A sale Claim is owner-only:
+    // a non-owner is rejected, the owner claims to a recipient of its choice.
     // ---------------------------------------------------------------------
-    function test_PoC4_coveredOwnerOnlyEnforced() public {
+    function test_PoC4_ownerOnlyExecutionEnforced() public {
         nft.mint(issuer, 9);
-        Order o = _issueCovered(address(nft), 9, 2 ether, 0);
+        Order o = _listToken(issuer, address(nft), 9, _fixed(2 ether), 0);
         vm.prank(issuer);
         actions.transferFrom(issuer, holder, _id(o));
 
-        // attacker is not the owner: reverts.
-        vm.deal(attacker, 10 ether);
+        // attacker is not the owner: claim reverts.
         vm.prank(attacker);
         vm.expectRevert();
-        o.execute{value: 2 ether}(abi.encode(attacker));
+        o.execute(abi.encode(ExchangeAction.SaleMode.Claim, attacker, uint256(0), uint64(0)));
 
-        // owner executes: issuer credited the price (no royalty here).
-        uint256 before = covered.market() == market ? 0 : 0; // no-op, keep import used
+        // owner claims the NFT for free, to a recipient of its choice.
         vm.prank(holder);
-        o.execute{value: 2 ether}(abi.encode(buyer));
+        o.execute(abi.encode(ExchangeAction.SaleMode.Claim, buyer, uint256(0), uint64(0)));
         assertEq(nft.ownerOf(9), buyer, "NFT delivered to owner's chosen recipient");
-        assertEq(o.creditOf(issuer), 2 ether, "price credited to issuer");
-        before; // silence
+        assertEq(uint8(o.state()), uint8(OrderState.Completed));
     }
 
     // ---------------------------------------------------------------------
@@ -241,10 +219,12 @@ contract OwnedOrdersReentrancy is Base {
         vm.prank(seller);
         actions.transferFrom(seller, address(ro), _id(o));
         ro.arm(_id(o), attacker);
+        vm.prank(address(ro)); // D516: the new owner sets its own asking price
+        exchange.setAsk(o, _fixed(1 ether), 0, 10_000);
 
         uint256 ro0 = address(ro).balance;
         vm.prank(buyer);
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
 
         assertTrue(ro.transferReverted(), "mid-execution token transfer is blocked");
         assertEq(actions.balanceOf(attacker), 0, "attacker never received the token");

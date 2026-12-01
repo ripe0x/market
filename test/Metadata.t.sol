@@ -7,7 +7,6 @@ import {Market} from "../src/Market.sol";
 import {Actions, IActionsMetadata} from "../src/Actions.sol";
 import {Order, OrderSpec} from "../src/Order.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
 import {ReservedAction} from "../actions/ReservedAction.sol";
 import {ActionBase} from "../actions/ActionBase.sol";
 import {ActionsMetadata} from "../periphery/ActionsMetadata.sol";
@@ -87,9 +86,8 @@ contract MetadataTest is Base {
         market = new Market(IActionsMetadata(address(meta)));
         actions = market.actions();
         exchange = new ExchangeAction(market, fees);
-        covered = new CoveredNFTPurchase(market);
         reserved = new ReservedAction(market);
-        renderer = new ActionsRenderer(actions, exchange, covered, reserved);
+        renderer = new ActionsRenderer(actions, exchange, reserved);
     }
 
     function _useRenderer() internal {
@@ -179,12 +177,12 @@ contract MetadataTest is Base {
         _useRenderer();
         Order o = _listSale(seller, 7, 1.25 ether);
         string memory j = _json(o);
-        _has(j, '"name":"Listing: Test #7"');
+        _has(j, '"name":"Listing: Holds Test #7"');
         _has(j, '{"trait_type":"kind","value":"Listing"}');
         _has(j, '{"trait_type":"status","value":"Live"}');
         string memory svg = _svgOf(j);
         _has(svg, "Price 1.25 ETH");
-        _has(svg, "Fixed price");
+        _has(svg, "Owner may claim the NFT");
     }
 
     function test_decliningListing_showsCurrentPrice_andTimeLeft() public {
@@ -197,7 +195,7 @@ contract MetadataTest is Base {
         _has(j, '{"trait_type":"status","value":"Live, 15d 0h left"}');
         string memory svg = _svgOf(j);
         _has(svg, "Price 1.5 ETH");
-        _has(svg, "Price moves over time");
+        _has(svg, "Owner may claim the NFT");
     }
 
     function test_offerCard_countsExecutions() public {
@@ -215,22 +213,25 @@ contract MetadataTest is Base {
         _has(svg, "2 of 3 left");
     }
 
-    function test_fixedPricePurchaseCard() public {
+    function test_notForSaleListing_showsNotForSale() public {
         _useRenderer();
         nft.mint(issuer, 10);
-        Order o = _issueCovered(address(nft), 10, 3 ether, uint64(T0 + 2 hours));
+        // A listing whose owner (the buyer) has no asking price reads "Not for sale".
+        Order o = _listToken(issuer, address(nft), 10, _fixed(3 ether), uint64(T0 + 2 hours));
+        vm.prank(issuer);
+        exchange.cancelAsk(o); // issuer takes it off sale
         string memory j = _json(o);
-        _has(j, '"name":"Fixed-price purchase: Test #10"');
+        _has(j, '"name":"Listing: Holds Test #10"');
         _has(j, '"value":"Live, 2h 0m left"');
-        _has(_svgOf(j), "Owner may buy");
+        _has(_svgOf(j), "Not for sale");
     }
 
     function test_listingOfAnOrder_namesTheOrder() public {
         _useRenderer();
         nft.mint(issuer, 11);
-        Order cov = _issueCovered(address(nft), 11, 1 ether, uint64(T0 + 1 days));
-        Order listing = _listToken(issuer, address(actions), _id(cov), _fixed(0.2 ether), 0);
-        _has(_json(listing), '"name":"Listing: Market order 0x');
+        Order und = _listToken(issuer, address(nft), 11, _fixed(1 ether), uint64(T0 + 1 days));
+        Order listing = _listToken(issuer, address(actions), _id(und), _fixed(0.2 ether), 0);
+        _has(_json(listing), '"name":"Listing: Holds Market order 0x');
     }
 
     function test_unknownActionIsLabelled() public {
@@ -250,7 +251,7 @@ contract MetadataTest is Base {
         Order o = _listToken(seller, address(evil), 1, _fixed(1 ether), 0);
         string memory j = _json(o);
         // Quotes, braces, angle brackets, slashes and ampersands are dropped; at most 24 chars kept.
-        _has(j, '"name":"Listing: EvilscriptxscriptApe #1"');
+        _has(j, '"name":"Listing: Holds EvilscriptxscriptApe #1"');
         _hasNot(j, "<script>");
     }
 
@@ -260,7 +261,7 @@ contract MetadataTest is Base {
         bomb.mint(seller, 1);
         Order o = _listToken(seller, address(bomb), 1, _fixed(1 ether), 0);
         string memory j = _json(o);
-        _has(j, '"name":"Listing: 0x');
+        _has(j, '"name":"Listing: Holds 0x');
     }
 
     // ---- helpers ----

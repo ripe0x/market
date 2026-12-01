@@ -84,6 +84,8 @@ contract Order {
     address public transient actor;
     uint256 public transient suppliedValue;
     address public transient releaseRecipient;
+    /// @notice The owner this order is being activated for; zero outside activation.
+    address public transient activationOwner;
 
     event Activated(address indexed owner, bytes activationTerms);
     event Executed(address indexed actor, uint256 suppliedValue, bool complete);
@@ -180,7 +182,9 @@ contract Order {
         if (msg.sender != market || state != OrderState.None) revert Unauthorized();
         _checkCode();
         phase = Phase.Activating;
+        activationOwner = owner_;
         bytes memory terms = IAction(action()).onActivate(address(this), config());
+        activationOwner = address(0);
         activationTerms = terms;
         // Mint before going Live: until then Actions derives no owner, so a stored mint to a
         // non-issuer starts from no owner. Live makes the lazily minted issuer the owner.
@@ -256,6 +260,14 @@ contract Order {
                 revert(add(ret, 0x20), mload(ret))
             }
         }
+    }
+
+    /// @notice The bound action moves this order's Actions token to `to` during an execution: a
+    /// sale action sells the order's Actions token this way. No approval is needed and the order
+    /// stays Live; `to` may not be zero or the order itself.
+    function transferOwnership(address to) external {
+        if (msg.sender != action() || phase != Phase.Executing) revert Unauthorized();
+        actions.move(tokenId(), to);
     }
 
     function credit(address beneficiary, uint256 amount) external {

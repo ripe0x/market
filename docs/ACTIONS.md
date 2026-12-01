@@ -8,11 +8,11 @@ Every order runs one action implementation through `Order.execute(input)` and is
 | Who may execute, prices, fees, royalties, custody checks, delivery, who gets what on release | The action implementation |
 | A reserved operation stays available to its executor until used, released or expired | The target contract (for `ReservedAction`) |
 
-Every action exposes typed views of its config (`saleConfigOf`, `bidConfigOf`, `configOf`) and `ownerExecutes(order)`.
+Every action exposes typed views of its config (`saleConfigOf`, `bidConfigOf`, `configOf`) and `ownerExecutes(order)`. `CoveredNFTPurchase` and `AcquireAndExecute` were removed by D516: a sale order's Actions token is now what a covered purchase's Actions token was, and `BuyAndClaim` replaces acquire-and-execute.
 
 ## ExchangeAction: sales and bids
 
-One shared contract. Anyone may execute. The order's owner is the maker: a sale pays its proceeds to the owner and a bid delivers each bought token to the owner, both read at execution. Moving the Actions token moves both.
+One shared contract. In a **sale** (D516) the order holds one NFT and what is for sale is the order's Actions token: its owner may claim the NFT at any time, and anyone else may buy the order's Actions token at its asking price. In a **bid**, anyone may execute by supplying a matching NFT, which goes to the owner of the bid order's Actions token.
 
 ```solidity
 struct Schedule { uint256 startPrice; uint256 endPrice; uint64 startTime; uint64 endTime; }
@@ -26,21 +26,25 @@ Both layouts are fixed-size with the side first (`sideOf(order)`), so a sale con
 
 **Money.** `price` is all the buyer spends. `fee = price * feeBps / 10_000`, where `feeBps` is `FeeConfig.feeBps()` at activation and must not exceed `maxFeeBps`; it is stored as the activation terms and never changes. The fee goes to `FeeConfig.recipient()` at execution. `royalty` is the collection's ERC2981 answer, capped at `price - fee`; a reverting lookup or a nonzero royalty without receiver reverts. `proceeds = price - fee - royalty`. All transfers are immediate and atomic with the execution.
 
-**Sale.** Creation pulls the NFT from the issuer with the issuer's approval to ExchangeAction (`approve` for the token or `setApprovalForAll`); an order that already holds it needs none. Input `abi.encode(address recipient, uint256 maxPrice, uint64 minActionTimeLeft)`. The buyer sends at least the price; the excess returns to the actor. The royalty must not exceed `maxRoyaltyBps` of the price. The sale completes on delivery. To withdraw a listing: the owner calls `cancel()`, then `release(recipient, "")`. A canonical Actions token that is no longer live cannot move and its release reverts `ActionNotLive`; `cancel` still works.
+**Sale.** Creation pulls the NFT from the issuer with the issuer's approval to ExchangeAction (`approve` for the NFT or `setApprovalForAll`); an order that already holds it needs none. Input `abi.encode(SaleMode mode, address recipient, uint256 maxPrice, uint64 minActionTimeLeft)`:
+
+| Mode | Who | Effect |
+| --- | --- | --- |
+| `BuyAndClaim` | anyone but the owner | pays the asking price; the NFT goes to `recipient`; the order completes and its Actions token burns |
+| `Buy` | anyone but the owner | pays the asking price; the order's Actions token moves to `recipient`; the order stays live and keeps the NFT |
+| `Claim` | the owner only, no ETH | the NFT goes to `recipient`; the order completes and its Actions token burns |
+
+A buyer sends at least the price; the excess returns to the actor. Proceeds go to the owner of the order's Actions token at the moment of the sale. The royalty must not exceed `maxRoyaltyBps` of the price. `Exchanged.nftRecipient` is zero for `Buy`; Actions emits the `Transfer`.
+
+**Asking prices.** The config's schedule is the initial asking price, bound to the owner named at creation (the issuer unless `create` named another owner, as an app creating a listing for its user does). `setAsk(order, schedule, expiry, maxRoyaltyBps)` and `cancelAsk(order)` let the current owner of a live sale order's Actions token set or clear its own (`AskSet`, `AskCanceled`). An asking price applies only while the account that set it owns the order's Actions token, so a buyer, or anyone who receives the order's Actions token by transfer, starts with none; if it returns to that account, that account's price applies again. A stored price may expire; every price also stops at the order's deadline. `askOf(order)` returns the price that applies and whether it is active. The fee rate is the order's activation snapshot for every sale of its Actions token. Each asking price carries its setter's royalty limit; the config's `maxRoyaltyBps` applies to the initial price only. When the NFT is another order's Actions token, a sale must claim (`Buy` reverts `ClaimRequired`), so the buyer becomes the other order's owner.
+
+**Ending a sale.** The owner claims the NFT (one execution), or calls `cancel()` and then `release(recipient, "")`. If the order expires, the owner of its Actions token at that moment is the residual and alone may release the NFT, so a buyer who never claimed is never stranded. A canonical Actions token that is no longer live cannot move and its release reverts `ActionNotLive`; `cancel` still works.
 
 **Bid.** Funded by ETH sent at creation or to the order later; each execution checks current free balance. Input `abi.encode(uint256 tokenId, uint256 minProceeds, address proceedsTo)`, no ETH. The seller approves **ExchangeAction**, preferably for the single token, never the order. ExchangeAction moves only the executing actor's named token, to the bid order's owner. `maxExecutions` must be positive; the order completes after the last one. `anyToken` requires `tokenId == 0`. To withdraw: the owner calls `cancel()`, then `withdrawSurplus`.
 
-**Actions tokens.** Trading one requires its underlying order to be live with at least `minActionTimeLeft` before its deadline (sale: purchaser input; bid: bid term). Collection-wide bids on Actions are refused. Ordinary NFTs require `minActionTimeLeft == 0`. The Actions collection reports no ERC2981 royalty: selling an order's token charges no royalty on the NFT that order holds.
+**Actions tokens as the NFT of another order.** A sale or bid may name another order's Actions token as its NFT. Trading one requires the other order to be live with at least `minActionTimeLeft` before its deadline (sale: purchaser input; bid: bid term). Collection-wide bids on Actions are refused. Ordinary NFTs require `minActionTimeLeft == 0`. Actions answers ERC-2981 through the order's action (`royaltyOf(order, price)`): for a sale order, the NFT it holds pays its royalty, so reselling a sale order's Actions token, here or on any marketplace that honours ERC-2981, pays that NFT's royalty.
 
 `quote(order, input)` is advisory: it does not check custody, funding, approvals, remaining executions or liveness. Event: `Exchanged(order, tokenId, side, actor, nftRecipient, proceedsTo, price, fee, royalty)`.
-
-## CoveredNFTPurchase
-
-Only the owner may execute: pay a fixed price and receive one escrowed ordinary NFT. The issuer usually sells the order's token; the owner is then the buyer side, and the issuer keeps the claim to the price and to the collateral. Canonical Actions tokens are refused as collateral.
-
-`Config { IERC721 nft; uint256 tokenId; uint256 price; uint16 maxRoyaltyBps; }`
-
-Creation pulls the NFT from the issuer with the issuer's approval to CoveredNFTPurchase. Activation snapshots `(royaltyTo, royalty)` from ERC2981 for `price`, within `maxRoyaltyBps`. Execution input `abi.encode(address recipient)` with exactly `price` ETH: delivers the NFT, credits the royalty and `price - royalty` to the issuer, completes and burns the token. No trading fee. A zero price is allowed. Cancellation by the owner and expiry charge no royalty; once the order has ended, `release` returns the NFT to the issuer whatever recipient is named. An issuer that still owns or buys back the token can cancel and recover its collateral.
 
 ## ReservedAction and IReservedActionTarget
 
@@ -60,14 +64,10 @@ function releaseReservation() external;
 
 `examples/Artwork.sol` reserves one palette or renderer change among an allowed bitmask (`operation(tokenId, kind, allowed)`), for the token owner or an operator it approved. Reservations survive transfer, block burning while live, and do not stop the owner's own later changes. A perpetual reservation to an unusable executor occupies its scope permanently.
 
-## AcquireAndExecute
-
-`acquireAndExecute(Params)` buys a listed `CoveredNFTPurchase` order's Actions token and executes it to `recipient` in one call. It binds the listing, account, NFT and token id, execution price, activation terms hash, `maxPremium`, `maxTotal`, `recipient`, `refundTo` and an exclusive `deadline`, and checks both orders' Market provenance, implementations, custody and liveness. It pays from the call's ETH only and refunds the rest to `refundTo`. The underlying order's actor and ending owner are the helper; the event records the payer and recipient.
-
 ## Integration walkthrough
 
 1. Build an `OrderSpec { action, deadline, config }`.
-2. Grant the action what activation needs: approve the action for the token (sale, covered), authorize ReservedAction on the target (reserved), or send ETH with creation (bid).
+2. Grant the action what activation needs: approve the action for the NFT (sale), authorize ReservedAction on the target (reserved), or send ETH with creation (bid).
 3. `Market.create{value}(spec, owner)` (owner zero: yourself), or `createMany(specs, owner)`. The return value is the order address. Simulate `create` to see the terms it would store.
 4. Execute with `order.execute{value}(input)`.
 5. To hand an order on, transfer its Actions token. To end it early, the owner calls `cancel()`.

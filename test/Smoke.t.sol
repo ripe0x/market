@@ -3,12 +3,13 @@ pragma solidity ^0.8.28;
 
 import {Base} from "./utils/Base.sol";
 import {Order, OrderState} from "../src/Order.sol";
+import {ExchangeAction} from "../actions/ExchangeAction.sol";
 
 contract SmokeTest is Base {
-    function test_saleBidCovered() public {
+    function test_saleBidClaim() public {
         Order sale = _listSale(seller, 1, 1 ether);
         vm.prank(buyer);
-        sale.execute{value: 1 ether}(abi.encode(buyer, 1 ether, uint64(0)));
+        sale.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
         assertEq(nft.ownerOf(1), buyer);
         assertEq(seller.balance, 1_000 ether + 0.99 ether);
         assertEq(treasury.balance, 0.01 ether);
@@ -21,16 +22,20 @@ contract SmokeTest is Base {
         vm.stopPrank();
         assertEq(nft.ownerOf(1), bidder);
 
-        nft.mint(issuer, 7);
-        Order c = _issueCovered(address(nft), 7, 3 ether, uint64(T0 + 1 days));
-        assertEq(actions.ownerOf(_id(c)), issuer);
-        vm.prank(issuer);
-        actions.transferFrom(issuer, holder, _id(c));
+        // Buy the order's Actions token without claiming (order stays live), then claim it.
+        Order listing = _listSale(issuer, 7, 3 ether);
+        uint256 i0 = issuer.balance;
         vm.prank(holder);
-        c.execute{value: 3 ether}(abi.encode(holder));
+        listing.execute{value: 3 ether}(abi.encode(ExchangeAction.SaleMode.Buy, holder, 3 ether, uint64(0)));
+        assertEq(actions.ownerOf(_id(listing)), holder, "holder bought the Actions token");
+        assertEq(nft.ownerOf(7), address(listing), "NFT stays escrowed, order still live");
+        assertEq(uint8(listing.state()), uint8(OrderState.Live));
+        assertEq(issuer.balance, i0 + 2.97 ether, "proceeds less fee to the seller");
+
+        // holder, now the owner, claims the NFT for free.
+        vm.prank(holder);
+        listing.execute(abi.encode(ExchangeAction.SaleMode.Claim, holder, uint256(0), uint64(0)));
         assertEq(nft.ownerOf(7), holder);
-        assertEq(c.creditOf(issuer), 3 ether);
-        c.releaseCredit(issuer);
-        assertEq(issuer.balance, 1_000 ether + 3 ether);
+        assertEq(uint8(listing.state()), uint8(OrderState.Completed));
     }
 }

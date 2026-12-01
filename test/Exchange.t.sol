@@ -19,7 +19,7 @@ contract Arb {
     }
 
     function run(Order sale, uint256 salePrice, Order bid, IERC721 nft, uint256 id) external payable {
-        sale.execute{value: salePrice}(abi.encode(address(this), salePrice, uint64(0)));
+        sale.execute{value: salePrice}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, address(this), salePrice, uint64(0)));
         nft.approve(address(exchange), id);
         bid.execute(abi.encode(id, uint256(0), address(this)));
     }
@@ -198,7 +198,7 @@ contract ExchangeTest is Base {
         Order o = _listSale(seller, 1, 1 ether);
         uint256 s0 = seller.balance;
         vm.prank(buyer);
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         assertEq(nft.ownerOf(1), buyer);
         assertEq(seller.balance, s0 + 0.99 ether, "proceeds");
         assertEq(treasury.balance, 0.01 ether, "fee");
@@ -213,7 +213,7 @@ contract ExchangeTest is Base {
         vm.warp(T0 + 50); // price 6 ether
         uint256 s0 = seller.balance;
         vm.prank(buyer);
-        o.execute{value: 6 ether}(abi.encode(buyer, uint256(6 ether), uint64(0)));
+        o.execute{value: 6 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(6 ether), uint64(0)));
         assertEq(nft.ownerOf(2), buyer);
         assertEq(seller.balance, s0 + 5.94 ether);
         assertEq(treasury.balance, 0.06 ether);
@@ -225,7 +225,7 @@ contract ExchangeTest is Base {
         vm.warp(T0 + 25); // price 4 ether
         uint256 s0 = seller.balance;
         vm.prank(buyer);
-        o.execute{value: 4 ether}(abi.encode(buyer, uint256(4 ether), uint64(0)));
+        o.execute{value: 4 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(4 ether), uint64(0)));
         assertEq(seller.balance, s0 + 3.96 ether);
         assertEq(treasury.balance, 0.04 ether);
     }
@@ -235,11 +235,11 @@ contract ExchangeTest is Base {
         Order o = _saleOrder(seller, nft, 4, _sched(1 ether, 1 ether, T0 + 100, T0 + 100), 0, 10_000, 100);
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(ExchangeAction.NotStarted.selector, T0 + 100));
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
 
         vm.warp(T0 + 100);
         vm.prank(buyer);
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         assertEq(nft.ownerOf(4), buyer);
     }
 
@@ -260,21 +260,21 @@ contract ExchangeTest is Base {
         Order o = _listSale(seller, 6, 1 ether);
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(ExchangeAction.AboveMaxPrice.selector, 1 ether, 0.5 ether));
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(0.5 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(0.5 ether), uint64(0)));
     }
 
     function test_sale_underpay() public {
         Order o = _listSale(seller, 7, 1 ether);
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(ExchangeAction.Underpaid.selector, 1 ether, 0.5 ether));
-        o.execute{value: 0.5 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 0.5 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
     }
 
     function test_sale_overpayRefundToActor() public {
         Order o = _listSale(seller, 8, 1 ether);
         uint256 s0 = seller.balance;
         vm.prank(buyer);
-        o.execute{value: 1.5 ether}(abi.encode(buyer, uint256(1.5 ether), uint64(0)));
+        o.execute{value: 1.5 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1.5 ether), uint64(0)));
         assertEq(buyer.balance, 1_000 ether - 1 ether, "paid price only, refunded the rest");
         assertEq(seller.balance, s0 + 0.99 ether);
         assertEq(treasury.balance, 0.01 ether);
@@ -285,11 +285,11 @@ contract ExchangeTest is Base {
         Order o = _listSale(seller, 9, 1 ether);
         vm.prank(buyer);
         vm.expectRevert(ExchangeAction.ZeroAddress.selector);
-        o.execute{value: 1 ether}(abi.encode(address(0), uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, address(0), uint256(1 ether), uint64(0)));
 
         vm.prank(buyer);
         vm.expectRevert(ExchangeAction.ZeroAddress.selector);
-        o.execute{value: 1 ether}(abi.encode(address(o), uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, address(o), uint256(1 ether), uint64(0)));
     }
 
     function test_sale_royaltyAboveLimit() public {
@@ -299,7 +299,7 @@ contract ExchangeTest is Base {
         vm.prank(buyer);
         // royalty 0.2 ether > limit 0.1 ether
         vm.expectRevert(abi.encodeWithSelector(ExchangeAction.RoyaltyAboveLimit.selector, 0.2 ether, 0.1 ether));
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
     }
 
     /// A 100% royalty is capped at price-fee; the trade settles.
@@ -309,7 +309,7 @@ contract ExchangeTest is Base {
         Order o = _saleOrder(seller, rnft, 2, _fixed(1 ether), 0, 10_000, 100);
         uint256 s0 = seller.balance;
         vm.prank(buyer);
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         assertEq(rnft.ownerOf(2), buyer, "delivered");
         assertEq(creator.balance, 0.99 ether, "royalty receiver gets price - fee");
         assertEq(treasury.balance, 0.01 ether, "fee still paid");
@@ -323,7 +323,7 @@ contract ExchangeTest is Base {
         Order o = _saleOrder(seller, bnft, 1, _fixed(1 ether), 0, 10_000, 100);
         vm.prank(buyer);
         vm.expectRevert(bytes("royalty broken"));
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
     }
 
     function test_sale_feeRecipientRejecterRevertsAtomically() public {
@@ -334,7 +334,7 @@ contract ExchangeTest is Base {
         uint256 s0 = seller.balance;
         vm.prank(buyer);
         vm.expectRevert(); // Order.call bubbles the empty revert from the ETH send
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         // atomic: nothing moved
         assertEq(nft.ownerOf(10), address(o));
         assertEq(seller.balance, s0);
@@ -345,7 +345,7 @@ contract ExchangeTest is Base {
         Order o = _listSale(seller, 11, 1 ether);
         vm.prank(buyer);
         vm.expectRevert(ExchangeAction.InvalidLifetime.selector);
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(5)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(5)));
     }
 
     // =====================================================================
@@ -361,11 +361,14 @@ contract ExchangeTest is Base {
         vm.prank(seller);
         actions.transferFrom(seller, newOwner, _id(o));
         assertEq(o.owner(), newOwner, "owner followed the token");
+        // D516: the issuer's asking price does not follow the order's Actions token.
+        vm.prank(newOwner);
+        exchange.setAsk(o, _fixed(10 ether), 0, 10_000);
 
         // price 10; fee = 10 * 100 / 10_000 = 0.1; royalty = 10 * 500 / 10_000 = 0.5; proceeds = 9.4.
         uint256 s0 = seller.balance;
         vm.prank(buyer);
-        o.execute{value: 10 ether}(abi.encode(buyer, uint256(10 ether), uint64(0)));
+        o.execute{value: 10 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(10 ether), uint64(0)));
         assertEq(rnft.ownerOf(5), buyer, "delivered to buyer");
         assertEq(newOwner.balance, 9.4 ether, "proceeds to the new owner");
         assertEq(treasury.balance, 0.1 ether, "fee");
@@ -406,7 +409,7 @@ contract ExchangeTest is Base {
 
         uint256 s0 = seller.balance;
         vm.prank(buyer);
-        o.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         assertEq(bad.ownerOf(1), buyer, "delivered");
         assertTrue(bad.hijackReverted(), "the mid-execute Actions transfer was refused");
         assertEq(seller.balance, s0 + 0.99 ether, "proceeds to the genuine owner");
@@ -430,12 +433,12 @@ contract ExchangeTest is Base {
         // proceeds to the refusing owner fail, reverting the whole sale.
         vm.prank(buyer);
         vm.expectRevert();
-        bad.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        bad.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         assertEq(nft.ownerOf(13), address(bad), "nothing moved");
 
         uint256 s0 = seller.balance;
         vm.prank(buyer);
-        good.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        good.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         assertEq(nft.ownerOf(14), buyer, "the other sale settles");
         assertEq(seller.balance, s0 + 0.99 ether);
     }
@@ -468,9 +471,9 @@ contract ExchangeTest is Base {
         Order b = _saleOrder(seller, nft, 21, _fixed(1 ether), 0, 10_000, 100); // snapshots 50 bps
 
         vm.prank(buyer);
-        a.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        a.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         vm.prank(buyer);
-        b.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        b.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         // A paid 1%, B paid 0.5%, snapshot persisted through the rate change.
         assertEq(treasury.balance, 0.01 ether + 0.005 ether);
     }
@@ -738,8 +741,8 @@ contract ExchangeTest is Base {
     // Actions token trading
     // =====================================================================
 
-    /// Lists an Actions token (from a covered order) through an ExchangeAction sale owned by
-    /// `owner`. The resale premium is separate from the price the covered order charges.
+    /// Lists an Actions token (the one owning another live order) through an ExchangeAction sale
+    /// owned by `owner`. The resale premium is separate from the underlying order's own terms.
     function _listActions(address owner, uint256 actionsId, uint256 premium, uint64 deadline) internal returns (Order o) {
         vm.prank(owner);
         actions.approve(address(exchange), actionsId);
@@ -752,62 +755,61 @@ contract ExchangeTest is Base {
 
     function test_actions_resalePremiumSeparateFromExecution() public {
         nft.mint(issuer, 100);
-        Order cov = _issueCovered(address(nft), 100, 3 ether, uint64(T0 + 10 days));
-        uint256 aid = _id(cov);
+        // Underlying: a live sale order holding #100. Its own asking price (3 ether) is irrelevant
+        // to the resale of its Actions token below.
+        Order und = _listToken(issuer, address(nft), 100, _fixed(3 ether), uint64(T0 + 10 days));
+        uint256 aid = _id(und);
         assertEq(actions.ownerOf(aid), issuer);
 
-        // issuer lists the Actions token for a 5 ether premium (listing owned by issuer)
+        // issuer lists the Actions token for a 5 ether premium (wrapper listing owned by issuer)
         Order listing = _listActions(issuer, aid, 5 ether, 0);
         uint256 issuerStart = issuer.balance;
 
         vm.prank(buyer);
-        listing.execute{value: 5 ether}(abi.encode(buyer, uint256(5 ether), uint64(0)));
-        assertEq(actions.ownerOf(aid), buyer, "buyer receives the execution right");
-        assertEq(issuer.balance, issuerStart + 4.95 ether, "premium less fee to the listing owner");
+        listing.execute{value: 5 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(5 ether), uint64(0)));
+        assertEq(actions.ownerOf(aid), buyer, "buyer now owns the underlying order");
+        assertEq(issuer.balance, issuerStart + 4.95 ether, "premium less fee to the wrapper owner");
         assertEq(treasury.balance, 0.05 ether, "fee on the premium");
 
-        // buyer now executes the underlying covered order (buyer owns it)
+        // buyer owns the underlying sale order and claims its NFT for free (owner claim), separate
+        // from the 5 ether premium paid for the Actions token.
         vm.prank(buyer);
-        cov.execute{value: 3 ether}(abi.encode(buyer));
+        und.execute(abi.encode(ExchangeAction.SaleMode.Claim, buyer, uint256(0), uint64(0)));
         assertEq(nft.ownerOf(100), buyer, "underlying NFT delivered");
-        assertEq(uint8(cov.state()), uint8(OrderState.Completed));
-        // execution price credited to the covered issuer, no trading fee, no royalty on the premium
-        assertEq(cov.creditOf(issuer), 3 ether, "full execution price credited, separate from premium");
-        assertEq(treasury.balance, 0.05 ether, "no extra fee from the execution");
-        uint256 afterPremium = issuer.balance;
-        cov.releaseCredit(issuer);
-        assertEq(issuer.balance, afterPremium + 3 ether);
+        assertEq(uint8(und.state()), uint8(OrderState.Completed));
+        assertEq(treasury.balance, 0.05 ether, "claim takes no fee");
+        assertEq(buyer.balance, 1_000 ether - 5 ether, "buyer paid only the premium");
     }
 
     function test_actions_minActionTimeLeftBoundary() public {
         nft.mint(issuer, 101);
         uint64 dl = uint64(T0 + 10 days);
-        Order cov = _issueCovered(address(nft), 101, 1 ether, dl);
-        uint256 aid = _id(cov);
+        Order und = _listToken(issuer, address(nft), 101, _fixed(1 ether), dl);
+        uint256 aid = _id(und);
         Order listing = _listActions(issuer, aid, 1 ether, 0);
 
         uint256 remaining = dl - block.timestamp; // 10 days
         // requiring one second more than remains reverts at the boundary
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(ExchangeAction.ActionTimeLeft.selector, remaining, remaining + 1));
-        listing.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(remaining + 1)));
+        listing.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(remaining + 1)));
         // requiring exactly what remains passes
         vm.prank(buyer);
-        listing.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(remaining)));
+        listing.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(remaining)));
         assertEq(actions.ownerOf(aid), buyer);
     }
 
     function test_actions_expiredUnderlyingUnexecutable() public {
         nft.mint(issuer, 102);
         uint64 dl = uint64(T0 + 1 days);
-        Order cov = _issueCovered(address(nft), 102, 1 ether, dl);
-        uint256 aid = _id(cov);
-        Order listing = _listActions(issuer, aid, 1 ether, 0); // listing never expires
+        Order und = _listToken(issuer, address(nft), 102, _fixed(1 ether), dl);
+        uint256 aid = _id(und);
+        Order listing = _listActions(issuer, aid, 1 ether, 0); // wrapper listing never expires
 
         vm.warp(dl); // underlying deadline reached -> not live
         vm.prank(buyer);
         vm.expectRevert(ExchangeAction.ActionNotLive.selector);
-        listing.execute{value: 1 ether}(abi.encode(buyer, uint256(1 ether), uint64(0)));
+        listing.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
 
         // cancel still works; release reverts because the token cannot move
         vm.prank(issuer);
@@ -820,8 +822,8 @@ contract ExchangeTest is Base {
 
     function test_actions_tokenSpecificBid() public {
         nft.mint(issuer, 103);
-        Order cov = _issueCovered(address(nft), 103, 1 ether, uint64(T0 + 10 days));
-        uint256 aid = _id(cov);
+        Order und = _listToken(issuer, address(nft), 103, _fixed(1 ether), uint64(T0 + 10 days));
+        uint256 aid = _id(und);
 
         // token-specific bid for that one Actions token, owned by bidder
         Order o = _bidOrder(bidder, IERC721(address(actions)), false, aid, _fixed(2 ether), 1, 0, 0, 2 ether);
