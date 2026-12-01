@@ -1,19 +1,71 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import {
-    ProbeBase,
-    ProbeAction,
-    encodeRun,
-    runComplete,
-    oneStep,
-    twoSteps,
-    Step,
-    OP_CREDIT,
-    OP_PAY
-} from "./Core.t.sol";
+import {Base} from "./utils/Base.sol";
 import {Rejecter} from "./utils/Mocks.sol";
-import {Admission, Order, OrderSpec, OrderState} from "../src/Order.sol";
+import {Market} from "../src/Market.sol";
+import {Order, OrderSpec, OrderState} from "../src/Order.sol";
+import {ActionBase} from "../actions/ActionBase.sol";
+
+// ---------------------------------------------------------------------------
+// A self-contained scripted test action. Core.t.sol holds the full ProbeAction; this suite is
+// ported and built on its own (Core.t.sol is not yet ported), so it carries its own minimal copy
+// with just the two ops Credits exercises. It extends the shipped ActionBase, so every callback
+// runs the genuine authentication path.
+// ---------------------------------------------------------------------------
+
+uint8 constant OP_CREDIT = 1; // o.credit(addr, amount)
+uint8 constant OP_PAY = 2; // o.call(addr, amount, "")
+
+struct Step {
+    uint8 op;
+    address addr;
+    uint256 amount;
+}
+
+contract CreditsProbe is ActionBase {
+    bytes internal constant TERMS = hex"5052"; // constant activation terms ("PR")
+
+    error ProbeRevert();
+
+    constructor(Market market_) ActionBase(market_) {}
+
+    function onActivate(address order, bytes calldata) external view returns (bytes memory) {
+        _activating(order);
+        return TERMS;
+    }
+
+    function onExecute(address actor, uint256 value, bytes calldata config, bytes calldata terms, bytes calldata input)
+        external
+        returns (bool, bytes memory)
+    {
+        Order o = _executing(actor, value, config, terms);
+        (Step[] memory steps, bool complete, bool doRevert) = abi.decode(input, (Step[], bool, bool));
+        _run(o, steps);
+        if (doRevert) revert ProbeRevert();
+        return (complete, "");
+    }
+
+    function onRelease(address actor, address recipient, bytes calldata config, bytes calldata terms, bytes calldata input)
+        external
+        returns (bytes memory)
+    {
+        Order o = _releasing(actor, recipient, config, terms);
+        (Step[] memory steps,, bool doRevert) = abi.decode(input, (Step[], bool, bool));
+        _run(o, steps);
+        if (doRevert) revert ProbeRevert();
+        return "";
+    }
+
+    function _run(Order o, Step[] memory steps) private {
+        for (uint256 i; i < steps.length; ++i) {
+            Step memory s = steps[i];
+            if (s.op == OP_CREDIT) o.credit(s.addr, s.amount);
+            else if (s.op == OP_PAY) o.call(s.addr, s.amount, "");
+            else revert("probe: bad op");
+        }
+    }
+}
 
 /// @dev A credit beneficiary that reenters the order while being paid. The reentry lands in the
 /// Withdrawing phase and must be rejected, so the whole payout reverts atomically.
@@ -29,21 +81,43 @@ contract ReentrantPayee {
     }
 }
 
-contract CreditsTest is ProbeBase {
+contract CreditsTest is Base {
+    CreditsProbe probe;
+
     address beneficiary = makeAddr("beneficiaryX");
     address dest = makeAddr("creditDest");
 
+    function setUp() public override {
+        super.setUp();
+        probe = new CreditsProbe(market);
+    }
+
+    // ---- encode helpers ----
+
+    function _encode(Step[] memory steps, bool complete, bool doRevert) internal pure returns (bytes memory) {
+        return abi.encode(steps, complete, doRevert);
+    }
+
+    function _one(uint8 op, address addr, uint256 amount) internal pure returns (Step[] memory s) {
+        s = new Step[](1);
+        s[0] = Step(op, addr, amount);
+    }
+
+    function _two(Step memory a, Step memory b) internal pure returns (Step[] memory s) {
+        s = new Step[](2);
+        s[0] = a;
+        s[1] = b;
+    }
+
+    /// A live, funded probe order issued and owned by `issuer`.
     function _funded(uint256 value, uint64 dl) internal returns (Order o) {
-        OrderSpec memory spec = _spec(address(probe), Admission.Public, dl, issuer, bytes("credit-cfg"));
-        o = _create(issuer, spec, value);
-        vm.prank(issuer);
-        o.activate();
+        o = _create(issuer, _spec(address(probe), dl, bytes("credit-cfg")), value);
     }
 
     /// Execute once, crediting `amount` to `beneficiary`; `complete` decides whether it finishes.
     function _creditVia(Order o, uint256 amount, bool complete) internal {
         vm.prank(buyer);
-        o.execute(encodeRun(oneStep(OP_CREDIT, beneficiary, amount, ""), complete, false));
+        o.execute(_encode(_one(OP_CREDIT, beneficiary, amount), complete, false));
     }
 
     // ===================== credit authority & timing =====================
@@ -57,9 +131,10 @@ contract CreditsTest is ProbeBase {
 
     function test_creditDuringReleaseReverts() public {
         // Action is the caller, but release runs in the Releasing phase, not Executing.
-        OrderSpec memory spec = _spec(address(probe), Admission.Public, 0, issuer, bytes("rel-cfg"));
-        Order o = _create(issuer, spec, 1 ether); // Pending
-        bytes memory input = encodeRun(oneStep(OP_CREDIT, beneficiary, 1, ""), false, false);
+        Order o = _funded(1 ether, 0);
+        vm.prank(issuer);
+        o.cancel(); // ends the order so release is permitted by state
+        bytes memory input = _encode(_one(OP_CREDIT, beneficiary, 1), false, false);
         vm.prank(issuer);
         vm.expectRevert(Order.Unauthorized.selector);
         o.release(issuer, input);
@@ -69,7 +144,7 @@ contract CreditsTest is ProbeBase {
         Order o = _funded(1 ether, 0);
         vm.prank(buyer);
         vm.expectRevert(Order.EncumberedBalance.selector);
-        o.execute(encodeRun(oneStep(OP_CREDIT, beneficiary, 2 ether, ""), true, false));
+        o.execute(_encode(_one(OP_CREDIT, beneficiary, 2 ether), true, false));
     }
 
     // ===================== withdrawals =====================
@@ -109,7 +184,7 @@ contract CreditsTest is ProbeBase {
         Rejecter rejecter = new Rejecter(); // no payable fallback -> send fails
         Order o = _funded(3 ether, 0);
         vm.prank(buyer);
-        o.execute(encodeRun(oneStep(OP_CREDIT, address(rejecter), 2 ether, ""), true, false));
+        o.execute(_encode(_one(OP_CREDIT, address(rejecter), 2 ether), true, false));
         assertEq(o.creditOf(address(rejecter)), 2 ether);
 
         vm.expectRevert(Order.TransferFailed.selector);
@@ -135,7 +210,7 @@ contract CreditsTest is ProbeBase {
         Order o = _funded(3 ether, 0);
         _creditVia(o, 2 ether, false); // stays Live
         vm.prank(issuer);
-        o.cancel(); // Live Public -> Canceled
+        o.cancel(); // owner cancels a Live order -> Canceled
         assertEq(uint8(o.state()), uint8(OrderState.Canceled));
         assertEq(o.creditOf(beneficiary), 2 ether);
         o.releaseCredit(beneficiary);
@@ -195,20 +270,17 @@ contract CreditsTest is ProbeBase {
     function test_callCannotSpendCreditedFunds() public {
         Order o = _funded(3 ether, 0);
         // Credit 2 ether, then try to pay out 2 ether via o.call: only 1 ether is free.
-        Step[] memory steps = twoSteps(
-            Step(OP_CREDIT, beneficiary, 2 ether, ""),
-            Step(OP_PAY, dest, 2 ether, "")
-        );
+        Step[] memory steps = _two(Step(OP_CREDIT, beneficiary, 2 ether), Step(OP_PAY, dest, 2 ether));
         vm.prank(buyer);
         vm.expectRevert(Order.EncumberedBalance.selector);
-        o.execute(encodeRun(steps, true, false));
+        o.execute(_encode(steps, true, false));
     }
 
     function test_reentrantPayoutRevertsAndPreservesCredit() public {
         ReentrantPayee payee = new ReentrantPayee();
         Order o = _funded(3 ether, 0);
         vm.prank(buyer);
-        o.execute(encodeRun(oneStep(OP_CREDIT, address(payee), 2 ether, ""), true, false));
+        o.execute(_encode(_one(OP_CREDIT, address(payee), 2 ether), true, false));
         payee.arm(o);
         // Payout triggers the payee's receive, which reenters during the Withdrawing phase
         // (Busy); the failed receive makes the send fail, so the payout reverts atomically.
@@ -221,15 +293,12 @@ contract CreditsTest is ProbeBase {
 
     // ===================== atomicity =====================
 
-    function test_atomicityPublicRevertRollsBack() public {
+    function test_atomicityRevertRollsBack() public {
         Order o = _funded(3 ether, 0);
-        Step[] memory steps = twoSteps(
-            Step(OP_PAY, dest, 1 ether, ""),
-            Step(OP_CREDIT, beneficiary, 1 ether, "")
-        );
+        Step[] memory steps = _two(Step(OP_PAY, dest, 1 ether), Step(OP_CREDIT, beneficiary, 1 ether));
         vm.prank(buyer);
-        vm.expectRevert(ProbeAction.ProbeRevert.selector);
-        o.execute(encodeRun(steps, false, true)); // doRevert
+        vm.expectRevert(CreditsProbe.ProbeRevert.selector);
+        o.execute(_encode(steps, false, true)); // doRevert
 
         assertEq(address(o).balance, 3 ether, "payment not rolled back");
         assertEq(dest.balance, 0, "recipient kept payment");
@@ -238,17 +307,15 @@ contract CreditsTest is ProbeBase {
         assertEq(uint8(o.state()), uint8(OrderState.Live), "state changed despite revert");
     }
 
-    function test_atomicityHolderRevertKeepsTokenAndState() public {
-        OrderSpec memory spec = _spec(address(probe), Admission.Holder, 0, issuer, bytes("holder-atomic"));
-        Order o = _create(issuer, spec, 3 ether);
-        vm.prank(issuer);
-        o.activate();
+    /// A reverted execute neither burns the order's Actions token nor commits a credit.
+    function test_atomicityRevertKeepsTokenAndState() public {
+        Order o = _create(issuer, _spec(address(probe), 0, bytes("token-atomic")), 3 ether);
         assertEq(actions.ownerOf(_id(o)), issuer);
 
         // Would complete (and burn) but reverts first: nothing commits.
-        bytes memory input = encodeRun(oneStep(OP_CREDIT, beneficiary, 1 ether, ""), true, true);
+        bytes memory input = _encode(_one(OP_CREDIT, beneficiary, 1 ether), true, true);
         vm.prank(issuer);
-        vm.expectRevert(ProbeAction.ProbeRevert.selector);
+        vm.expectRevert(CreditsProbe.ProbeRevert.selector);
         o.execute(input);
 
         assertEq(uint8(o.state()), uint8(OrderState.Live), "state changed");
