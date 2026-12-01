@@ -5,8 +5,24 @@
 | Chain | Chain ID | Status |
 | --- | --- | --- |
 | Local simulation | 31337 | Unified action candidate implemented here; **not deployed** to any public chain |
-| Ethereum Sepolia | 11155111 | **D513 candidate deployed 2026-11-28**, blocks 12,233,732 to 12,233,733, from branch `claude/activation-pull` at `5f6fb87` before its merge to main (owner's choice). Addresses in the D513 table below. The D512 candidate, the pre-D512 contracts and the legacy order-only release of 2026-11-16 also remain live on Sepolia. |
+| Ethereum Sepolia | 11155111 | **D516 (`sales-v1`) deployed 2026-12-01**, blocks 12,252,706 to 12,252,713, from `main` `b8f882a`. Addresses in the D516 table below. Earlier releases (D514, D513, D512, pre-D512, legacy order-only) remain live on Sepolia. |
 | Ethereum mainnet | 1 | **Not deployed.** Any future deployment needs a frozen candidate, rehearsal, review and the owner's explicit approval. |
+
+## Sales release addresses, 2026-12-01 (D516, `sales-v1`)
+
+Deployed on Sepolia from `main` `b8f882a` (source tree identical to `4192432`) by `forge script script/Deploy.s.sol --rpc-url https://sepolia.gateway.tenderly.co --account ripe0x --broadcast --slow -g 750`, signer `0xCB43078C32423F5348Cab5885911C3B5faE217F9`. All seven receipts succeeded; 78,771,362 gas in total at 10 wei. Read back: every runtime code hash matches the client manifest `deployments/sales-sepolia.json`; `Market.actions`, `Market.implementation`, `Actions.market`, `ExchangeAction.market`/`fees`/`actions`, `ReservedAction.market` and `ActionsMetadata.renderer` link as expected; FeeConfig 100 bps to `0xD4ba…7e72`, admin `0xCB43…17F9`. All seven new contracts verified on Etherscan. Not deployed on mainnet.
+
+| Contract | Address | Transaction | Block | Gas used |
+| --- | --- | --- | --- | --- |
+| ActionsMetadata | `0x171E85A8Ac821Ea68E074469114B8d932C678e2C` | `0x516e3980ccf045b0a30bf70bee850983748275ee783b8eb899c563c6892d5044` | 12,252,706 | 2,178,883 |
+| Market (creates Order implementation `0xb43275e62b144dbeb5F482c474a69E77B3EEB9b5` and Actions `0x7fE44988eE720c086d24FB03294bDC22832e2447`) | `0x32327f3ae9a71D67684F9B1C0DeDBa24527a9f3A` | `0x85d0c5b5f9285f26dc6d1ca9c32b67ca063de437698fd83ed332a0e82b71fb56` | 12,252,708 | 28,258,234 |
+| ExchangeAction | `0xcCc28C9978F26b3fEA2Fe3af92A1755f90662cD3` | `0x9c6447dd2534bb8fc4cf6e39178bb98653cd61c0c9d6b51457d12eb515c77a43` | 12,252,709 | 23,727,800 |
+| ReservedAction | `0xE2281aFd2Cfe08326A891ACa1C74e7729D32C236` | `0x4f49d91a14d6d37cdb9aba4f0daf412be3942b05a2b22985764f31e75a518bcb` | 12,252,710 | 8,426,866 |
+| ActionsRenderer | `0xD3c38E0920d8a90f69e437dFE7445D3054D945a6` | `0x40d9253faf83f4a02c6e6974ddc8be03d2200be996047bb5f10d4de4e6c018c2` | 12,252,711 | 16,033,832 |
+| `ActionsMetadata.setRenderer` | | `0x2c5b285c1269f920fc80dabdd8ff7624a0c65762a2b97545eca4d2dfad85e351` | 12,252,712 | 129,038 |
+| `Actions.refreshMetadata` | | `0x4d58f18f05a81bc017f21fabc25bac658988d616fd42a6ed4d8dc827efdf0989` | 12,252,713 | 16,709 |
+
+Reused, unchanged: FeeConfig `0xab7494a3Af234eEFC55C6de6D824A9c1ffc7B179`, FillVerifier `0x255445e486aFe67a7265470cfA802f0EcFb8c07B`, example Artwork `0x4B5fd42434f16198f6F2fDd0916E99150FB87a36`. Sepolia charges about 5 times Forge's gas model for contract creation, hence `-g 750`.
 
 ## Unified action candidate addresses, 2026-11-28 (D513)
 

@@ -2,7 +2,7 @@
 
 ## A listing sells its order's Actions token (D516), 2026-12-01
 
-Branch `claude/actions-token-sales` from `main` `af33093`, not pushed, not deployed. Requested and approved by the owner on 2026-12-01 (docs/proposals/ACTIONS_TOKEN_SALES.md). `CoveredNFTPurchase` and `AcquireAndExecute` removed.
+Merged to `main` as `b8f882a` (PR #23). **Deployed on Sepolia 2026-12-01**, blocks 12,252,706 to 12,252,713; addresses, receipts and readbacks in DEPLOYMENT.md. Client and indexer port merged in market-client (`6c28d76`); the Sepolia `sales-v1` indexer reached the chain head and the web preview loaded with no console errors. Not deployed on mainnet. Requested and approved by the owner on 2026-12-01 (docs/proposals/ACTIONS_TOKEN_SALES.md). `CoveredNFTPurchase` and `AcquireAndExecute` removed.
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Branch `claude/actions-token-sales` from `main` `af33093`, not pushed, not deplo
 
 Bug found and fixed during implementation: binding the config price to the issuer left a listing created for another owner (`create(spec, owner)`, the app case) never for sale; the price is now bound to the owner named at creation, read through a transient `Order.activationOwner()`.
 
-Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; review of the two fixes by a second reviewer; deployment; client, indexer and renderer-card port (the deployed client and indexer use the D514 sale input and the removed fixed-price purchase).
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; review of the two fixes by a second reviewer; a signed Sepolia walkthrough of list, buy, resell and claim; whether the Netlify production site selects `sales-v1`.
 
 ## Owned orders (D514), 2026-11-30
 
