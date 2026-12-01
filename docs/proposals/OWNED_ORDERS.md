@@ -1,6 +1,6 @@
 # Proposal: every order is owned through its Actions token
 
-Status: proposal, not approved. Nothing here is implemented on `main` or deployed. A prototype of
+Status: approved by the owner on 2026-11-30 and implemented on branch `claude/owned-orders-impl` (D514, docs/STATUS.md). Gas below is from the prototype; current figures are in `snapshots/GasTest.json`. Original status: Nothing here is implemented on `main` or deployed. A prototype of
 the whole proposal is on branch `claude/owned-orders-prototype` (commit `bbc4968`); only its gas
 test was run.
 

@@ -1,5 +1,24 @@
 # Status
 
+## Owned orders (D514), 2026-11-30
+
+Branch `claude/owned-orders-impl`, not pushed, not deployed. Every order is owned through its Actions token; `Market.create(spec, owner)` with plain CREATE and single-call activation; `OrderSpec {action, deadline, config}`; execution rules in actions. Owner approved docs/proposals/OWNED_ORDERS.md on 2026-11-30.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Unit and regression suites | `forge test --match-path "test/{Acquire,ActionsToken,ActivationEscrow,BidApproval,Core,Covered,Credits,Exchange,FillVerifier,Reserved,Smoke}.t.sol"` at `387306c` | 213 passed, 0 failed. Includes owner transfer before execution (proceeds to the new owner, absolute amounts), bought-listing cancel and expiry returning the NFT to the new owner, covered collateral always to the issuer, owner-only execution against non-owners and operators, lazy-mint `ownerOf`/`balanceOf`/event consistency, non-issuer and contract owners, `createMany` all or nothing, reservations made during activation and a stranger unable to reserve another account's artwork. |
+| Review suites | `forge test --match-path "test/review/*"` | 13 passed at `387306c`; plus the independent review's 8 PoCs (`OwnedOrdersReview.t.sol`) passed after merge at `ffb5752`. |
+| Invariant and gas | `forge test --match-path "test/{Invariant,Gas}.t.sol" --isolate` | 3 passed. Default profile: 128 runs, 8,192 calls, 0 reverts; invariants include one owner per live order, `balanceOf` equals live orders owned, no token for an ended order, proceeds and bid NFTs to the owner at execution, collateral never to a non-issuer, `residual()` equals the recorded ending owner, exact ETH conservation. |
+| Lifecycle script | `forge script script/ActionsLifecycle.s.sol` | 7 scenarios passed, no broadcast. |
+| Mainnet fork | `forge test --match-path "test/fork/*" --isolate` | 6 passed (BAYC, Azuki, Opepen, Chimpers sales and bids, covered, one-call listings). |
+| Gas | `snapshots/GasTest.json` | List 336,220 (first token) / 314,332; sale execute 193,611; bid create 306,662; bid execute 181,834; covered issue 273,060; covered execute 176,943. List plus buy for a repeat seller 507,943 versus 507,818 on `main` (+125). |
+| Sizes | `forge build --sizes` | Runtime Market 1,967, Order 6,632, Actions 7,725, ExchangeAction 11,473, CoveredNFTPurchase 5,727, ReservedAction 5,310, AcquireAndExecute 4,231 bytes. |
+| Independent review | Separate agent, adversarial and economic pass over `86bb292..4eb98f1` | No critical, high or medium finding. Info: owner-only execution now depends on each action calling `_requireOwner` (by design, D514); a refusing payee blocks only its own order; an Actions token sent to ExchangeAction itself makes that order unsellable (self-inflicted). |
+
+Bug found and fixed during implementation: a stored mint to a non-issuer owner reverted because the order went Live before minting (`94bae3f`).
+
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; Sepolia deployment; client, indexer and SDK port to the new API; whether selling an order's Actions token should charge the underlying NFT's royalty (open, owner decision). `ExchangeTest` sits near solc's via-IR jump-tag limit; one more test there can trigger an internal compiler error, so split it before adding more.
+
 ## Activation pull and many listings (D513), 2026-11-28
 
 Branch `claude/activation-pull`. `IAction.validate` (view) became `onActivate`; `ExchangeAction` sales and `CoveredNFTPurchase` move the issuer's named token into its own order at activation with the issuer's approval to the action; `Market.createAndActivateMany`; `previewActivation` removed. Owner approved the design on 2026-11-28 (DECISIONS D513).
