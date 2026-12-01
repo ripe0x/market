@@ -4,7 +4,7 @@ pragma solidity ^0.8.28;
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Base} from "./utils/Base.sol";
-import {Admission, Order, OrderSpec} from "../src/Order.sol";
+import {Order, OrderSpec} from "../src/Order.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
 
 /// A collection that acts on its caller's identity: on any ETH it receives, if the caller is an
@@ -63,17 +63,18 @@ contract ReentryReceiver {
 }
 
 contract BidApprovalTest is Base {
-    function _bid(IERC721 token, bool anyToken, uint256 id, address recipient, uint64 maxExec, uint256 funding)
+    /// A live bid issued (and funded) by `bidder` and owned by `owner`; bought NFTs go to `owner`.
+    function _bid(IERC721 token, bool anyToken, uint256 id, address owner, uint64 maxExec, uint256 funding)
         internal
         returns (Order o)
     {
         OrderSpec memory spec =
-            _spec(address(exchange), Admission.Public, 0, bidder, _bidConfig(address(token), anyToken, id, _fixed(1 ether), recipient, maxExec, 0));
+            _spec(address(exchange), 0, _bidConfig(address(token), anyToken, id, _fixed(1 ether), maxExec, 0));
         vm.prank(bidder);
-        o = market.createAndActivate{value: funding}(spec, bytes32(++salt));
+        o = market.create{value: funding}(spec, owner);
     }
 
-    // (1) Approving an Order lets the bid issuer steal a token through a hostile collection;
+    // (1) Approving an Order lets the bid owner steal a token through a hostile collection;
     //     approving ExchangeAction cannot be abused the same way.
 
     function test_approvingOrderLetsIssuerStealViaHostileCollection() public {
@@ -86,8 +87,8 @@ contract BidApprovalTest is Base {
         thief.approve(address(bid), 1);
         thief.arm(1, seller, attacker);
 
-        // The bid issuer cancels and routes surplus to the hostile collection, whose receive()
-        // runs with msg.sender == the Order, an approved operator -> the token is stolen.
+        // The owner cancels and routes surplus to the hostile collection, whose receive() runs
+        // with msg.sender == the Order, an approved operator -> the token is stolen.
         vm.startPrank(bidder);
         bid.cancel();
         bid.withdrawSurplus(address(thief), 1 ether);
@@ -120,8 +121,8 @@ contract BidApprovalTest is Base {
 
     function test_maliciousProceedsReceiverCannotReenterToSteal() public {
         // Victim owns a token and approves ExchangeAction (the correct approval).
-        nft.mint(makeAddr("victim"), 10);
         address victim = makeAddr("victim");
+        nft.mint(victim, 10);
         vm.prank(victim);
         nft.approve(address(exchange), 10);
 
