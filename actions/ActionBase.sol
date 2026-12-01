@@ -74,6 +74,13 @@ abstract contract ActionBase is IAction {
         }
     }
 
+    error NotOwner();
+
+    /// @dev Owner-executed actions call this on every execution.
+    function _requireOwner(Order o, address actor) internal view {
+        if (o.owner() != actor) revert NotOwner();
+    }
+
     /// @dev Pay from the order's free balance. Zero amounts make no call.
     function _pay(Order o, address to, uint256 amount) internal {
         if (amount != 0) o.call(to, amount, "");

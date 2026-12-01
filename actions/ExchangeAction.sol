@@ -7,7 +7,7 @@ import {ERC165Checker} from "@openzeppelin/contracts/utils/introspection/ERC165C
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {Market} from "../src/Market.sol";
 import {Actions} from "../src/Actions.sol";
-import {Admission, Order} from "../src/Order.sol";
+import {Order} from "../src/Order.sol";
 import {ActionBase} from "./ActionBase.sol";
 import {FeeConfig} from "./FeeConfig.sol";
 
@@ -55,26 +55,24 @@ contract ExchangeAction is ActionBase {
         uint64 endTime;
     }
 
-    struct Config {
+    /// @dev PROTOTYPE: fixed-size layouts, side first. Proceeds and bought tokens go to the owner.
+    struct SaleConfig {
         Side side;
         IERC721 nft;
+        uint256 tokenId;
         Schedule schedule;
         uint16 maxFeeBps;
-        /// abi.encode(SaleTerms) or abi.encode(BidTerms)
-        bytes terms;
-    }
-
-    struct SaleTerms {
-        uint256 tokenId;
-        address proceedsTo;
         uint16 maxRoyaltyBps;
     }
 
-    struct BidTerms {
+    struct BidConfig {
+        Side side;
+        IERC721 nft;
         bool anyToken;
         /// Zero when anyToken.
         uint256 tokenId;
-        address recipient;
+        Schedule schedule;
+        uint16 maxFeeBps;
         uint64 maxExecutions;
         /// Zero unless nft is the Actions collection.
         uint64 minActionTimeLeft;
@@ -132,27 +130,32 @@ contract ExchangeAction is ActionBase {
 
     function onActivate(address order, bytes calldata config) external returns (bytes memory) {
         Order o = _activating(order);
-        if (o.admission() != Admission.Public || o.residual() != o.issuer()) revert Unsupported();
-        Config memory c = abi.decode(config, (Config));
-        Schedule memory s = c.schedule;
-        uint256 end = o.deadline();
-        if (address(c.nft).code.length == 0 || s.startTime > s.endTime || (end != 0 && end <= s.startTime)) {
-            revert InvalidConfig();
-        }
         uint256 bps = fees.feeBps();
-        if (bps > c.maxFeeBps) revert FeeAboveMax(bps, c.maxFeeBps);
-        if (c.side == Side.Sale) {
-            SaleTerms memory t = abi.decode(c.terms, (SaleTerms));
-            if (t.proceedsTo == address(0) || t.maxRoyaltyBps > 10_000) revert InvalidConfig();
-            if (address(c.nft) == address(actions) && !actions.isLive(t.tokenId)) revert ActionNotLive();
-            _escrow(o, c.nft, t.tokenId);
+        uint256 end = o.deadline();
+        if (_side(config) == Side.Sale) {
+            SaleConfig memory c = abi.decode(config, (SaleConfig));
+            _checkCommon(c.nft, c.schedule, end, bps, c.maxFeeBps);
+            if (c.maxRoyaltyBps > 10_000) revert InvalidConfig();
+            if (address(c.nft) == address(actions) && !actions.isLive(c.tokenId)) revert ActionNotLive();
+            _escrow(o, c.nft, c.tokenId);
         } else {
-            BidTerms memory t = abi.decode(c.terms, (BidTerms));
-            if (t.recipient == address(0) || t.recipient == order || t.maxExecutions == 0) revert InvalidConfig();
-            if (t.anyToken && t.tokenId != 0) revert InvalidConfig();
-            if (address(c.nft) == address(actions) ? t.anyToken : t.minActionTimeLeft != 0) revert InvalidConfig();
+            BidConfig memory c = abi.decode(config, (BidConfig));
+            _checkCommon(c.nft, c.schedule, end, bps, c.maxFeeBps);
+            if (c.maxExecutions == 0 || (c.anyToken && c.tokenId != 0)) revert InvalidConfig();
+            if (address(c.nft) == address(actions) ? c.anyToken : c.minActionTimeLeft != 0) revert InvalidConfig();
         }
         return abi.encode(bps);
+    }
+
+    function _side(bytes calldata config) private pure returns (Side) {
+        return abi.decode(config[:32], (Side));
+    }
+
+    function _checkCommon(IERC721 nft, Schedule memory s, uint256 end, uint256 bps, uint16 maxFeeBps) private view {
+        if (address(nft).code.length == 0 || s.startTime > s.endTime || (end != 0 && end <= s.startTime)) {
+            revert InvalidConfig();
+        }
+        if (bps > maxFeeBps) revert FeeAboveMax(bps, maxFeeBps);
     }
 
     function onExecute(
@@ -163,9 +166,10 @@ contract ExchangeAction is ActionBase {
         bytes calldata input
     ) external returns (bool, bytes memory) {
         Order o = _executing(actor, value, config, terms);
-        Config memory c = abi.decode(config, (Config));
         uint256 bps = abi.decode(terms, (uint256));
-        return c.side == Side.Sale ? _sell(o, actor, value, c, bps, input) : _buy(o, actor, value, c, bps, input);
+        return _side(config) == Side.Sale
+            ? _sell(o, actor, value, abi.decode(config, (SaleConfig)), bps, input)
+            : _buy(o, actor, value, abi.decode(config, (BidConfig)), bps, input);
     }
 
     /// @notice Return a sale's escrowed token to the residual beneficiary's choice of recipient.
@@ -176,24 +180,26 @@ contract ExchangeAction is ActionBase {
         returns (bytes memory)
     {
         Order o = _releasing(actor, recipient, config, terms);
-        Config memory c = abi.decode(config, (Config));
-        if (c.side != Side.Sale) revert NothingToRelease();
+        if (_side(config) != Side.Sale) revert NothingToRelease();
         if (actor != o.residual()) revert NotAuthorized();
-        uint256 id = abi.decode(c.terms, (SaleTerms)).tokenId;
-        if (address(c.nft) == address(actions) && !actions.isLive(id)) revert ActionNotLive();
-        _sendHeld(o, c.nft, id, recipient);
+        SaleConfig memory c = abi.decode(config, (SaleConfig));
+        if (address(c.nft) == address(actions) && !actions.isLive(c.tokenId)) revert ActionNotLive();
+        _sendHeld(o, c.nft, c.tokenId, recipient);
         return "";
     }
 
     /// @notice Advisory price and split for executing `order` now with `input`. Does not check
     /// custody, funding, approvals, remaining executions or order liveness.
     function quote(Order order, bytes calldata input) external view returns (Quote memory) {
-        Config memory c = abi.decode(order.config(), (Config));
+        bytes memory config = order.config();
         uint256 bps = abi.decode(order.activationTerms(), (uint256));
-        uint256 id;
-        if (c.side == Side.Sale) id = abi.decode(c.terms, (SaleTerms)).tokenId;
-        else (id,,) = abi.decode(input, (uint256, uint256, address));
-        return _quote(c, bps, id);
+        if (abi.decode(config, (Side)) == Side.Sale) {
+            SaleConfig memory c = abi.decode(config, (SaleConfig));
+            return _quote(c.nft, c.schedule, bps, c.tokenId);
+        }
+        BidConfig memory b = abi.decode(config, (BidConfig));
+        (uint256 id,,) = abi.decode(input, (uint256, uint256, address));
+        return _quote(b.nft, b.schedule, bps, id);
     }
 
     function priceAt(Schedule memory s, uint256 t) public pure returns (uint256) {
@@ -214,59 +220,57 @@ contract ExchangeAction is ActionBase {
         if (amount != 0 && to == address(0)) revert BadRoyalty();
     }
 
-    function _sell(Order o, address actor, uint256 value, Config memory c, uint256 bps, bytes calldata input)
+    function _sell(Order o, address actor, uint256 value, SaleConfig memory c, uint256 bps, bytes calldata input)
         private
         returns (bool, bytes memory)
     {
-        SaleTerms memory t = abi.decode(c.terms, (SaleTerms));
         (address recipient, uint256 maxPrice, uint64 minLeft) = abi.decode(input, (address, uint256, uint64));
         if (recipient == address(0) || recipient == address(o)) revert ZeroAddress();
-        _requireLifetime(c.nft, t.tokenId, minLeft);
-        Quote memory q = _quote(c, bps, t.tokenId);
+        _requireLifetime(c.nft, c.tokenId, minLeft);
+        Quote memory q = _quote(c.nft, c.schedule, bps, c.tokenId);
         if (q.price > maxPrice) revert AboveMaxPrice(q.price, maxPrice);
         if (value < q.price) revert Underpaid(q.price, value);
-        uint256 limit = Math.mulDiv(q.price, t.maxRoyaltyBps, 10_000);
+        uint256 limit = Math.mulDiv(q.price, c.maxRoyaltyBps, 10_000);
         if (q.royalty > limit) revert RoyaltyAboveLimit(q.royalty, limit);
 
-        _sendHeld(o, c.nft, t.tokenId, recipient);
-        _settle(o, q, t.proceedsTo);
+        address owner = o.owner();
+        _sendHeld(o, c.nft, c.tokenId, recipient);
+        _settle(o, q, owner);
         _pay(o, actor, value - q.price);
-        emit Exchanged(
-            address(o), t.tokenId, Side.Sale, actor, recipient, t.proceedsTo, q.price, q.fee, q.royalty
-        );
+        emit Exchanged(address(o), c.tokenId, Side.Sale, actor, recipient, owner, q.price, q.fee, q.royalty);
         return (true, abi.encode(q));
     }
 
-    function _buy(Order o, address actor, uint256 value, Config memory c, uint256 bps, bytes calldata input)
+    function _buy(Order o, address actor, uint256 value, BidConfig memory t, uint256 bps, bytes calldata input)
         private
         returns (bool complete, bytes memory)
     {
-        BidTerms memory t = abi.decode(c.terms, (BidTerms));
         if (value != 0) revert UnexpectedValue();
         (uint256 id, uint256 minProceeds, address proceedsTo) = abi.decode(input, (uint256, uint256, address));
         if (proceedsTo == address(0)) revert ZeroAddress();
         if (!t.anyToken && id != t.tokenId) revert WrongToken(id);
-        _requireLifetime(c.nft, id, t.minActionTimeLeft);
+        _requireLifetime(t.nft, id, t.minActionTimeLeft);
         complete = ++executions[address(o)] >= t.maxExecutions;
-        Quote memory q = _quote(c, bps, id);
+        Quote memory q = _quote(t.nft, t.schedule, bps, id);
         if (q.proceeds < minProceeds) revert BelowMinProceeds(q.proceeds, minProceeds);
         uint256 available = o.freeBalance();
         if (q.price > available) revert InsufficientFunds(q.price, available);
 
-        if (c.nft.ownerOf(id) != actor) revert NotHeld();
-        c.nft.transferFrom(actor, t.recipient, id);
-        if (c.nft.ownerOf(id) != t.recipient) revert NotDelivered();
+        address owner = o.owner();
+        if (t.nft.ownerOf(id) != actor) revert NotHeld();
+        t.nft.transferFrom(actor, owner, id);
+        if (t.nft.ownerOf(id) != owner) revert NotDelivered();
         _settle(o, q, proceedsTo);
-        emit Exchanged(address(o), id, Side.Bid, actor, t.recipient, proceedsTo, q.price, q.fee, q.royalty);
+        emit Exchanged(address(o), id, Side.Bid, actor, owner, proceedsTo, q.price, q.fee, q.royalty);
         return (complete, abi.encode(q));
     }
 
-    function _quote(Config memory c, uint256 bps, uint256 tokenId) private view returns (Quote memory q) {
-        if (block.timestamp < c.schedule.startTime) revert NotStarted(c.schedule.startTime);
-        q.price = priceAt(c.schedule, block.timestamp);
+    function _quote(IERC721 nft, Schedule memory s, uint256 bps, uint256 tokenId) private view returns (Quote memory q) {
+        if (block.timestamp < s.startTime) revert NotStarted(s.startTime);
+        q.price = priceAt(s, block.timestamp);
         q.fee = q.price * bps / 10_000;
         q.feeTo = fees.recipient();
-        (q.royaltyTo, q.royalty) = royaltyOf(c.nft, tokenId, q.price);
+        (q.royaltyTo, q.royalty) = royaltyOf(nft, tokenId, q.price);
         if (q.royalty > q.price - q.fee) q.royalty = q.price - q.fee;
         q.proceeds = q.price - q.fee - q.royalty;
     }

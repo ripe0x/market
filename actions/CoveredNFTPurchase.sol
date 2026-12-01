@@ -6,7 +6,7 @@ import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
 import {ERC165Checker} from "@openzeppelin/contracts/utils/introspection/ERC165Checker.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {Market} from "../src/Market.sol";
-import {Admission, Order} from "../src/Order.sol";
+import {Order} from "../src/Order.sol";
 import {ActionBase} from "./ActionBase.sol";
 
 /// @title CoveredNFTPurchase
@@ -26,7 +26,6 @@ contract CoveredNFTPurchase is ActionBase {
         IERC721 nft;
         uint256 tokenId;
         uint256 price;
-        address proceedsTo;
         uint16 maxRoyaltyBps;
     }
 
@@ -47,10 +46,9 @@ contract CoveredNFTPurchase is ActionBase {
     /// @return abi.encode(address royaltyTo, uint256 royalty), fixed for the order's life.
     function onActivate(address order, bytes calldata config) external returns (bytes memory) {
         Order o = _activating(order);
-        if (o.admission() != Admission.Holder || o.residual() != o.issuer()) revert Unsupported();
         Config memory c = abi.decode(config, (Config));
         if (address(c.nft) == address(market.actions())) revert Unsupported();
-        if (c.proceedsTo == address(0) || c.maxRoyaltyBps > 10_000) revert InvalidConfig();
+        if (c.maxRoyaltyBps > 10_000) revert InvalidConfig();
         _escrow(o, c.nft, c.tokenId);
         address royaltyTo;
         uint256 royalty;
@@ -72,6 +70,7 @@ contract CoveredNFTPurchase is ActionBase {
         bytes calldata input
     ) external returns (bool, bytes memory) {
         Order o = _executing(actor, value, config, terms);
+        _requireOwner(o, actor);
         Config memory c = abi.decode(config, (Config));
         (address royaltyTo, uint256 royalty) = abi.decode(terms, (address, uint256));
         address recipient = abi.decode(input, (address));
@@ -79,7 +78,7 @@ contract CoveredNFTPurchase is ActionBase {
         if (recipient == address(0) || recipient == address(o)) revert BadRecipient();
         _deliver(o, c, recipient);
         if (royalty != 0) o.credit(royaltyTo, royalty);
-        if (c.price > royalty) o.credit(c.proceedsTo, c.price - royalty);
+        if (c.price > royalty) o.credit(o.issuer(), c.price - royalty);
         emit Purchased(address(o), actor, recipient, c.price, royalty);
         return (true, "");
     }
@@ -91,8 +90,8 @@ contract CoveredNFTPurchase is ActionBase {
         returns (bytes memory)
     {
         Order o = _releasing(actor, recipient, config, terms);
-        if (actor != o.residual()) revert NotAuthorized();
-        _deliver(o, abi.decode(config, (Config)), recipient);
+        // PROTOTYPE: collateral always returns to the issuer who funded it.
+        _deliver(o, abi.decode(config, (Config)), o.issuer());
         return "";
     }
 
