@@ -5,7 +5,7 @@ import {Script, console} from "forge-std/Script.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Market} from "../src/Market.sol";
 import {Actions} from "../src/Actions.sol";
-import {Admission, Order, OrderSpec, OrderState} from "../src/Order.sol";
+import {Order, OrderSpec, OrderState} from "../src/Order.sol";
 import {FeeConfig} from "../actions/FeeConfig.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
 import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
@@ -15,7 +15,7 @@ import {Artwork} from "../examples/Artwork.sol";
 import {TestNFT, RoyaltyNFT} from "../test/utils/Mocks.sol";
 
 /// @title ActionsLifecycle
-/// @notice A local, simulated end-to-end walk of the unified-actions protocol that prints every
+/// @notice A local, simulated end-to-end walk of the owned-orders protocol that prints every
 /// receipt (premium, execution price, fee, royalty, refund, recovery, credits). It deploys the
 /// whole system and example assets in memory and drives real parties with cheatcodes, so it
 /// broadcasts nothing and never touches a chain. Run it as a plain simulation:
@@ -23,6 +23,10 @@ import {TestNFT, RoyaltyNFT} from "../test/utils/Mocks.sol";
 ///   forge script script/ActionsLifecycle.s.sol
 ///
 /// `rehearse.sh` runs it against a throwaway anvil to confirm it works in that environment.
+///
+/// Each order is created live in one `create(spec, owner)` call (owner zero = the issuer); every
+/// order has an Actions token; sales pay proceeds and bids deliver NFTs to the owner read at
+/// execution; a covered purchase executes owner-only and returns its collateral to the issuer.
 contract ActionsLifecycle is Script {
     Market market;
     Actions actions;
@@ -45,7 +49,6 @@ contract ActionsLifecycle is Script {
     address royaltyRx = _actor("royaltyRx");
     address payer = _actor("payer");
 
-    uint256 salt;
     uint256 nextId = 1;
 
     /// Actors from private keys nobody holds. Small keys such as 1..9 are public, and on mainnet
@@ -73,7 +76,7 @@ contract ActionsLifecycle is Script {
         address[6] memory funded = [seller, buyer, bidder, issuer, payer, artist];
         for (uint256 i; i < funded.length; ++i) vm.deal(funded[i], 1_000 ether);
 
-        console.log("== ActionsLifecycle: unified-actions walk ==");
+        console.log("== ActionsLifecycle: owned-orders walk ==");
         console.log("market", address(market));
         _sale();
         _bidWithReplenish();
@@ -85,13 +88,14 @@ contract ActionsLifecycle is Script {
         console.log("== done ==");
     }
 
-    // 1) Immediate sale with a royalty collection; buyer overpays and is refunded.
+    // 1) Immediate sale with a royalty collection; buyer overpays and is refunded. Proceeds go to
+    //    the seller, who is the order's owner.
     function _sale() internal {
         console.log("\n-- 1. sale (royalty collection) --");
         uint256 id = nextId++;
         rnft.mint(seller, id);
         uint256 price = 10 ether;
-        Order o = _listRoyaltySale(seller, id, price);
+        Order o = _listSale(seller, address(rnft), id, price, 0);
 
         ExchangeAction.Quote memory q = exchange.quote(o, abi.encode(buyer, price, uint64(0)));
         uint256 sellerBefore = seller.balance;
@@ -106,25 +110,22 @@ contract ActionsLifecycle is Script {
         console.log("  refund ->buyr", buyerBefore - buyer.balance == price ? uint256(1 ether) : 0);
         console.log("  seller gained", seller.balance - sellerBefore);
         require(rnft.ownerOf(id) == buyer, "sale delivery");
+        require(seller.balance - sellerBefore == q.proceeds, "proceeds to owner");
         require(o.state() == OrderState.Completed, "sale completed");
     }
 
-    // 2) Replenishable bid: fund, top up, and fill twice.
+    // 2) Replenishable bid: fund, top up, and fill twice. Each bought NFT goes to the bidder (the
+    //    owner); each seller is paid their chosen proceeds recipient.
     function _bidWithReplenish() internal {
         console.log("\n-- 2. bid with replenish (2 executions) --");
         uint256 price = 3 ether;
         bytes memory config = abi.encode(
-            ExchangeAction.Config(
-                ExchangeAction.Side.Bid,
-                IERC721(address(nft)),
-                _fixed(price),
-                100,
-                abi.encode(ExchangeAction.BidTerms(true, 0, bidder, uint64(2), uint64(0)))
+            ExchangeAction.BidConfig(
+                ExchangeAction.Side.Bid, IERC721(address(nft)), true, 0, _fixed(price), 100, uint64(2), 0
             )
         );
-        OrderSpec memory spec = OrderSpec(address(exchange), Admission.Public, 0, bidder, config);
         vm.prank(bidder);
-        Order o = market.createAndActivate{value: 3 ether}(spec, bytes32(++salt));
+        Order o = market.create{value: 3 ether}(OrderSpec(address(exchange), 0, config), address(0));
         console.log("  funded with ", address(o).balance);
         vm.prank(bidder);
         (bool ok,) = address(o).call{value: 3 ether}(""); // replenish (anyone may top up)
@@ -142,12 +143,13 @@ contract ActionsLifecycle is Script {
             vm.stopPrank();
             console.log("  fill", i);
             console.log("    seller proceeds", s.balance - before);
+            require(nft.ownerOf(tid) == bidder, "bid NFT to owner");
         }
         console.log("  bid leftover ", address(o).balance);
         require(o.state() == OrderState.Completed, "bid completed");
     }
 
-    // 3) Issue a covered purchase, resell its Actions token, then the new holder executes it.
+    // 3) Issue a covered purchase, resell its Actions token, then the new owner executes it.
     function _coveredResaleAndExecute() internal {
         console.log("\n-- 3. covered issue -> Actions resale -> execute --");
         uint256 id = nextId++;
@@ -156,7 +158,7 @@ contract ActionsLifecycle is Script {
         Order acc = _issueCovered(issuer, address(rnft), id, price, 0);
         uint256 tokenId = uint256(uint160(address(acc)));
         console.log("  covered order", address(acc));
-        console.log("  Actions token minted to issuer:", actions.ownerOf(tokenId) == issuer);
+        console.log("  Actions token owned by issuer:", actions.ownerOf(tokenId) == issuer);
 
         // issuer lists the Actions token via an exchange sale
         uint256 premium = 2 ether;
@@ -169,7 +171,7 @@ contract ActionsLifecycle is Script {
         console.log("  resale proceed", lq.proceeds);
         require(actions.ownerOf(tokenId) == buyer, "token resold");
 
-        // the new holder executes the covered purchase
+        // the new owner executes the covered purchase
         vm.prank(buyer);
         acc.execute{value: price}(abi.encode(buyer));
         uint256 royalty = rnft.ownerOf(id) == buyer ? _royaltyOf(id, price) : 0;
@@ -177,7 +179,7 @@ contract ActionsLifecycle is Script {
         console.log("  royalty credit", acc.creditOf(royaltyRx));
         console.log("  proceeds creds", acc.creditOf(issuer));
         require(acc.creditOf(royaltyRx) == royalty, "royalty credit");
-        require(acc.creditOf(issuer) == price - royalty, "proceeds credit");
+        require(acc.creditOf(issuer) == price - royalty, "proceeds credit to issuer");
 
         // beneficiaries withdraw their credits
         uint256 issuerBefore = issuer.balance;
@@ -188,7 +190,7 @@ contract ActionsLifecycle is Script {
         require(address(acc).balance == 0, "covered drained");
     }
 
-    // 4) Reserved Artwork action: reserve a change, then perform it through the order.
+    // 4) Reserved Artwork action: reserve during activation, then perform it through the order.
     function _reservedArtwork() internal {
         console.log("\n-- 4. reserved Artwork action --");
         uint256 aid = nextId++;
@@ -197,14 +199,10 @@ contract ActionsLifecycle is Script {
         uint256 targetValue = 0.5 ether;
         uint256 price = 1.5 ether;
         bytes memory op = art.operation(aid, art.PALETTE(), type(uint256).max);
-        bytes memory config = abi.encode(ReservedAction.Config(art, op, price, targetValue, issuer));
-        OrderSpec memory spec = OrderSpec(address(reserved), Admission.Public, 0, issuer, config);
-        bytes32 s = bytes32(++salt);
-        address predicted = market.orderAddress(issuer, spec, s);
+        bytes memory config = abi.encode(ReservedAction.Config(art, op, price, targetValue, false));
         vm.startPrank(issuer);
-        art.reserve(predicted, aid, art.PALETTE(), type(uint256).max, 0, targetValue);
-        Order o = market.create(spec, s);
-        o.activate();
+        art.approve(address(reserved), aid); // authorize ReservedAction to reserve during activation
+        Order o = market.create(OrderSpec(address(reserved), 0, config), address(0));
         vm.stopPrank();
 
         uint256 artBefore = address(art).balance;
@@ -214,7 +212,7 @@ contract ActionsLifecycle is Script {
         console.log("  value->artwork", address(art).balance - artBefore);
         console.log("  proceeds creds", o.creditOf(issuer));
         require(art.colorOf(aid) == 42, "palette changed");
-        require(o.creditOf(issuer) == price - targetValue, "reserved proceeds");
+        require(o.creditOf(issuer) == price - targetValue, "reserved proceeds to owner");
     }
 
     // 5) AcquireAndExecute: buy an Actions listing and execute its covered purchase atomically.
@@ -252,7 +250,7 @@ contract ActionsLifecycle is Script {
         require(payerBefore - payer.balance == premium + execPrice, "exact spend");
     }
 
-    // 6) Cancel a live sale and recover the escrowed NFT through release.
+    // 6) Owner cancels a live sale and recovers the escrowed NFT through release.
     function _cancelAndRelease() internal {
         console.log("\n-- 6. cancel + release --");
         uint256 id = nextId++;
@@ -299,41 +297,21 @@ contract ActionsLifecycle is Script {
         returns (Order o)
     {
         bytes memory config = abi.encode(
-            ExchangeAction.Config(
-                ExchangeAction.Side.Sale,
-                IERC721(token),
-                _fixed(price),
-                100,
-                abi.encode(ExchangeAction.SaleTerms(id, owner, 10_000))
-            )
+            ExchangeAction.SaleConfig(ExchangeAction.Side.Sale, IERC721(token), id, _fixed(price), 100, 10_000)
         );
-        OrderSpec memory spec = OrderSpec(address(exchange), Admission.Public, deadline, owner, config);
         vm.startPrank(owner);
-        o = market.create(spec, bytes32(++salt));
-        IERC721(token).transferFrom(owner, address(o), id);
-        o.activate();
+        IERC721(token).approve(address(exchange), id); // the sale pulls the token in at activation
+        o = market.create(OrderSpec(address(exchange), deadline, config), address(0));
         vm.stopPrank();
-    }
-
-    function _listRoyaltySale(address owner, uint256 id, uint256 price) internal returns (Order o) {
-        return _listSale(owner, address(rnft), id, price, 0);
     }
 
     function _listActionsToken(address owner, uint256 tokenId, uint256 premium) internal returns (Order o) {
         bytes memory config = abi.encode(
-            ExchangeAction.Config(
-                ExchangeAction.Side.Sale,
-                IERC721(address(actions)),
-                _fixed(premium),
-                100,
-                abi.encode(ExchangeAction.SaleTerms(tokenId, owner, 10_000))
-            )
+            ExchangeAction.SaleConfig(ExchangeAction.Side.Sale, IERC721(address(actions)), tokenId, _fixed(premium), 100, 10_000)
         );
-        OrderSpec memory spec = OrderSpec(address(exchange), Admission.Public, 0, owner, config);
         vm.startPrank(owner);
-        o = market.create(spec, bytes32(++salt));
-        actions.transferFrom(owner, address(o), tokenId);
-        o.activate();
+        actions.approve(address(exchange), tokenId);
+        o = market.create(OrderSpec(address(exchange), 0, config), address(0));
         vm.stopPrank();
     }
 
@@ -341,12 +319,10 @@ contract ActionsLifecycle is Script {
         internal
         returns (Order o)
     {
-        bytes memory config = abi.encode(CoveredNFTPurchase.Config(IERC721(token), id, price, iss, 10_000));
-        OrderSpec memory spec = OrderSpec(address(covered), Admission.Holder, deadline, iss, config);
+        bytes memory config = abi.encode(CoveredNFTPurchase.Config(IERC721(token), id, price, 10_000));
         vm.startPrank(iss);
-        o = market.create(spec, bytes32(++salt));
-        IERC721(token).transferFrom(iss, address(o), id);
-        o.activate();
+        IERC721(token).approve(address(covered), id);
+        o = market.create(OrderSpec(address(covered), deadline, config), address(0));
         vm.stopPrank();
     }
 }
