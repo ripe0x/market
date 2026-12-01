@@ -20,7 +20,7 @@ Who may execute is the action's rule, not the core's. `ActionBase._requireOwner`
 
 ## Market
 
-Immutable, no admin, no fee. Deploys `Actions` and the `Order` implementation in its constructor.
+Immutable, no admin, no fee. `constructor(IActionsMetadata metadata)` deploys `Actions` (with that metadata source) and the `Order` implementation.
 
 - `create(OrderSpec spec, address owner) payable`: deploys an order issued by `msg.sender` with plain `CREATE`, forwarding `msg.value`; sets `isOrder[order] = true` and emits `Created(order, issuer, action, spec)` before any callback; then activates it, minting its token to `owner` (zero means the issuer). A failing activation reverts the whole call, so no half-made order exists.
   - Reverts `BadDeadline` for a nonzero deadline at or before now, `NoActionCode` for an action without code, `DelegatedAction` for an EIP-7702 delegation designator, and `Clones.CloneArgumentsTooLong` for a config too long for clone code.
@@ -84,7 +84,9 @@ ERC721 named "Market Actions" (`ACTION`). Token id = order address; one token pe
 - `burn(id) returns (address from)`: only the order, as it ends; returns the owner it burned from.
 - Transfers require the order to be live (Live, Idle, unexpired) and reject the order itself as recipient. Approvals and operators work as in ERC721.
 - `orderOf(id)`, `isLive(id)`.
-- `tokenURI(id)`: Base64 JSON from the order's commitments and state only: issuer, action, action code hash, config hash, activation terms hash, deadline and status (live, busy or expired). No action or target is called.
+- `metadata()`: the immutable `IActionsMetadata` set at construction. `tokenURI(id)` returns its answer, or `defaultURI(id)` when it is unset, reverts or answers empty.
+- `defaultURI(id)`: Base64 JSON from the order's commitments and state only: issuer, action, action code hash, config hash, activation terms hash, deadline and status (live, busy or expired). No action or target is called.
+- `refreshMetadata()`: anyone emits ERC-4906 `BatchMetadataUpdate(0, max)`. `supportsInterface(0x49064906)` is true.
 
 ## IAction
 
@@ -106,6 +108,8 @@ Anyone can call an action directly with any arguments. An implementation must au
 
 - `AcquireAndExecute`: buys a `CoveredNFTPurchase` order's Actions token listed through `ExchangeAction` and executes it in the same call. See [ACTIONS.md](ACTIONS.md).
 - `FillVerifier`: transient snapshot and outcome checks a caller can use around an execution.
+- `ActionsMetadata`: the deployed metadata source. A two-step admin may replace its renderer until `freeze()`, which is permanent (D515).
+- `ActionsRenderer`: JSON with an SVG card from live state for the shipped actions; any other action is labelled "Unrecognized action".
 
 ## Toolchain
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {IActionsMetadata} from "../../src/Actions.sol";
 import {Test} from "forge-std/Test.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {Market} from "../../src/Market.sol";
@@ -77,7 +78,7 @@ contract ReviewCore is Test {
     address operator = address(0x0bba);
 
     function setUp() public {
-        market = new Market();
+        market = new Market(IActionsMetadata(address(0)));
         actions = market.actions();
         probe = new ProbeAction(market);
         fees = new FeeConfig(address(0xFEE0), address(0xFEE1));
@@ -244,7 +245,7 @@ contract ReviewBidApprovalScope is Test {
     address issuer = address(0xB1D);
 
     function setUp() public {
-        market = new Market();
+        market = new Market(IActionsMetadata(address(0)));
         fees = new FeeConfig(address(0xFEE0), address(0xFEE1));
         exchange = new ExchangeAction(market, fees);
     }

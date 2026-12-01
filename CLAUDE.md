@@ -7,7 +7,7 @@ Market is a permissionless, execution-agnostic Ethereum protocol in which every 
 - `src/` is the core: `Market.sol` (factory and registry), `Order.sol` (account implementation, `IAction`, `OrderSpec` and enums) and `Actions.sol` (ERC721 ownership of every order).
 - `actions/` holds the shared implementations: `ActionBase`, `ExchangeAction` (sales and bids), `FeeConfig`, `CoveredNFTPurchase`, `ReservedAction`.
 - `reservations/` holds the proposed `IReservedActionTarget` and the `ReservedActionTarget` helper.
-- `periphery/` holds optional contracts Market never calls: `AcquireAndExecute`, `FillVerifier`.
+- `periphery/` holds contracts Market never calls: `AcquireAndExecute`, `FillVerifier`, and the metadata source `ActionsMetadata` (mutable renderer, freezable) with `ActionsRenderer` (D515). `Actions` only reads `tokenURI` from it, with a built-in fallback.
 - `examples/` holds `Artwork`, a palette and renderer reservation target.
 - `test/` holds Foundry tests; shared setup in `test/utils/`.
 - `script/` holds `Deploy.s.sol` (dry run by default), `ActionsLifecycle.s.sol` (local simulated lifecycles) and `rehearse.sh` (local Anvil rehearsal).

@@ -12,6 +12,7 @@ Experimental and unaudited. Automated tests and the author's adversarial review 
 | Owner (Actions token) | Canceling a live order; receiving what the action pays or delivers to the owner; executing where the action allows only the owner. | Transferring after the deadline or during an operation. |
 | Residual (owner when the order ended) | Triggering release and taking surplus. What a release returns, and to whom, is the action's rule. | Spending credits. Acting as the order. |
 | ERC721 operator of an Actions token | Moving the token (and then acting as its owner). | Canceling or executing as owner directly. |
+| Metadata admin (`ActionsMetadata`) | Replacing the token renderer until it freezes it. | Anything but presentation: no assets, orders, fees or execution. Removing the built-in fallback. |
 | Fee admin | Setting the fee rate (at most 1%, applies to later activations) and recipient (applies to every later execution). | Changing a live order's snapshotted rate. |
 | Reservation target | Enforcing its own reservations. | Market knowledge; the core never queries it. |
 | Collections, royalty receivers, payees | Nothing. They may revert, reenter or lie in `ownerOf`. | |
@@ -50,6 +51,7 @@ Experimental and unaudited. Automated tests and the author's adversarial review 
 - ERC721 operators of Actions tokens can take the token and then act as owner.
 - An Actions token now carries the value of its order, including a listing's NFT or a bid's ETH. A user tricked into transferring or approving it loses that order. Wallet metadata and clients must say what the token is.
 - Each owner-only action must call `_requireOwner`; a custom action that forgets lets anyone execute. Review custom actions for it as for payouts.
+- A compromised metadata admin can make Actions tokens display misleading names and images until the renderer is replaced or frozen. Tokens, orders and assets are unaffected; `defaultURI` stays readable.
 - Royalty is paid on execution prices only through the action that pays it; selling an order's Actions token charges no royalty on the NFT the order holds.
 - Fee recipient or royalty receiver refusing ETH blocks ordinary exchanges until changed; the seller can cancel and recover.
 

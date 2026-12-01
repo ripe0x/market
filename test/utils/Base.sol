@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {IActionsMetadata} from "../../src/Actions.sol";
 import {Test} from "forge-std/Test.sol";
 import {Market} from "../../src/Market.sol";
 import {Actions} from "../../src/Actions.sol";
@@ -42,7 +43,7 @@ abstract contract Base is Test {
 
     function setUp() public virtual {
         vm.warp(T0);
-        market = new Market();
+        market = new Market(IActionsMetadata(address(0)));
         actions = market.actions();
         fees = new FeeConfig(feeAdmin, treasury);
         exchange = new ExchangeAction(market, fees);

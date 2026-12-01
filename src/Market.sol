@@ -3,7 +3,7 @@ pragma solidity ^0.8.28;
 
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {Order, OrderSpec} from "./Order.sol";
-import {Actions} from "./Actions.sol";
+import {Actions, IActionsMetadata} from "./Actions.sol";
 
 /// @title Market
 /// @notice Immutable factory and canonical registry of Order accounts, and deployer of the
@@ -19,8 +19,9 @@ contract Market {
     error DelegatedAction();
     error BadDeadline();
 
-    constructor() {
-        actions = new Actions(address(this));
+    /// @param metadata Where the Actions collection asks for token metadata (zero: built-in only).
+    constructor(IActionsMetadata metadata) {
+        actions = new Actions(address(this), metadata);
         implementation = address(new Order(address(this), actions));
     }
 

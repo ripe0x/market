@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {IActionsMetadata} from "../src/Actions.sol";
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {Test, console} from "forge-std/Test.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
@@ -147,7 +148,7 @@ contract Handler is Test {
 
     constructor() {
         vm.warp(nowTs);
-        market = new Market();
+        market = new Market(IActionsMetadata(address(0)));
         actions = market.actions();
         fees = new FeeConfig(feeAdmin, treasury);
         exchange = new ExchangeAction(market, fees);

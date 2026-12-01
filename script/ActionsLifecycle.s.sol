@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {IActionsMetadata} from "../src/Actions.sol";
 import {Script, console} from "forge-std/Script.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Market} from "../src/Market.sol";
@@ -62,7 +63,7 @@ contract ActionsLifecycle is Script {
         address[9] memory all = [seller, buyer, bidder, issuer, artist, treasury, feeAdmin, royaltyRx, payer];
         for (uint256 i; i < all.length; ++i) require(all[i].code.length == 0, "actor has code");
         vm.warp(1_000_000);
-        market = new Market();
+        market = new Market(IActionsMetadata(address(0)));
         actions = market.actions();
         fees = new FeeConfig(feeAdmin, treasury); // 1% fee
         exchange = new ExchangeAction(market, fees);

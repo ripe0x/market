@@ -1,10 +1,10 @@
 {
-  "bid create, first token": "306662",
-  "bid execute": "181834",
-  "covered execute": "176943",
-  "covered issue, first token": "273060",
+  "bid create, first token": "306706",
+  "bid execute": "181966",
+  "covered execute": "177075",
+  "covered issue, first token": "273104",
   "credit withdrawal": "37328",
-  "list, first token": "336220",
-  "list, warm": "314332",
-  "sale execute": "193611"
+  "list, first token": "336264",
+  "list, warm": "314376",
+  "sale execute": "193743"
 }

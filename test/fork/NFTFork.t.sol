@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {IActionsMetadata} from "../../src/Actions.sol";
 import {Test} from "forge-std/Test.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
@@ -48,7 +49,7 @@ contract NFTForkTest is Test {
 
     function setUp() public {
         vm.createSelectFork(RPC, BLOCK);
-        market = new Market();
+        market = new Market(IActionsMetadata(address(0)));
         actions = market.actions();
         fees = new FeeConfig(feeAdmin, treasury); // feeBps defaults to 1% (MAX_FEE_BPS)
         exchange = new ExchangeAction(market, fees);

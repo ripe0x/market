@@ -1,5 +1,11 @@
 # Decisions
 
+## Actions token metadata, 2026-12-01
+
+| ID | Decision | Why and superseded boundary |
+| --- | --- | --- |
+| D515 | `Actions` takes an immutable `IActionsMetadata` at construction (`Market(metadata)` passes it on) and asks it for `tokenURI`, falling back to the built-in `defaultURI` when it is unset, reverts or answers empty. The deployed source is `periphery/ActionsMetadata`: a two-step admin may replace its renderer until it calls `freeze()`, which is permanent. `periphery/ActionsRenderer` draws an SVG card from live state for the shipped actions (listing, offer, fixed-price purchase, reserved action: current price, executions left, time left) and labels any other action "Unrecognized action". Collection names are reduced to `[A-Za-z0-9 ._-]`, 24 characters, read with a 50,000-gas allowance. `Actions.refreshMetadata()` emits ERC-4906 `BatchMetadataUpdate` for anyone. Deploy sets the renderer when the signer is the admin (`0xCB43…17F9`). | Owner, 2026-12-01: wanted a dynamic renderer "similar to uniswap's lp token nfts", and asked that it be mutable "so i can fix something later". A mutable pointer inside the core would break rule 2, so the core holds one fixed pointer and the mutable choice lives outside it, like `FeeConfig`. The admin controls only presentation: no assets, orders, fees or execution. Risk: a compromised admin can make tokens display misleading metadata until it is replaced or frozen; the built-in fallback cannot be removed. Rejected: an immutable renderer (no fixes without a redeploy), a renderer pointer in `Actions` with an admin (core admin), letting each action render itself (an unknown action could present itself as a verified listing in the shared collection). |
+
 ## Owned orders, 2026-11-30
 
 The owner approved docs/proposals/OWNED_ORDERS.md: a plain NFT listing must use the whole primitive, the core must be designed contract-first, and it must stay minimal for actions nobody has written yet. This section supersedes D501's admission split, D502's address commitment and salt, D507's Pending reservation rule, D508's Pending recovery and D512 wherever they conflict.

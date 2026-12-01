@@ -10,6 +10,12 @@ interface IOrderRegistry {
     function isOrder(address account) external view returns (bool);
 }
 
+/// @notice Where Actions asks for token metadata. Outside the core and replaceable by its own
+/// rules; it never gains authority over orders or assets.
+interface IActionsMetadata {
+    function tokenURI(uint256 id) external view returns (string memory);
+}
+
 /// @title Actions
 /// @notice ERC721 ownership of every order. The token id is the order's address. The
 /// order mints it once while activating and burns it as it ends. Until the first transfer the
@@ -20,12 +26,28 @@ contract Actions is ERC721 {
     using Strings for address;
 
     IOrderRegistry public immutable market;
+    /// @notice Metadata source. Zero, a revert or an empty answer falls back to `defaultURI`.
+    IActionsMetadata public immutable metadata;
+
+    /// @notice ERC-4906.
+    event BatchMetadataUpdate(uint256 fromTokenId, uint256 toTokenId);
 
     error NotOrder();
     error InvalidTransfer();
 
-    constructor(address market_) ERC721("Market Actions", "ACTION") {
+    constructor(address market_, IActionsMetadata metadata_) ERC721("Market Actions", "ACTION") {
         market = IOrderRegistry(market_);
+        metadata = metadata_;
+    }
+
+    /// @notice Ask marketplaces to refetch every token's metadata (ERC-4906). Anyone may call it;
+    /// it changes nothing.
+    function refreshMetadata() external {
+        emit BatchMetadataUpdate(0, type(uint256).max);
+    }
+
+    function supportsInterface(bytes4 id) public view override returns (bool) {
+        return id == bytes4(0x49064906) || super.supportsInterface(id);
     }
 
     function orderOf(uint256 id) public view returns (Order) {
@@ -69,9 +91,21 @@ contract Actions is ERC721 {
         return super._update(to, id, auth);
     }
 
+    /// @notice The metadata source's answer, or `defaultURI` if it has none, reverts or answers
+    /// empty, so a broken renderer never breaks the token.
+    function tokenURI(uint256 id) public view override returns (string memory) {
+        _requireOwned(id);
+        if (address(metadata) != address(0)) {
+            try metadata.tokenURI(id) returns (string memory uri) {
+                if (bytes(uri).length != 0) return uri;
+            } catch {}
+        }
+        return defaultURI(id);
+    }
+
     /// @notice Metadata built only from the order's own commitments and state. No action or
     /// target contract is called.
-    function tokenURI(uint256 id) public view override returns (string memory) {
+    function defaultURI(uint256 id) public view returns (string memory) {
         _requireOwned(id);
         Order order = orderOf(id);
         uint256 end = order.deadline();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {IActionsMetadata} from "../../src/Actions.sol";
 import {Test} from "forge-std/Test.sol";
 import {Market} from "../../src/Market.sol";
 import {Order, OrderSpec} from "../../src/Order.sol";
@@ -26,7 +27,7 @@ contract ReviewReservation is Test {
     address victim = address(0x5151);
 
     function setUp() public {
-        market = new Market();
+        market = new Market(IActionsMetadata(address(0)));
         reserved = new ReservedAction(market);
         art = new Artwork(artist);
     }
