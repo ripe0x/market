@@ -4,7 +4,7 @@ pragma solidity ^0.8.28;
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Market} from "../src/Market.sol";
 import {Actions} from "../src/Actions.sol";
-import {Admission, Order, OrderState} from "../src/Order.sol";
+import {Order, OrderState} from "../src/Order.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
 import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
 
@@ -90,9 +90,7 @@ contract AcquireAndExecute {
 
     function _checkAccount(Params calldata p) private view {
         Order a = p.account;
-        if (!market.isOrder(address(a)) || a.action() != address(covered) || a.admission() != Admission.Holder) {
-            revert Mismatch();
-        }
+        if (!market.isOrder(address(a)) || a.action() != address(covered)) revert Mismatch();
         if (a.actionCodehash() != address(covered).codehash || !a.isLive()) revert Mismatch();
         if (keccak256(a.activationTerms()) != p.activationTermsHash) revert Mismatch();
         CoveredNFTPurchase.Config memory c = abi.decode(a.config(), (CoveredNFTPurchase.Config));
@@ -107,9 +105,9 @@ contract AcquireAndExecute {
             revert Mismatch();
         }
         if (!l.isLive()) revert Mismatch();
-        ExchangeAction.Config memory c = abi.decode(l.config(), (ExchangeAction.Config));
-        if (c.side != ExchangeAction.Side.Sale || address(c.nft) != address(actions)) revert Mismatch();
-        if (abi.decode(c.terms, (ExchangeAction.SaleTerms)).tokenId != uint256(uint160(address(p.account)))) {
+        if (exchange.sideOf(l) != ExchangeAction.Side.Sale) revert Mismatch();
+        ExchangeAction.SaleConfig memory c = exchange.saleConfigOf(l);
+        if (address(c.nft) != address(actions) || c.tokenId != uint256(uint160(address(p.account)))) {
             revert Mismatch();
         }
         if (actions.ownerOf(uint256(uint160(address(p.account)))) != address(l)) revert Mismatch();

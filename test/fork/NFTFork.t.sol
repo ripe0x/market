@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {IActionsMetadata} from "../../src/Actions.sol";
 import {Test} from "forge-std/Test.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
 import {Market} from "../../src/Market.sol";
 import {Actions} from "../../src/Actions.sol";
-import {Admission, Order, OrderSpec, OrderState} from "../../src/Order.sol";
+import {Order, OrderSpec, OrderState} from "../../src/Order.sol";
 import {FeeConfig} from "../../actions/FeeConfig.sol";
 import {ExchangeAction} from "../../actions/ExchangeAction.sol";
 import {CoveredNFTPurchase} from "../../actions/CoveredNFTPurchase.sol";
@@ -20,11 +21,12 @@ import {CoveredNFTPurchase} from "../../actions/CoveredNFTPurchase.sol";
 ///
 ///   forge test --match-path test/fork/NFTFork.t.sol
 ///
-/// RPC is fixed to Tenderly's public mainnet gateway, as required by the project.
+/// Under owned orders: sale proceeds and bid deliveries go to the order's owner at execution, so
+/// orders are created with the proceeds/vault address as the owner; covered proceeds are credited
+/// to the issuer. RPC is fixed to Tenderly's public mainnet gateway, as required by the project.
 contract NFTForkTest is Test {
     string constant RPC = "https://mainnet.gateway.tenderly.co";
-    // Pinned ~2.8k blocks below head 26,452,802 at authoring (2026-11-19). Recent, to avoid
-    // hiding live drift; holders and royalties were read at this block.
+    // Pinned ~2.8k blocks below head 26,452,802 at authoring (2026-11-19).
     uint256 constant BLOCK = 26_450_000;
 
     IERC721 constant BAYC = IERC721(0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D); // no ERC2981
@@ -40,15 +42,14 @@ contract NFTForkTest is Test {
 
     address buyer = makeAddr("fork buyer");
     address bidder = makeAddr("fork bidder");
-    address vault = makeAddr("fork vault"); // bid delivery recipient
-    address proceeds = makeAddr("fork proceeds");
+    address vault = makeAddr("fork vault"); // bid delivery recipient (owner)
+    address proceeds = makeAddr("fork proceeds"); // sale owner
     address treasury = makeAddr("fork fee recipient");
     address feeAdmin = makeAddr("fork fee admin");
-    uint256 salt;
 
     function setUp() public {
         vm.createSelectFork(RPC, BLOCK);
-        market = new Market();
+        market = new Market(IActionsMetadata(address(0)));
         actions = market.actions();
         fees = new FeeConfig(feeAdmin, treasury); // feeBps defaults to 1% (MAX_FEE_BPS)
         exchange = new ExchangeAction(market, fees);
@@ -69,25 +70,22 @@ contract NFTForkTest is Test {
         return ExchangeAction.Schedule(price, price, uint64(block.timestamp), uint64(block.timestamp));
     }
 
+    /// One-call pulled listing (D513), owned by `proceeds`.
     function _listSale(IERC721 nft, uint256 id, uint256 price) internal returns (Order order) {
         address holder = nft.ownerOf(id);
-        bytes memory config = abi.encode(
-            ExchangeAction.Config(
-                ExchangeAction.Side.Sale, nft, _fixed(price), 100, abi.encode(ExchangeAction.SaleTerms(id, proceeds, 10_000))
-            )
-        );
-        OrderSpec memory spec = OrderSpec(address(exchange), Admission.Public, 0, holder, config);
+        bytes memory config =
+            abi.encode(ExchangeAction.SaleConfig(ExchangeAction.Side.Sale, nft, id, _fixed(price), 100, 10_000));
+        OrderSpec memory spec = OrderSpec(address(exchange), 0, config);
         vm.startPrank(holder);
-        order = market.create(spec, bytes32(++salt));
-        nft.transferFrom(holder, address(order), id);
-        order.activate();
+        nft.setApprovalForAll(address(exchange), true);
+        order = market.create(spec, proceeds);
         vm.stopPrank();
         assertEq(nft.ownerOf(id), address(order), "escrowed");
     }
 
     // ---- sales ----
 
-    /// A real BAYC with no royalty, sold to the buyer. Seller gets price less the 1% fee.
+    /// A real BAYC with no royalty, sold to the buyer. The owner gets price less the 1% fee.
     function test_sale_BAYC_noRoyalty() public {
         uint256 price = 10 ether;
         Order order = _listSale(BAYC, 1, price);
@@ -97,7 +95,7 @@ contract NFTForkTest is Test {
         order.execute{value: price}(abi.encode(buyer, price, uint64(0)));
 
         assertEq(BAYC.ownerOf(1), buyer, "delivered");
-        assertEq(proceeds.balance, price - fee, "seller proceeds");
+        assertEq(proceeds.balance, price - fee, "owner proceeds");
         assertEq(treasury.balance, fee, "fee");
         assertEq(address(order).balance, 0, "order drained");
         assertEq(uint8(order.state()), uint8(OrderState.Completed), "completed");
@@ -112,33 +110,26 @@ contract NFTForkTest is Test {
 
         Order order = _listSale(OPEPEN, 1, price);
         uint256 fee = price / 100;
-        // The order sends the royalty directly; receivers may forward it, so check the payment.
         vm.expectCall(royaltyTo, royalty, "");
 
         vm.prank(buyer);
         order.execute{value: price}(abi.encode(buyer, price, uint64(0)));
 
         assertEq(OPEPEN.ownerOf(1), buyer, "delivered");
-        assertEq(proceeds.balance, price - fee - royalty, "seller proceeds net of fee and royalty");
+        assertEq(proceeds.balance, price - fee - royalty, "owner proceeds net of fee and royalty");
         assertEq(treasury.balance, fee, "fee");
         assertEq(address(order).balance, 0, "order drained");
     }
 
     // ---- bids ----
 
+    /// A collection bid owned by `vault`, funded with `funding`, for `maxExec` tokens (any token).
     function _bid(IERC721 nft, uint256 price, uint64 maxExec, uint256 funding) internal returns (Order order) {
-        bytes memory config = abi.encode(
-            ExchangeAction.Config(
-                ExchangeAction.Side.Bid,
-                nft,
-                _fixed(price),
-                100,
-                abi.encode(ExchangeAction.BidTerms(true, 0, vault, maxExec, 0))
-            )
-        );
-        OrderSpec memory spec = OrderSpec(address(exchange), Admission.Public, 0, bidder, config);
+        bytes memory config =
+            abi.encode(ExchangeAction.BidConfig(ExchangeAction.Side.Bid, nft, true, 0, _fixed(price), 100, maxExec, 0));
+        OrderSpec memory spec = OrderSpec(address(exchange), 0, config);
         vm.prank(bidder);
-        order = market.createAndActivate{value: funding}(spec, bytes32(++salt));
+        order = market.create{value: funding}(spec, vault);
     }
 
     /// A collection bid on Azuki (no royalty) filled by the token's real holder; one of two
@@ -155,7 +146,7 @@ contract NFTForkTest is Test {
         vm.prank(holder);
         order.execute(abi.encode(uint256(1), price - fee, holder));
 
-        assertEq(AZUKI.ownerOf(1), vault, "delivered to vault");
+        assertEq(AZUKI.ownerOf(1), vault, "delivered to vault owner");
         assertEq(holder.balance - before, price - fee, "seller proceeds net of fee");
         assertEq(treasury.balance, fee, "fee");
         assertEq(address(order).balance, 11 ether - price, "bid keeps the remainder");
@@ -163,7 +154,7 @@ contract NFTForkTest is Test {
     }
 
     /// Chimpers pays 5.5% ERC2981 to a contract receiver. The bid pays it as the collection
-    /// reports and delivers the token.
+    /// reports and delivers the token to the owner.
     function test_bid_Chimpers_royaltyToContract() public {
         uint256 price = 5 ether;
         (address royaltyTo, uint256 royalty) = _royalty(CHIMPERS, 3000, price);
@@ -181,7 +172,7 @@ contract NFTForkTest is Test {
         vm.prank(holder);
         order.execute(abi.encode(uint256(3000), price - fee - royalty, holder));
 
-        assertEq(CHIMPERS.ownerOf(3000), vault, "delivered");
+        assertEq(CHIMPERS.ownerOf(3000), vault, "delivered to vault owner");
         assertEq(holder.balance - before, price - fee - royalty, "seller proceeds net of fee and royalty");
         assertEq(treasury.balance, fee, "fee");
         assertEq(address(order).balance, 0, "single-execution bid fully spent");
@@ -190,8 +181,8 @@ contract NFTForkTest is Test {
 
     // ---- covered purchase ----
 
-    /// A Holder covered purchase of a real Opepen: the holder of the Actions token buys the NFT
-    /// for the fixed price; the 2.5% royalty and the proceeds are credited inside the order and
+    /// A covered purchase of a real Opepen: the owner of the Actions token buys the NFT for the
+    /// fixed price; the 2.5% royalty and the issuer proceeds are credited inside the order and
     /// withdrawn to their beneficiaries. No trading fee applies to covered purchases.
     function test_covered_Opepen_creditsRoyaltyAndProceeds() public {
         uint256 price = 8 ether;
@@ -199,12 +190,11 @@ contract NFTForkTest is Test {
         assertEq(royalty, 0.2 ether, "2.5% of 8 ether");
 
         address holder = OPEPEN.ownerOf(1);
-        bytes memory config = abi.encode(CoveredNFTPurchase.Config(OPEPEN, 1, price, proceeds, 10_000));
-        OrderSpec memory spec = OrderSpec(address(covered), Admission.Holder, 0, holder, config);
+        bytes memory config = abi.encode(CoveredNFTPurchase.Config(OPEPEN, 1, price, 10_000));
+        OrderSpec memory spec = OrderSpec(address(covered), 0, config);
         vm.startPrank(holder);
-        Order order = market.create(spec, bytes32(++salt));
-        OPEPEN.transferFrom(holder, address(order), 1);
-        order.activate();
+        OPEPEN.approve(address(covered), 1);
+        Order order = market.create(spec, address(0)); // owned and issued by the holder
         vm.stopPrank();
         uint256 tokenId = uint256(uint160(address(order)));
         assertEq(actions.ownerOf(tokenId), holder, "Actions token minted to issuer");
@@ -217,15 +207,16 @@ contract NFTForkTest is Test {
 
         assertEq(OPEPEN.ownerOf(1), buyer, "delivered to buyer");
         assertEq(order.creditOf(royaltyTo), royalty, "royalty credited");
-        assertEq(order.creditOf(proceeds), price - royalty, "proceeds credited");
+        assertEq(order.creditOf(holder), price - royalty, "issuer proceeds credited");
         assertEq(address(order).balance, price, "price held as credits");
         assertEq(uint8(order.state()), uint8(OrderState.Completed), "completed");
 
         uint256 royaltyBefore = royaltyTo.balance;
+        uint256 holderBefore = holder.balance;
         order.releaseCredit(royaltyTo);
-        order.releaseCredit(proceeds);
+        order.releaseCredit(holder);
         assertEq(royaltyTo.balance - royaltyBefore, royalty, "royalty paid out");
-        assertEq(proceeds.balance, price - royalty, "proceeds paid out");
+        assertEq(holder.balance - holderBefore, price - royalty, "proceeds paid out");
         assertEq(address(order).balance, 0, "order drained after withdrawals");
     }
 
@@ -241,20 +232,12 @@ contract NFTForkTest is Test {
             IERC721 nft = cols[i];
             uint256 id = ids[i];
             address holder = nft.ownerOf(id);
-            OrderSpec memory spec = OrderSpec(
-                address(exchange),
-                Admission.Public,
-                0,
-                holder,
-                abi.encode(
-                    ExchangeAction.Config(
-                        ExchangeAction.Side.Sale, nft, _fixed(price), 100, abi.encode(ExchangeAction.SaleTerms(id, proceeds, 10_000))
-                    )
-                )
-            );
+            bytes memory config =
+                abi.encode(ExchangeAction.SaleConfig(ExchangeAction.Side.Sale, nft, id, _fixed(price), 100, 10_000));
+            OrderSpec memory spec = OrderSpec(address(exchange), 0, config);
             vm.startPrank(holder);
             nft.setApprovalForAll(address(exchange), true);
-            Order order = market.createAndActivate(spec, bytes32(++salt));
+            Order order = market.create(spec, proceeds);
             vm.stopPrank();
             assertEq(nft.ownerOf(id), address(order), "pulled into order");
             assertTrue(order.isLive(), "live");
@@ -266,7 +249,7 @@ contract NFTForkTest is Test {
             vm.prank(buyer);
             order.execute{value: price}(abi.encode(buyer, price, uint64(0)));
             assertEq(nft.ownerOf(id), buyer, "delivered");
-            assertEq(proceeds.balance - before, price - fee - royalty, "seller proceeds");
+            assertEq(proceeds.balance - before, price - fee - royalty, "owner proceeds");
         }
     }
 }

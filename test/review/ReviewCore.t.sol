@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
+import {IActionsMetadata} from "../../src/Actions.sol";
 import {Test} from "forge-std/Test.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {Market} from "../../src/Market.sol";
 import {Actions} from "../../src/Actions.sol";
-import {Order, OrderSpec, Admission, OrderState, IAction, Phase} from "../../src/Order.sol";
+import {Order, OrderSpec, OrderState, IAction, Phase} from "../../src/Order.sol";
 import {ExchangeAction} from "../../actions/ExchangeAction.sol";
 import {FeeConfig} from "../../actions/FeeConfig.sol";
 
@@ -17,9 +18,8 @@ contract NFT is ERC721 {
     }
 }
 
-// Minimal action to reach core-level branches. complete == returnComplete.
-// Also exposes an attempt to make the order call an ARBITRARY target during execution,
-// and to credit/withdraw, to probe the core authority gates.
+// Minimal action to reach core-level branches. complete == returnComplete. Also exposes an
+// attempt to make the order call an arbitrary target and to credit, to probe the core gates.
 contract ProbeAction is IAction {
     Market public immutable market;
     bool public returnComplete;
@@ -78,93 +78,82 @@ contract ReviewCore is Test {
     address operator = address(0x0bba);
 
     function setUp() public {
-        market = new Market();
+        market = new Market(IActionsMetadata(address(0)));
         actions = market.actions();
         probe = new ProbeAction(market);
         fees = new FeeConfig(address(0xFEE0), address(0xFEE1));
         exchange = new ExchangeAction(market, fees);
     }
 
-    function _holderOrder(uint64 deadline) internal returns (Order o) {
-        OrderSpec memory spec = OrderSpec({
-            action: address(probe),
-            admission: Admission.Holder,
-            deadline: deadline,
-            residual: issuer,
-            config: ""
-        });
+    function _probeOrder(uint64 deadline) internal returns (Order o) {
+        OrderSpec memory spec = OrderSpec({action: address(probe), deadline: deadline, config: ""});
         vm.prank(issuer);
-        o = market.create(spec, bytes32(0));
-        vm.prank(issuer);
-        o.activate();
+        o = market.create(spec, address(0));
     }
 
-    // Holder execute that does not complete must revert Incomplete and leave the token.
-    function test_holder_incomplete_reverts() public {
-        Order o = _holderOrder(0);
+    function _tok(Order o) internal pure returns (uint256) {
+        return uint256(uint160(address(o)));
+    }
+
+    // An execution that does not complete leaves the order Live and the token untouched (no
+    // Incomplete error in the owned model; non-completing executions are ordinary, e.g. bids).
+    function test_incomplete_leaves_live() public {
+        Order o = _probeOrder(0);
         probe.setComplete(false);
-        // issuer holds token
         vm.prank(issuer);
-        vm.expectRevert(Order.Incomplete.selector);
         o.execute("");
-        // unchanged
         assertEq(uint8(o.state()), uint8(OrderState.Live));
-        assertEq(actions.ownerOf(uint256(uint160(address(o)))), issuer);
+        assertEq(actions.ownerOf(_tok(o)), issuer, "token still owned by issuer");
     }
 
-    // Operator (approved) cannot execute or surrender; only the owner can.
-    function test_operator_cannot_execute_or_surrender() public {
-        Order o = _holderOrder(0);
+    // Cancel is the owner's power: an approved operator cannot cancel, only the owner. Execution
+    // is no longer gated by the core (D6) — the action decides — so a permissionless probe action
+    // is executable by an operator; this test fixes that cancel stays owner-only.
+    function test_operator_cannot_cancel() public {
+        Order o = _probeOrder(0);
         probe.setComplete(true);
         vm.prank(issuer);
         actions.setApprovalForAll(operator, true);
 
         vm.prank(operator);
         vm.expectRevert(Order.Unauthorized.selector);
-        o.execute("");
+        o.cancel();
 
+        // But the operator can transfer the token to itself and then cancel as the owner.
         vm.prank(operator);
-        vm.expectRevert(Order.Unauthorized.selector);
-        o.surrender();
-
-        // but operator can transfer to itself then act
+        actions.transferFrom(issuer, operator, _tok(o));
         vm.prank(operator);
-        actions.transferFrom(issuer, operator, uint256(uint160(address(o))));
-        vm.prank(operator);
-        o.surrender();
-        assertEq(uint8(o.state()), uint8(OrderState.Surrendered));
+        o.cancel();
+        assertEq(uint8(o.state()), uint8(OrderState.Canceled));
     }
 
-    // Deadline is exclusive: execute at exactly deadline reverts; cancel at/after deadline reverts;
-    // finalizeExpiry is the only path.
+    // Deadline is exclusive: execute at exactly the deadline reverts; cancel at/after the deadline
+    // reverts DeadlinePassed (not a cancel); finalizeExpiry is the only path.
     function test_deadline_exclusive() public {
         uint64 dl = uint64(block.timestamp + 100);
-        Order o = _holderOrder(dl);
+        Order o = _probeOrder(dl);
         probe.setComplete(true);
 
-        vm.warp(dl); // exactly at deadline
+        vm.warp(dl); // exactly at the deadline
         assertTrue(o.isExpired(), "expired at ==deadline");
 
         vm.prank(issuer);
         vm.expectRevert(Order.DeadlinePassed.selector);
         o.execute("");
 
-        // surrender after deadline must not misclassify: reverts DeadlinePassed, not a surrender
         vm.prank(issuer);
         vm.expectRevert(Order.DeadlinePassed.selector);
-        o.surrender();
+        o.cancel();
 
-        // anyone finalizes expiry
         o.finalizeExpiry();
         assertEq(uint8(o.state()), uint8(OrderState.Expired));
-        // token burned
         vm.expectRevert();
-        actions.ownerOf(uint256(uint160(address(o))));
+        actions.ownerOf(_tok(o)); // token burned
     }
 
-    // Core authority: a non-action cannot make the order call out or credit, even mid-nothing.
+    // Core authority: a non-action cannot make the order call out or credit.
     function test_outsider_cannot_call_or_credit() public {
-        Order o = _holderOrder(0);
+        Order o = _probeOrder(0);
         Outsider out = new Outsider();
         vm.expectRevert(Order.Unauthorized.selector);
         out.tryCall(o, address(0xdead));
@@ -172,12 +161,18 @@ contract ReviewCore is Test {
         out.tryCredit(o);
     }
 
-    // Issuer cannot cancel a Live Holder order (it's a commitment to the holder).
-    function test_issuer_cannot_cancel_live_holder() public {
-        Order o = _holderOrder(0);
+    // Only the owner cancels: after the issuer transfers the token away it can no longer cancel,
+    // but the new owner can.
+    function test_nonowner_cannot_cancel() public {
+        Order o = _probeOrder(0);
         vm.prank(issuer);
-        vm.expectRevert(Order.WrongState.selector);
+        actions.transferFrom(issuer, holder, _tok(o));
+        vm.prank(issuer);
+        vm.expectRevert(Order.Unauthorized.selector);
         o.cancel();
+        vm.prank(holder);
+        o.cancel();
+        assertEq(uint8(o.state()), uint8(OrderState.Canceled));
     }
 
     // Bid scorecard + surplus recovery: fund 3 ETH for 3 execs @1 ETH, do 1, recover 2.
@@ -188,63 +183,52 @@ contract ReviewCore is Test {
 
         ExchangeAction.Schedule memory sch =
             ExchangeAction.Schedule({startPrice: 1 ether, endPrice: 1 ether, startTime: 0, endTime: 0});
-        ExchangeAction.BidTerms memory bt = ExchangeAction.BidTerms({
+        ExchangeAction.BidConfig memory c = ExchangeAction.BidConfig({
+            side: ExchangeAction.Side.Bid,
+            nft: nft,
             anyToken: true,
             tokenId: 0,
-            recipient: issuer,
+            schedule: sch,
+            maxFeeBps: 100,
             maxExecutions: 3,
             minActionTimeLeft: 0
         });
-        ExchangeAction.Config memory c = ExchangeAction.Config({
-            side: ExchangeAction.Side.Bid,
-            nft: nft,
-            schedule: sch,
-            maxFeeBps: 100,
-            terms: abi.encode(bt)
-        });
-        OrderSpec memory spec = OrderSpec({
-            action: address(exchange),
-            admission: Admission.Public,
-            deadline: 0,
-            residual: issuer,
-            config: abi.encode(c)
-        });
+        OrderSpec memory spec = OrderSpec({action: address(exchange), deadline: 0, config: abi.encode(c)});
         vm.deal(issuer, 3 ether);
         vm.prank(issuer);
-        Order o = market.create{value: 3 ether}(spec, bytes32(0));
-        vm.prank(issuer);
-        o.activate();
+        Order o = market.create{value: 3 ether}(spec, address(0)); // owned by issuer
         assertEq(address(o).balance, 3 ether, "funded");
 
-        // seller approves the EXCHANGE, never the order
+        // The seller approves the EXCHANGE, never the order.
         vm.prank(seller);
         nft.setApprovalForAll(address(exchange), true);
 
         uint256 feeBefore = address(0xFEE1).balance;
-        // one execution; fee 1% => seller proceeds 0.99
+        // One execution; fee 1% => seller proceeds 0.99. NFT delivered to the owner (issuer).
         vm.prank(seller);
         o.execute(abi.encode(uint256(42), uint256(0), seller));
 
-        assertEq(nft.ownerOf(42), issuer, "NFT to bid recipient");
+        assertEq(nft.ownerOf(42), issuer, "NFT to the bid owner");
         assertEq(seller.balance, 0.99 ether, "proceeds net of fee");
         assertEq(address(0xFEE1).balance - feeBefore, 0.01 ether, "fee");
         assertEq(exchange.executions(address(o)), 1);
         assertEq(address(o).balance, 2 ether, "2 ETH remains");
         assertEq(uint8(o.state()), uint8(OrderState.Live), "still live");
 
-        // issuer cancels the public bid and recovers surplus
+        // The owner cancels the bid and recovers the surplus.
         vm.prank(issuer);
         o.cancel();
         assertEq(uint8(o.state()), uint8(OrderState.Canceled));
+        uint256 before = issuer.balance;
         vm.prank(issuer);
         o.withdrawSurplus(issuer, 2 ether);
-        assertEq(issuer.balance, 2 ether, "surplus recovered");
+        assertEq(issuer.balance - before, 2 ether, "surplus recovered");
         assertEq(address(o).balance, 0);
     }
 
-    // Order must reject ETH direct-send only via implementation (clone receive is fine).
-    function test_clone_receive_ok_impl_rejects() public {
-        Order o = _holderOrder(0);
+    // A clone accepts a direct ETH top-up.
+    function test_clone_receive_ok() public {
+        Order o = _probeOrder(0);
         vm.deal(address(this), 1 ether);
         (bool ok,) = address(o).call{value: 1 ether}("");
         assertTrue(ok, "clone accepts ETH top-up");
@@ -252,8 +236,8 @@ contract ReviewCore is Test {
     }
 }
 
-// Separate suite: bid-approval scope — a blanket approval to the shared ExchangeAction
-// cannot be used by a different executor to pull the approver's token.
+// Separate suite: bid-approval scope — a blanket approval to the shared ExchangeAction cannot be
+// used by a different executor to pull the approver's token.
 contract ReviewBidApprovalScope is Test {
     Market market;
     ExchangeAction exchange;
@@ -261,7 +245,7 @@ contract ReviewBidApprovalScope is Test {
     address issuer = address(0xB1D);
 
     function setUp() public {
-        market = new Market();
+        market = new Market(IActionsMetadata(address(0)));
         fees = new FeeConfig(address(0xFEE0), address(0xFEE1));
         exchange = new ExchangeAction(market, fees);
     }
@@ -271,46 +255,33 @@ contract ReviewBidApprovalScope is Test {
         address victimSeller = address(0x5A1E);
         address attacker = address(0xBAD11);
         nft.mint(victimSeller, 100);
-        // victim approves the SHARED exchange for ALL tokens (the documented approval target)
+        // The victim approves the SHARED exchange for all tokens (the documented approval target).
         vm.prank(victimSeller);
         nft.setApprovalForAll(address(exchange), true);
 
-        // a collection-wide bid funded by issuer
         ExchangeAction.Schedule memory sch =
             ExchangeAction.Schedule({startPrice: 1 ether, endPrice: 1 ether, startTime: 0, endTime: 0});
-        ExchangeAction.BidTerms memory bt = ExchangeAction.BidTerms({
+        ExchangeAction.BidConfig memory c = ExchangeAction.BidConfig({
+            side: ExchangeAction.Side.Bid,
+            nft: nft,
             anyToken: true,
             tokenId: 0,
-            recipient: issuer,
+            schedule: sch,
+            maxFeeBps: 100,
             maxExecutions: 5,
             minActionTimeLeft: 0
         });
-        ExchangeAction.Config memory c = ExchangeAction.Config({
-            side: ExchangeAction.Side.Bid,
-            nft: nft,
-            schedule: sch,
-            maxFeeBps: 100,
-            terms: abi.encode(bt)
-        });
-        OrderSpec memory spec = OrderSpec({
-            action: address(exchange),
-            admission: Admission.Public,
-            deadline: 0,
-            residual: issuer,
-            config: abi.encode(c)
-        });
+        OrderSpec memory spec = OrderSpec({action: address(exchange), deadline: 0, config: abi.encode(c)});
         vm.deal(issuer, 5 ether);
         vm.prank(issuer);
-        Order o = market.create{value: 5 ether}(spec, bytes32(0));
-        vm.prank(issuer);
-        o.activate();
+        Order o = market.create{value: 5 ether}(spec, address(0));
 
-        // attacker (who approved nothing and owns nothing) tries to sell victim's token 100
+        // The attacker (who approved nothing and owns nothing) tries to sell the victim's token.
         vm.prank(attacker);
         vm.expectRevert(ExchangeAction.NotHeld.selector);
         o.execute(abi.encode(uint256(100), uint256(0), attacker));
 
-        // victim still holds the token; no funds moved
+        // The victim still holds the token; no funds moved.
         assertEq(nft.ownerOf(100), victimSeller);
         assertEq(address(o).balance, 5 ether);
     }

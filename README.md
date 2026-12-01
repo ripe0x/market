@@ -1,24 +1,24 @@
 # Market
 
-Market is a permissionless Ethereum protocol in which every order is an order for an authorized contract action. Ordinary NFT sales and bids, transferable actions and reserved artwork operations all use the same account implementation, the same `IAction` interface and the same lifecycle, executed through `Order.execute(input)`.
+Market is a permissionless Ethereum protocol in which every order is an order for an authorized contract action. Ordinary NFT sales and bids, fixed-price purchases and reserved artwork operations all use the same account implementation, the same `IAction` interface and the same lifecycle, executed through `Order.execute(input)`. Every order is owned through its `Actions` ERC721 token, so any order, a plain listing included, can be held, moved or sold by people and contracts.
 
 The core (`Market`, `Order`, `Actions`) has no owner, fee, allowlist or upgrade path. The shared `ExchangeAction` charges a trading fee of at most 1%, fixed per order at activation. Covered purchase and reserved action executions carry no trading fee.
 
-> **Status: experimental, unaudited, undeployed candidate.** Tests and automated reviews are evidence about tested behaviour, not a safety claim ([STATUS](docs/STATUS.md), [SECURITY](docs/SECURITY.md)). The verified 2026-11-16 Sepolia addresses run the earlier order-only code ([DEPLOYMENT](docs/DEPLOYMENT.md)); nothing in this design is deployed.
+> **Status: experimental, unaudited, undeployed candidate.** Tests and automated reviews are evidence about tested behaviour, not a safety claim ([STATUS](docs/STATUS.md), [SECURITY](docs/SECURITY.md)). The owned-orders design (D514) is not deployed; the Sepolia addresses in [DEPLOYMENT](docs/DEPLOYMENT.md) run the earlier D513 code.
 
 ## How it works
 
-1. **Create.** `Market.create(spec, salt)` deploys an isolated `Order` clone whose address commits to the issuer, the action implementation and its runtime code hash, admission, deadline, residual beneficiary and full config. The config stays readable from the order's code forever.
-2. **Back and activate.** `activate()` asks the action to put backing in place and check it (`onActivate`), stores the activation terms and goes Live. Backing is ETH sent with creation, a target's reservation for the order's address, or an NFT the order already holds or the action moves in from the issuer with the issuer's approval to the action. `createAndActivateMany` does this for many orders in one call. A Holder order mints an `Actions` ERC721 (token id = order address) to the issuer.
-3. **Execute.** `execute(input)` runs the action's `onExecute`. Public orders accept any executor and repeat until the action reports completion; the issuer may cancel. Holder orders accept only the token owner, must complete in one call, cannot be canceled by the issuer, and can be transferred or surrendered.
-4. **End and clean up.** Each order ends Completed, Canceled, Expired (anyone, at the exclusive deadline) or Surrendered. `release` cleans up backing, `withdrawSurplus` returns free ETH to the residual, and credited payees withdraw their credits. Cleanup is separate from termination and retryable.
+1. **Create.** `Market.create(spec, owner)` deploys an isolated `Order` clone with the issuer, the action implementation and its runtime code hash, the deadline and the full config appended to its code, and activates it in the same call. The action brings backing in (`onActivate`): ETH sent with creation, the issuer's NFT moved in with the issuer's approval to the action, or a target's reservation made for the order. The order's `Actions` token (token id = order address) goes to `owner`, the issuer by default. `createMany` does this for many orders in one call.
+2. **Execute.** `execute(input)` runs the action's `onExecute`. The action decides who may execute: anyone for sales and bids, only the owner for a fixed-price purchase.
+3. **Own.** The owner can cancel a live order, and receives what the action pays or delivers to the owner: a sale's proceeds, a bid's NFTs. Transferring the token hands all of that on.
+4. **End and clean up.** Each order ends Completed, Canceled or Expired (anyone, at the exclusive deadline). The owner at that moment becomes the residual: `release` cleans up backing as the action decides and `withdrawSurplus` returns free ETH. Credited payees withdraw their credits. Cleanup is separate from termination and retryable.
 
-| Implementation | Admission | What it does |
+| Implementation | Who executes | What it does |
 | --- | --- | --- |
-| `ExchangeAction` | Public | ERC721 sale (escrowed) or bid (funded, replenishable, up to N tokens) for ETH with price schedules, ERC2981 royalty and a snapshotted fee |
-| `CoveredNFTPurchase` | Holder | Transferable right to buy one escrowed NFT at a fixed price; royalty snapshotted at activation; proceeds credited |
-| `ReservedAction` | Either | Executes one operation a target has reserved for the order (proposed `IReservedActionTarget`) |
-| `AcquireAndExecute` (periphery) | | Buys a listed Actions token and executes its covered purchase atomically |
+| `ExchangeAction` | Anyone | ERC721 sale (escrowed) or bid (funded, replenishable, up to N tokens) for ETH with price schedules, ERC2981 royalty and a snapshotted fee; proceeds and bought NFTs go to the owner |
+| `CoveredNFTPurchase` | Owner | Pay a fixed price for one escrowed NFT; royalty snapshotted at activation; price credited to the issuer |
+| `ReservedAction` | Owner or anyone (config) | Executes one operation a target reserved for the order (proposed `IReservedActionTarget`) |
+| `AcquireAndExecute` (periphery) | | Buys a listed covered purchase's Actions token and executes it atomically |
 
 Details: [core specification](docs/SPEC.md), [actions and integration guide](docs/ACTIONS.md), [security model](docs/SECURITY.md), [decisions](docs/DECISIONS.md).
 
