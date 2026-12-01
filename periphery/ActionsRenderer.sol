@@ -78,7 +78,7 @@ contract ActionsRenderer is IActionsMetadata {
         if (action == address(exchange)) {
             if (exchange.sideOf(order) == ExchangeAction.Side.Sale) {
                 ExchangeAction.SaleConfig memory s = exchange.saleConfigOf(order);
-                (ExchangeAction.Schedule memory ask,,, bool active) = exchange.askOf(order);
+                (ExchangeAction.Schedule memory ask,,, bool active,) = exchange.askOf(order);
                 c.kind = "Listing";
                 c.line1 = string.concat("Holds ", _item(address(s.nft), s.tokenId));
                 c.line2 = active ? string.concat("Price ", _eth(exchange.priceAt(ask, block.timestamp))) : "Not for sale";

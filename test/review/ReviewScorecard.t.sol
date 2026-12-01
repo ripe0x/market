@@ -170,7 +170,7 @@ contract ReviewScorecard is Test {
         evil.arm(o, abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
         // D516: an owner other than the issuer starts with no asking price.
         vm.prank(address(evil));
-        exchange.setAsk(o, ExchangeAction.Schedule(1 ether, 1 ether, uint64(block.timestamp), uint64(block.timestamp)), 0);
+        exchange.setAsk(o, ExchangeAction.Schedule(1 ether, 1 ether, uint64(block.timestamp), uint64(block.timestamp)), 0, 10_000);
 
         vm.deal(buyer, 1 ether);
         vm.prank(buyer);

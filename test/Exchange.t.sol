@@ -363,7 +363,7 @@ contract ExchangeTest is Base {
         assertEq(o.owner(), newOwner, "owner followed the token");
         // D516: the issuer's asking price does not follow the order's Actions token.
         vm.prank(newOwner);
-        exchange.setAsk(o, _fixed(10 ether), 0);
+        exchange.setAsk(o, _fixed(10 ether), 0, 10_000);
 
         // price 10; fee = 10 * 100 / 10_000 = 0.1; royalty = 10 * 500 / 10_000 = 0.5; proceeds = 9.4.
         uint256 s0 = seller.balance;

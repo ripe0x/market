@@ -36,7 +36,7 @@ contract OwnedOrdersReview is Base {
         actions.transferFrom(seller, holder, _id(o));
         assertEq(o.owner(), holder, "owner is the transferee");
         vm.prank(holder); // D516: the new owner sets its own asking price
-        exchange.setAsk(o, _fixed(price), 0);
+        exchange.setAsk(o, _fixed(price), 0, 10_000);
 
         uint256 holder0 = holder.balance;
         uint256 seller0 = seller.balance;
@@ -220,7 +220,7 @@ contract OwnedOrdersReentrancy is Base {
         actions.transferFrom(seller, address(ro), _id(o));
         ro.arm(_id(o), attacker);
         vm.prank(address(ro)); // D516: the new owner sets its own asking price
-        exchange.setAsk(o, _fixed(1 ether), 0);
+        exchange.setAsk(o, _fixed(1 ether), 0, 10_000);
 
         uint256 ro0 = address(ro).balance;
         vm.prank(buyer);

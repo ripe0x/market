@@ -71,7 +71,7 @@ contract GreedySeller {
         try actions.transferFrom(address(this), friend, id) {
             moved = true;
         } catch {}
-        try exchange.setAsk(order, ExchangeAction.Schedule(1, 1, 0, 0), 0) {
+        try exchange.setAsk(order, ExchangeAction.Schedule(1, 1, 0, 0), 0, 10_000) {
             repriced = true;
         } catch {}
         try order.execute(abi.encode(ExchangeAction.SaleMode.Claim, address(this), uint256(0), uint64(0))) {
@@ -132,12 +132,12 @@ contract ActionsTokenSalesTest is Base {
         assertEq(treasury.balance, 0.01 ether);
         assertEq(seller.balance - s0, 0.94 ether);
         assertEq(a0 - alice.balance, 1 ether);
-        (,,, bool active) = exchange.askOf(o);
+        (,,, bool active,) = exchange.askOf(o);
         assertFalse(active, "the buyer starts with no asking price");
 
         // Alice asks 2 ETH; Bob buys and claims.
         vm.prank(alice);
-        exchange.setAsk(o, _fixed(2 ether), 0);
+        exchange.setAsk(o, _fixed(2 ether), 0, 10_000);
         _buy(o, bob, 2 ether, ExchangeAction.SaleMode.BuyAndClaim);
         assertEq(rnft.ownerOf(1), bob);
         assertEq(uint256(o.state()), uint256(OrderState.Completed));
@@ -215,7 +215,7 @@ contract ActionsTokenSalesTest is Base {
         o.execute{value: 1 ether}(_in(ExchangeAction.SaleMode.Buy, alice, 1 ether));
 
         vm.prank(holder);
-        exchange.setAsk(o, _fixed(0.5 ether), 0);
+        exchange.setAsk(o, _fixed(0.5 ether), 0, 10_000);
         uint256 h0 = holder.balance;
         _buy(o, alice, 0.5 ether, ExchangeAction.SaleMode.Buy);
         assertEq(holder.balance - h0, 0.47 ether); // 0.5 - 0.025 royalty - 0.005 fee
@@ -230,7 +230,7 @@ contract ActionsTokenSalesTest is Base {
         Order o = market.create(
             _spec(address(exchange), 0, _saleConfig(address(rnft), 17, _fixed(1 ether), 10_000)), holder
         );
-        (, address s,, bool active) = exchange.askOf(o);
+        (, address s,, bool active,) = exchange.askOf(o);
         assertEq(s, holder);
         assertTrue(active);
         assertEq(o.activationOwner(), address(0), "transient, cleared after activation");
@@ -244,7 +244,7 @@ contract ActionsTokenSalesTest is Base {
         // The issuer never had a price on this order, even if the order's Actions token reaches it.
         vm.prank(alice);
         actions.transferFrom(alice, seller, _id(o));
-        (,,, active) = exchange.askOf(o);
+        (,,, active,) = exchange.askOf(o);
         assertFalse(active);
     }
 
@@ -256,7 +256,7 @@ contract ActionsTokenSalesTest is Base {
         actions.transferFrom(seller, holder, _id(o));
         vm.prank(holder);
         actions.transferFrom(holder, seller, _id(o));
-        (,,, bool active) = exchange.askOf(o);
+        (,,, bool active,) = exchange.askOf(o);
         assertTrue(active);
     }
 
@@ -275,7 +275,7 @@ contract ActionsTokenSalesTest is Base {
     function test_askExpiry() public {
         Order o = _listR(9, 1 ether, 0);
         vm.prank(seller);
-        exchange.setAsk(o, _fixed(1 ether), uint64(T0 + 1 days));
+        exchange.setAsk(o, _fixed(1 ether), uint64(T0 + 1 days), 10_000);
         vm.warp(T0 + 1 days);
         vm.prank(alice);
         vm.expectRevert(ExchangeAction.NotForSale.selector);
@@ -283,14 +283,14 @@ contract ActionsTokenSalesTest is Base {
 
         vm.prank(seller);
         vm.expectRevert(ExchangeAction.InvalidConfig.selector);
-        exchange.setAsk(o, _fixed(1 ether), uint64(T0 + 1 days));
+        exchange.setAsk(o, _fixed(1 ether), uint64(T0 + 1 days), 10_000);
     }
 
     function test_setAsk_authorization() public {
         Order o = _listR(10, 1 ether, 0);
         vm.prank(attacker);
         vm.expectRevert(ActionBase.NotOwner.selector);
-        exchange.setAsk(o, _fixed(1), 0);
+        exchange.setAsk(o, _fixed(1), 0, 10_000);
         vm.prank(attacker);
         vm.expectRevert(ActionBase.NotOwner.selector);
         exchange.cancelAsk(o);
@@ -298,19 +298,19 @@ contract ActionsTokenSalesTest is Base {
         Order b = _bid(0.1 ether, 1, 0.1 ether);
         vm.prank(bidder);
         vm.expectRevert(ExchangeAction.NotSale.selector);
-        exchange.setAsk(b, _fixed(1), 0);
+        exchange.setAsk(b, _fixed(1), 0, 10_000);
 
         GasBombRoyaltyAction other = new GasBombRoyaltyAction(market);
         Order x = _create(seller, _spec(address(other), 0, ""), 0);
         vm.prank(seller);
         vm.expectRevert(ActionBase.NotAuthorized.selector);
-        exchange.setAsk(x, _fixed(1), 0);
+        exchange.setAsk(x, _fixed(1), 0, 10_000);
 
         vm.prank(seller);
         o.execute(_in(ExchangeAction.SaleMode.Claim, seller, 0));
         vm.prank(seller);
         vm.expectRevert(ExchangeAction.ActionNotLive.selector);
-        exchange.setAsk(o, _fixed(1), 0);
+        exchange.setAsk(o, _fixed(1), 0, 10_000);
     }
 
     function test_feeRateIsTheActivationSnapshot_forResales() public {
@@ -319,10 +319,37 @@ contract ActionsTokenSalesTest is Base {
         vm.prank(feeAdmin);
         fees.setFee(0);
         vm.prank(alice);
-        exchange.setAsk(o, _fixed(1 ether), 0);
+        exchange.setAsk(o, _fixed(1 ether), 0, 10_000);
         uint256 t0 = treasury.balance;
         _buy(o, bob, 1 ether, ExchangeAction.SaleMode.BuyAndClaim);
         assertEq(treasury.balance - t0, 0.01 ether);
+    }
+
+    /// Each asking price carries its setter's royalty limit; the config's applies to the first.
+    function test_royaltyLimitBelongsToEachAskingPrice() public {
+        rnft.mint(seller, 18);
+        vm.prank(seller);
+        rnft.approve(address(exchange), 18);
+        Order o = _create(seller, _spec(address(exchange), 0, _saleConfig(address(rnft), 18, _fixed(1 ether), 100)), 0);
+        vm.prank(alice);
+        vm.expectRevert(abi.encodeWithSelector(ExchangeAction.RoyaltyAboveLimit.selector, 0.05 ether, 0.01 ether));
+        o.execute{value: 1 ether}(_in(ExchangeAction.SaleMode.Buy, alice, 1 ether));
+
+        // The seller accepts the collection's 5% with a new asking price; the sale goes through.
+        vm.prank(seller);
+        exchange.setAsk(o, _fixed(1 ether), 0, 500);
+        _buy(o, alice, 1 ether, ExchangeAction.SaleMode.Buy);
+
+        // Alice's own limit governs her resale, not the issuer's config.
+        vm.prank(alice);
+        exchange.setAsk(o, _fixed(1 ether), 0, 499);
+        vm.prank(bob);
+        vm.expectRevert(abi.encodeWithSelector(ExchangeAction.RoyaltyAboveLimit.selector, 0.05 ether, 0.0499 ether));
+        o.execute{value: 1 ether}(_in(ExchangeAction.SaleMode.Buy, bob, 1 ether));
+
+        vm.prank(alice);
+        vm.expectRevert(ExchangeAction.InvalidConfig.selector);
+        exchange.setAsk(o, _fixed(1 ether), 0, 10_001);
     }
 
     // ---- deadline never strands a buyer ----

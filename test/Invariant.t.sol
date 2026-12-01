@@ -478,7 +478,7 @@ contract Handler is Test {
             // only while the issuer owns the order; any later owner must set their own ask first.
             if (e.modelOwner != e.issuer) {
                 vm.prank(e.modelOwner);
-                exchange.setAsk(e.order, _schedule(e.price), 0);
+                exchange.setAsk(e.order, _schedule(e.price), 0, 10_000);
             }
             uint256 fee = e.price * e.feeBps / 10_000;
             uint256 royalty;

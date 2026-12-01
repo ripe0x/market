@@ -39,7 +39,8 @@ import {FeeConfig} from "./FeeConfig.sol";
 /// actor); BuyAndClaim delivers the NFT to `recipient`, Buy moves the order's Actions token to
 /// `recipient`. Claim is the owner's alone, takes no ETH and delivers the NFT to `recipient`. The
 /// owner cannot buy. The fee rate is the order's activation snapshot for every sale; the royalty
-/// cap is the config's `maxRoyaltyBps`.
+/// limit is the one set with the asking price (the config's `maxRoyaltyBps` for the initial
+/// price). When the NFT is another order's Actions token, a sale must claim (`ClaimRequired`).
 ///
 /// Bid: the order pays from its free ETH balance, which anyone may top up. Each execution buys
 /// one token, up to `maxExecutions`. Input `abi.encode(uint256 tokenId, uint256 minProceeds,
@@ -105,6 +106,8 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         address seller;
         uint64 expiry;
         bool set;
+        /// The setter's royalty limit for sales at this price.
+        uint16 maxRoyaltyBps;
     }
 
     struct Quote {
@@ -158,8 +161,9 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
     error NotForSale();
     error OwnerBuys();
     error NotSale();
+    error ClaimRequired();
 
-    event AskSet(address indexed order, address indexed seller, Schedule schedule, uint64 expiry);
+    event AskSet(address indexed order, address indexed seller, Schedule schedule, uint64 expiry, uint16 maxRoyaltyBps);
     event AskCanceled(address indexed order, address indexed seller);
     event Claimed(address indexed order, address indexed owner, address recipient);
 
@@ -233,12 +237,16 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
     // ---- asking prices ----
 
     /// @notice The owner of a live sale order's Actions token sets its asking price, ending at
-    /// `expiry` (zero: at the order's deadline).
-    function setAsk(Order order, Schedule calldata schedule, uint64 expiry) external {
+    /// `expiry` (zero: at the order's deadline), refusing sales whose royalty exceeds
+    /// `maxRoyaltyBps` of the price.
+    function setAsk(Order order, Schedule calldata schedule, uint64 expiry, uint16 maxRoyaltyBps) external {
         _requireSaleOwner(order);
-        if (schedule.startTime > schedule.endTime || (expiry != 0 && expiry <= block.timestamp)) revert InvalidConfig();
-        asks[address(order)] = Ask(schedule, msg.sender, expiry, true);
-        emit AskSet(address(order), msg.sender, schedule, expiry);
+        if (
+            schedule.startTime > schedule.endTime || (expiry != 0 && expiry <= block.timestamp)
+                || maxRoyaltyBps > 10_000
+        ) revert InvalidConfig();
+        asks[address(order)] = Ask(schedule, msg.sender, expiry, true, maxRoyaltyBps);
+        emit AskSet(address(order), msg.sender, schedule, expiry, maxRoyaltyBps);
     }
 
     /// @notice The owner of a live sale order's Actions token takes it off sale.
@@ -252,22 +260,26 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
 
     /// @notice The asking price that applies now, and whether one does: set by the current owner,
     /// unexpired, and not after the order's deadline. Does not check the schedule's start.
-    function askOf(Order order) public view returns (Schedule memory schedule, address seller, uint64 expiry, bool active) {
-        (schedule, seller, expiry, active) =
-            _ask(order, abi.decode(order.config(), (SaleConfig)).schedule, order.owner());
+    function askOf(Order order)
+        public
+        view
+        returns (Schedule memory schedule, address seller, uint64 expiry, bool active, uint16 maxRoyaltyBps)
+    {
+        SaleConfig memory c = abi.decode(order.config(), (SaleConfig));
+        (schedule, seller, expiry, active, maxRoyaltyBps) = _ask(order, c, order.owner());
         active = active && order.isLive();
     }
 
     /// @dev As askOf, without the liveness check, which an executing order fails. Reads the
     /// stored price only when one was set; otherwise the config's.
-    function _ask(Order order, Schedule memory initial, address owner)
+    function _ask(Order order, SaleConfig memory c, address owner)
         private
         view
-        returns (Schedule memory schedule, address seller, uint64 expiry, bool active)
+        returns (Schedule memory schedule, address seller, uint64 expiry, bool active, uint16 maxRoyaltyBps)
     {
         Ask storage a = asks[address(order)];
-        if (a.set) (schedule, seller, expiry) = (a.schedule, a.seller, a.expiry);
-        else (schedule, seller) = (initial, _initialSeller(order));
+        if (a.set) (schedule, seller, expiry, maxRoyaltyBps) = (a.schedule, a.seller, a.expiry, a.maxRoyaltyBps);
+        else (schedule, seller, maxRoyaltyBps) = (c.schedule, _initialSeller(order), c.maxRoyaltyBps);
         active = seller != address(0) && owner == seller && (expiry == 0 || block.timestamp < expiry);
     }
 
@@ -318,7 +330,7 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         uint256 bps = abi.decode(order.activationTerms(), (uint256));
         if (abi.decode(config, (Side)) == Side.Sale) {
             SaleConfig memory c = abi.decode(config, (SaleConfig));
-            (Schedule memory s,,,) = _ask(order, c.schedule, order.owner());
+            (Schedule memory s,,,,) = _ask(order, c, order.owner());
             return _quote(c.nft, s, bps, c.tokenId);
         }
         BidConfig memory b = abi.decode(config, (BidConfig));
@@ -360,13 +372,17 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
             return (true, "");
         }
         if (actor == owner) revert OwnerBuys();
+        // A nested sale must hand the other order's Actions token to the buyer, making the buyer
+        // that order's owner and, if it ends, its residual. Left inside this order, it could
+        // expire and leave the NFT behind it releasable only by this order.
+        if (mode == SaleMode.Buy && address(c.nft) == address(actions)) revert ClaimRequired();
         _requireLifetime(c.nft, c.tokenId, minLeft);
-        (Schedule memory s,,, bool active) = _ask(o, c.schedule, owner);
+        (Schedule memory s,,, bool active, uint16 maxRoyaltyBps) = _ask(o, c, owner);
         if (!active) revert NotForSale();
         Quote memory q = _quote(c.nft, s, bps, c.tokenId);
         if (q.price > maxPrice) revert AboveMaxPrice(q.price, maxPrice);
         if (value < q.price) revert Underpaid(q.price, value);
-        uint256 limit = Math.mulDiv(q.price, c.maxRoyaltyBps, 10_000);
+        uint256 limit = Math.mulDiv(q.price, maxRoyaltyBps, 10_000);
         if (q.royalty > limit) revert RoyaltyAboveLimit(q.royalty, limit);
 
         bool claim = mode == SaleMode.BuyAndClaim;

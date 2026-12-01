@@ -56,8 +56,11 @@ listing itself.
 - **The fee rate is the one the order snapshotted at activation** (at most the issuer's
   `maxFeeBps`) for every sale of that order's Actions token. The fee recipient is the one current
   at the sale.
-- **Royalty is the NFT's ERC-2981 royalty for the sale price**, capped by the config's
-  `maxRoyaltyBps`, on every sale of the order's Actions token.
+- **Royalty is the NFT's ERC-2981 royalty for the sale price** on every sale of the order's
+  Actions token, refused above the limit set with the asking price (the config's `maxRoyaltyBps`
+  for the initial price, the setter's own for later ones).
+- **A nested sale must claim.** When the sale's NFT is another order's Actions token, `Buy`
+  reverts `ClaimRequired`, so the buyer owns the inner order and is its residual if it ends.
 - **Owners cannot buy from themselves.** An owner claims instead.
 
 ## Core change

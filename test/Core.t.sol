@@ -586,7 +586,7 @@ contract OwnedLifecycleTest is Base {
 
         // D516: the new owner sets its own asking price; buyer executes; proceeds go to it.
         vm.prank(holder);
-        exchange.setAsk(sale, _fixed(1 ether), 0);
+        exchange.setAsk(sale, _fixed(1 ether), 0, 10_000);
         uint256 holderBefore = holder.balance;
         vm.prank(buyer);
         sale.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
