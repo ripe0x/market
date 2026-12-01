@@ -15,9 +15,9 @@ stay minimal, so that future actions nobody has thought of yet need no core chan
    `IAction` implementation, `execute`, credits, release.
 2. **Actions token.** Every order mints one at activation. Token id is the order address. Whoever
    holds it **owns** the order.
-3. **Executor.** Each order commits who may execute it: `Anyone` (any account the action accepts,
-   repeatedly until it completes) or `Owner` (only the token owner, in one call that must
-   complete). This replaces `Admission { Public, Holder }`.
+3. **Executor.** Who may execute is part of the action's semantics, so the action enforces it
+   (`ActionBase._requireOwner`), not the core. A sale is executable by anyone; a fixed-price
+   purchase only by its owner. `Admission` leaves the core (D6).
 4. **Owner powers.** Ending a live order early (cancel), and anything the action implementation
    pays or delivers to "the owner". The core knows no prices.
 5. **No price in the core.** Execution costs live in each action's committed config. Selling an
@@ -51,8 +51,8 @@ that order's Actions token.
 
 ### D1. Initial owner: accept a receiver at activation (recommended)
 
-`activate(address owner)` and `createAndActivate(spec, salt, owner)`; `createAndActivateMany` takes
-one owner per order. Zero reverts. The SDK fills in the issuer by default.
+`activate(address owner)` and `createAndActivate(spec, owner)`; `createAndActivateMany(specs,
+owner)`. Zero means the issuer.
 
 Why:
 - **No new authority.** The issuer could mint to itself and transfer one call later, so a receiver
@@ -63,7 +63,7 @@ Why:
 - **No callback.** The mint never calls `onERC721Received`, as today, so activation cannot be
   re-entered. Minting to a contract that cannot handle ERC721 is the issuer's own choice, like
   `transferFrom`.
-- **Activation parameter, not a commitment in the address.** Only the issuer (or Market for the
+- **Activation parameter, not part of the spec.** Only the issuer (or Market for the
   issuer) can activate, so nobody else can choose it. A bid funded while Pending can choose its
   owner when it goes live.
 
@@ -73,25 +73,21 @@ an extra cold storage write of about 20k gas.
 Risk: unsolicited orders in someone's wallet. Anyone can already transfer tokens to anyone, so this
 adds no new spam path; clients should show only orders the viewer created or acquired.
 
-### D2. Who receives leftovers after an order ends (needs owner decision)
+### D2. Leftovers go to the owner when the order ended; the action decides what is whose
 
-The token means control in both executor modes, but control sits on different sides:
-- **Anyone** orders: the owner is the maker (seller, bidder). Leftovers belong to the owner. A
-  bought listing that is later canceled must return the NFT to the buyer of the listing, not the
-  original seller.
-- **Owner** orders: the owner is the taker. Leftovers (collateral after expiry, unexercised
-  backing) belong to the issuer who funded it, not to the holder.
+The core has one rule: `release` and `withdrawSurplus` belong to **the owner when the order
+ended**. It is stored only when it differs from the issuer, so the common untransferred case writes
+nothing. The committed `residual` field is removed (D6).
 
-Recommended rule: the residual is **the owner when the order ended** for `Anyone` orders, and the
-issuer's committed `residual` for `Owner` orders. The ending owner is stored only when it differs
-from the issuer, so the common untransferred case writes nothing.
+What a release sends, and to whom, is the action's call, because only the action knows whose asset
+it is:
+- `ExchangeAction` sale: the escrowed NFT goes where the ending owner chooses. A bought listing that
+  is later canceled returns the NFT to the listing's buyer.
+- `CoveredNFTPurchase`: the collateral always returns to the issuer who funded it, whoever triggers
+  the release. The holder of a fixed-price purchase never takes the issuer's collateral.
 
-Rejected alternatives:
-- Always the committed residual: a bought listing could never return its NFT to its new owner.
-- Always the ending owner: the holder of a fixed-price purchase would take the issuer's collateral
-  at expiry.
-- A second token for the maker side of `Owner` orders: complete, but every such order pays for two
-  tokens. Can be added later as an action-level feature if tradable maker positions are wanted.
+Rejected: a second token for the maker side of owner-executed orders. Complete, but every such
+order pays for two tokens. An action can add it later if tradable maker positions are wanted.
 
 ### D3. Proceeds and deliveries follow the owner at execution
 
@@ -111,6 +107,57 @@ order is still live, just before its terminal state.
 Measured effect against a stored mint: listing about 21k gas cheaper, buy about 8k dearer, net
 about 14k cheaper per list and buy. The extra read cost comes from deriving the owner through
 `Market.isOrder`, `state` and `issuer`; a cheaper read path is worth trying in implementation.
+
+### D5. No salt: orders are created with plain CREATE
+
+Market deploys each clone with `CREATE` (`Clones.cloneWithImmutableArgs`). There is no salt, no
+counter and no `orderAddress`. The EVM's own account nonce of Market keeps every address unique.
+
+Why:
+- **Contract first.** A contract that creates an order gets its address back from the call and
+  can reserve, fund, list or hand it on in the same transaction. Nothing needs the address before
+  the order exists.
+- **Prediction only served pre-funding and client batches.** D513 pulls the issuer's NFT during
+  activation and `create` forwards ETH, so nothing is sent to an undeployed address any more.
+  Multi-step flows that need the address belong in a contract, not in the core's API.
+- **Relisting identical terms just works.** No collisions, so no `FailedDeployment` from a reused
+  salt.
+- **D512 goes away.** Born-expired creation existed only to rescue backing sent to a predicted
+  address, so `create` can reject a deadline at or before now again.
+
+What is kept: every commitment is still appended to the clone's code and readable after the order
+ends, and `Market.isOrder` authenticates it. The address no longer encodes the commitments; the
+code and the registry do.
+
+### D6. The spec holds only what the core uses
+
+```solidity
+struct OrderSpec {
+    address action;
+    uint64 deadline; // 0 = none
+    bytes config;
+}
+
+function create(OrderSpec calldata spec) external payable returns (Order);
+function createAndActivate(OrderSpec calldata spec, address owner) external payable returns (Order);
+function createAndActivateMany(OrderSpec[] calldata specs, address owner) external returns (Order[] memory);
+```
+
+The issuer is the caller and the action's code hash is read at creation; neither is a parameter.
+
+Removed:
+- `admission`: each shipped action accepts exactly one value (`ExchangeAction` Public,
+  `CoveredNFTPurchase` Holder), so it was a parameter the user could only get wrong.
+  `ReservedAction`, which allows either, takes it in its config. Actions expose `executor(order)`
+  for clients.
+- `residual`: both shipped actions require it to equal the issuer, and D2 replaces it.
+
+Kept: `action` (it is the order), `deadline` (generic expiry lets anyone end a dead order and
+wallets read liveness without understanding the action; an action cannot extend its own life) and
+`config` (the action's terms).
+
+Cost: the core no longer guarantees owner-only execution. Each owner-executed action must call
+`_requireOwner`, and review must check it as it checks payouts.
 
 ## Gas
 
@@ -139,13 +186,14 @@ own transfer costs equally to both sides.
 ## Core changes
 
 - `Order`: always mint at activation, with an `owner` argument; always burn at termination; live
-  cancel by the owner; executor check `Anyone`/`Owner`; ending owner stored when not the issuer.
+  cancel by the owner; no admission or residual; ending owner stored when not the issuer.
 - `Actions`: mint for every order; lazy owner; burn while live; metadata describes the order for
   wallets (for example "Listing: Shapes #1129, 0.01 ETH") because a transferred listing token now
   moves real value.
-- `Market`: `createAndActivate` and `createAndActivateMany` take owners.
+- `Market`: plain `CREATE`, no salt and no `orderAddress`; slim `OrderSpec`; owners on activation.
 - `ExchangeAction`: proceeds and deliveries to the owner; config fields removed.
-- `CoveredNFTPurchase`, `ReservedAction`, `AcquireAndExecute`: executor rename; payouts unchanged.
+- `CoveredNFTPurchase`: `_requireOwner`; collateral always to the issuer. `ReservedAction`:
+  executor in config. `AcquireAndExecute`: checks the action instead of admission.
 
 This changes Market bytecode and every address derived from it: a full redeploy, new code hashes,
 new client manifest, indexer and SDK changes. Record as D514 once approved.
@@ -156,7 +204,9 @@ new client manifest, indexer and SDK changes. Record as D514 once approved.
   cancel.
 - Transfer attempted during execution, release or activation reverts.
 - Cancel of a bought listing returns the NFT to the new owner (D2); expiry likewise.
-- `Owner` order expiry returns collateral to the issuer's residual, never to the holder.
+- Fixed-price purchase expiry returns collateral to the issuer, never to the holder.
+- An owner-executed action rejects every non-owner, including approved operators.
+- Two identical specs from one issuer create two distinct orders.
 - Receiver at activation: zero reverts, contract receiver gets no callback, non-issuer owner stored.
 - Lazy owner: `ownerOf`, `balanceOf` and `Transfer` events stay consistent through activate,
   transfer, transfer back, cancel, expiry and completion; no token is readable for a Pending or
@@ -176,7 +226,8 @@ new client manifest, indexer and SDK changes. Record as D514 once approved.
 
 ## Things that don't make sense yet
 
-- D2 gives the token two meanings, maker in `Anyone` orders and taker in `Owner` orders. It is
+- The token means maker control in anyone-executed orders and taker control in owner-executed
+  orders. It is
   consistent as "control", but users will read a fixed-price purchase token and a listing token
   differently. Metadata must say which.
 - `ExchangeAction` sales of Actions tokens currently charge no underlying royalty (D407 history).
