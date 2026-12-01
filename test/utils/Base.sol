@@ -4,7 +4,7 @@ pragma solidity ^0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {Market} from "../../src/Market.sol";
 import {Actions} from "../../src/Actions.sol";
-import {Admission, Order, OrderSpec, OrderState} from "../../src/Order.sol";
+import {Order, OrderSpec, OrderState} from "../../src/Order.sol";
 import {FeeConfig} from "../../actions/FeeConfig.sol";
 import {ExchangeAction} from "../../actions/ExchangeAction.sol";
 import {CoveredNFTPurchase} from "../../actions/CoveredNFTPurchase.sol";
@@ -38,7 +38,6 @@ abstract contract Base is Test {
     address feeAdmin = makeAddr("feeAdmin");
     address artist = makeAddr("artist");
 
-    uint256 salt;
     uint64 constant T0 = 1_000_000;
 
     function setUp() public virtual {
@@ -59,32 +58,20 @@ abstract contract Base is Test {
 
     // ---- specs ----
 
-    function _spec(address action, Admission a, uint64 deadline, address residual, bytes memory config)
-        internal
-        pure
-        returns (OrderSpec memory)
-    {
-        return OrderSpec(action, a, deadline, residual, config);
+    function _spec(address action, uint64 deadline, bytes memory config) internal pure returns (OrderSpec memory) {
+        return OrderSpec(action, deadline, config);
     }
 
     function _fixed(uint256 price) internal view returns (ExchangeAction.Schedule memory) {
         return ExchangeAction.Schedule(price, price, uint64(block.timestamp), uint64(block.timestamp));
     }
 
-    function _saleConfig(address token, uint256 id, ExchangeAction.Schedule memory s, address proceedsTo, uint16 maxRoyaltyBps)
+    function _saleConfig(address token, uint256 id, ExchangeAction.Schedule memory s, uint16 maxRoyaltyBps)
         internal
         pure
         returns (bytes memory)
     {
-        return abi.encode(
-            ExchangeAction.Config(
-                ExchangeAction.Side.Sale,
-                TestNFT(token),
-                s,
-                100,
-                abi.encode(ExchangeAction.SaleTerms(id, proceedsTo, maxRoyaltyBps))
-            )
-        );
+        return abi.encode(ExchangeAction.SaleConfig(ExchangeAction.Side.Sale, TestNFT(token), id, s, 100, maxRoyaltyBps));
     }
 
     function _bidConfig(
@@ -92,88 +79,60 @@ abstract contract Base is Test {
         bool anyToken,
         uint256 id,
         ExchangeAction.Schedule memory s,
-        address recipient,
         uint64 maxExecutions,
         uint64 minActionTimeLeft
     ) internal pure returns (bytes memory) {
         return abi.encode(
-            ExchangeAction.Config(
-                ExchangeAction.Side.Bid,
-                TestNFT(token),
-                s,
-                100,
-                abi.encode(ExchangeAction.BidTerms(anyToken, id, recipient, maxExecutions, minActionTimeLeft))
+            ExchangeAction.BidConfig(
+                ExchangeAction.Side.Bid, TestNFT(token), anyToken, id, s, 100, maxExecutions, minActionTimeLeft
             )
         );
     }
 
-    function _coveredConfig(address token, uint256 id, uint256 price, address proceedsTo, uint16 maxRoyaltyBps)
+    function _coveredConfig(address token, uint256 id, uint256 price, uint16 maxRoyaltyBps)
         internal
         pure
         returns (bytes memory)
     {
-        return abi.encode(CoveredNFTPurchase.Config(TestNFT(token), id, price, proceedsTo, maxRoyaltyBps));
+        return abi.encode(CoveredNFTPurchase.Config(TestNFT(token), id, price, maxRoyaltyBps));
     }
 
     // ---- creation ----
 
+    /// Creates a live order issued by `who` and owned by `who`.
     function _create(address who, OrderSpec memory spec, uint256 value) internal returns (Order o) {
         vm.prank(who);
-        o = market.create{value: value}(spec, bytes32(++salt));
+        o = market.create{value: value}(spec, address(0));
     }
 
-    function _predict(address who, OrderSpec memory spec) internal view returns (address) {
-        return market.orderAddress(who, spec, bytes32(salt + 1));
-    }
-
-    function _activate(Order o) internal {
-        vm.prank(o.issuer());
-        o.activate();
-    }
-
-    /// Mints `id` of `nft` to `owner`, escrows it in a live fixed-price sale paying `owner`.
+    /// Mints `id` of `nft` to `owner` and lists it in a live fixed-price sale owned by `owner`.
     function _listSale(address owner, uint256 id, uint256 price) internal returns (Order o) {
         nft.mint(owner, id);
         o = _listToken(owner, address(nft), id, _fixed(price), 0);
     }
 
-    /// Escrows an existing token `owner` holds in a live sale.
+    /// Lists an existing token `owner` holds; the sale pulls it in with a single-token approval.
     function _listToken(address owner, address token, uint256 id, ExchangeAction.Schedule memory s, uint64 deadline)
         internal
         returns (Order o)
     {
-        OrderSpec memory spec =
-            _spec(address(exchange), Admission.Public, deadline, owner, _saleConfig(token, id, s, owner, 10_000));
-        o = _create(owner, spec, 0);
-        vm.startPrank(owner);
-        TestNFT(token).transferFrom(owner, address(o), id);
-        o.activate();
-        vm.stopPrank();
+        vm.prank(owner);
+        TestNFT(token).approve(address(exchange), id);
+        o = _create(owner, _spec(address(exchange), deadline, _saleConfig(token, id, s, 10_000)), 0);
     }
 
-    /// A live bid funded with `funding` for `maxExecutions` tokens of `nft` (any token).
+    /// A live bid by `bidder`, funded with `funding`, for `maxExecutions` tokens of `nft` (any token).
     function _bid(uint256 price, uint64 maxExecutions, uint256 funding) internal returns (Order o) {
-        OrderSpec memory spec = _spec(
-            address(exchange),
-            Admission.Public,
-            0,
-            bidder,
-            _bidConfig(address(nft), true, 0, _fixed(price), bidder, maxExecutions, 0)
+        o = _create(
+            bidder, _spec(address(exchange), 0, _bidConfig(address(nft), true, 0, _fixed(price), maxExecutions, 0)), funding
         );
-        vm.prank(bidder);
-        o = market.createAndActivate{value: funding}(spec, bytes32(++salt));
     }
 
-    /// A live covered purchase over `id` of `token`, issued by `issuer` and held by `issuer`.
+    /// A live covered purchase over `id` of `token`, issued and owned by `issuer`.
     function _issueCovered(address token, uint256 id, uint256 price, uint64 deadline) internal returns (Order o) {
-        OrderSpec memory spec = _spec(
-            address(covered), Admission.Holder, deadline, issuer, _coveredConfig(token, id, price, issuer, 10_000)
-        );
-        o = _create(issuer, spec, 0);
-        vm.startPrank(issuer);
-        TestNFT(token).transferFrom(issuer, address(o), id);
-        o.activate();
-        vm.stopPrank();
+        vm.prank(issuer);
+        TestNFT(token).approve(address(covered), id);
+        o = _create(issuer, _spec(address(covered), deadline, _coveredConfig(token, id, price, 10_000)), 0);
     }
 
     function _id(Order o) internal pure returns (uint256) {

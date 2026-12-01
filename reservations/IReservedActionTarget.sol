@@ -20,6 +20,14 @@ interface IReservedActionTarget {
     event ReservationConsumed(address indexed executor);
     event ReservationReleased(address indexed executor);
 
+    /// @notice Grant `executor` one performance of `operation`. The target decides the resource the
+    /// operation touches and requires that `owner` controls it and that the caller is `owner` or
+    /// authorized by `owner` for it (for example an approved operator). `deadline` is exclusive;
+    /// zero never expires. Passing the owner lets an approved contract reserve only resources of
+    /// the account it names, never those of another account that also approved it.
+    function reserve(address owner, address executor, bytes calldata operation, uint64 deadline, uint256 value)
+        external;
+
     /// @notice The executor's one reservation. `deadline` is exclusive; zero never expires.
     function reservationOf(address executor)
         external

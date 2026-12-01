@@ -11,7 +11,7 @@ interface IOrderRegistry {
 }
 
 /// @title Actions
-/// @notice ERC721 ownership of every order (PROTOTYPE). The token id is the order's address. The
+/// @notice ERC721 ownership of every order. The token id is the order's address. The
 /// order mints it once while activating and burns it as it ends. Until the first transfer the
 /// owner is derived (the issuer of a live order), so a mint to the issuer writes only the balance.
 /// A token moves only while its order is live, and never to the order itself.
@@ -78,7 +78,7 @@ contract Actions is ERC721 {
         bytes memory json = abi.encodePacked(
             '{"name":"Market Action ',
             address(order).toHexString(),
-            '","description":"Right to execute one committed contract action through its own account.",',
+            '","description":"Ownership of one Market order: one committed contract action in its own account.",',
             '"attributes":[{"trait_type":"issuer","value":"',
             order.issuer().toHexString(),
             '"},{"trait_type":"action","value":"',

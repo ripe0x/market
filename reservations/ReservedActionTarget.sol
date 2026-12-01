@@ -5,7 +5,7 @@ import {IReservedActionTarget} from "./IReservedActionTarget.sol";
 
 /// @title ReservedActionTarget
 /// @notice Reservation bookkeeping for an IReservedActionTarget. The inheriting contract
-/// authorizes `_reserve` with its own rules and implements `_perform`.
+/// authorizes `reserve` in `_authorizeReservation` and implements `_perform`.
 ///
 /// Each executor address holds at most one reservation, ever. A scope is the application
 /// resource a reservation occupies; a scope holds one live reservation at a time. Once
@@ -54,6 +54,12 @@ abstract contract ReservedActionTarget is IReservedActionTarget {
         return isReservationLive(scopeExecutor[scope]);
     }
 
+    function reserve(address owner, address executor, bytes calldata operation, uint64 deadline, uint256 value)
+        external
+    {
+        _reserve(executor, _authorizeReservation(owner, msg.sender, operation), operation, deadline, value);
+    }
+
     function performAction(bytes calldata operation, bytes calldata input) external payable returns (bytes memory) {
         Reservation storage r = _reservations[msg.sender];
         if (!isReservationLive(msg.sender)) revert NotReserved();
@@ -91,6 +97,14 @@ abstract contract ReservedActionTarget is IReservedActionTarget {
     function _clearScope(bytes32 scope) private {
         if (scopeExecutor[scope] == msg.sender) delete scopeExecutor[scope];
     }
+
+    /// @dev Revert unless `owner` controls the resource `operation` touches and `caller` is `owner`
+    /// or authorized by it. Returns that resource's scope.
+    function _authorizeReservation(address owner, address caller, bytes calldata operation)
+        internal
+        view
+        virtual
+        returns (bytes32 scope);
 
     /// @dev Runs after the reservation is consumed. Revert to reject the input.
     function _perform(bytes calldata operation, bytes calldata input) internal virtual returns (bytes memory);

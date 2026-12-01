@@ -6,8 +6,8 @@ import {ReservedActionTarget} from "../reservations/ReservedActionTarget.sol";
 
 /// @title Artwork
 /// @notice Example reservation target. Each token has a palette color and a renderer, each
-/// chosen from 256 options. The token owner may change either directly, and may reserve one
-/// future change of either for an executor address: the operation fixes the allowed options as
+/// chosen from 256 options. The token owner may change either directly, and the owner or an
+/// operator it approved may reserve one future change of either for an executor address: the operation fixes the allowed options as
 /// a bitmask, and the executor picks one when it performs. Reservations survive transfer. A
 /// token with a live reservation cannot be burned. Reservations do not stop the owner's own
 /// later changes. ETH paid with a reserved change accrues to the artist.
@@ -46,12 +46,18 @@ contract Artwork is ERC721, ReservedActionTarget {
         _set(tokenId, kind, choice);
     }
 
-    /// @notice The token owner grants `executor` one change of `kind` among `allowed` options.
-    function reserve(address executor, uint256 tokenId, uint8 kind, uint256 allowed, uint64 deadline, uint256 value)
-        external
+    /// @dev `operation` is `operation(tokenId, kind, allowed)`: one change of `kind` among `allowed`.
+    function _authorizeReservation(address owner, address caller, bytes calldata op)
+        internal
+        view
+        override
+        returns (bytes32)
     {
-        if (msg.sender != ownerOf(tokenId) || kind > RENDERER || allowed == 0) revert NotAllowed();
-        _reserve(executor, scopeOf(tokenId, kind), operation(tokenId, kind, allowed), deadline, value);
+        (uint256 tokenId, uint8 kind, uint256 allowed) = abi.decode(op, (uint256, uint8, uint256));
+        if (kind > RENDERER || allowed == 0 || ownerOf(tokenId) != owner || !_isAuthorized(owner, caller, tokenId)) {
+            revert NotAllowed();
+        }
+        return scopeOf(tokenId, kind);
     }
 
     function operation(uint256 tokenId, uint8 kind, uint256 allowed) public pure returns (bytes memory) {

@@ -12,8 +12,9 @@ import {ActionBase} from "./ActionBase.sol";
 import {FeeConfig} from "./FeeConfig.sol";
 
 /// @title ExchangeAction
-/// @notice ERC721 for native ETH, as a sale or a bid, through Public orders whose residual is
-/// the issuer.
+/// @notice ERC721 for native ETH, as a sale or a bid. Anyone may execute; the order's owner is
+/// the maker. A sale pays its proceeds to the owner at execution; a bid delivers each bought token
+/// to the owner at execution. Transferring the order's Actions token transfers both.
 ///
 /// Money terms, for both sides: `price` is all the buyer spends. `fee` is the rate the order
 /// snapshotted at activation, at most its `maxFeeBps`, rounded down, paid to the fee recipient
@@ -33,8 +34,8 @@ import {FeeConfig} from "./FeeConfig.sol";
 ///
 /// Approvals go to this contract, never to an order. It uses one in exactly two places: during a
 /// sale order's genuine activation it moves the issuer's named token into that order, and during
-/// a bid order's genuine execution it moves the executing actor's selected token to the bid's
-/// fixed recipient. Both results are checked by ownerOf. It has no other way to use an approval.
+/// a bid order's genuine execution it moves the executing actor's selected token to the bid
+/// order's owner. Both results are checked by ownerOf. It has no other way to use an approval.
 ///
 /// Actions tokens: trading one requires its underlying order to be live, with at least the
 /// requested time left before its deadline. Collection-wide bids on Actions are refused. The
@@ -55,7 +56,7 @@ contract ExchangeAction is ActionBase {
         uint64 endTime;
     }
 
-    /// @dev PROTOTYPE: fixed-size layouts, side first. Proceeds and bought tokens go to the owner.
+    /// @dev Fixed-size layouts with the side first, so the encoding has no nested dynamic data.
     struct SaleConfig {
         Side side;
         IERC721 nft;
@@ -172,8 +173,8 @@ contract ExchangeAction is ActionBase {
             : _buy(o, actor, value, abi.decode(config, (BidConfig)), bps, input);
     }
 
-    /// @notice Return a sale's escrowed token to the residual beneficiary's choice of recipient.
-    /// Only the residual may trigger it. A canonical Actions token whose order is no longer live
+    /// @notice Return an ended sale's escrowed token to the recipient its ending owner chooses.
+    /// Only that owner may trigger it. A canonical Actions token whose order is no longer live
     /// cannot move, and reverts ActionNotLive.
     function onRelease(address actor, address recipient, bytes calldata config, bytes calldata terms, bytes calldata)
         external
@@ -186,6 +187,24 @@ contract ExchangeAction is ActionBase {
         if (address(c.nft) == address(actions) && !actions.isLive(c.tokenId)) revert ActionNotLive();
         _sendHeld(o, c.nft, c.tokenId, recipient);
         return "";
+    }
+
+    /// @notice Sale or bid, read from the first word of the order's config.
+    function sideOf(Order order) external view returns (Side) {
+        return abi.decode(order.config(), (Side));
+    }
+
+    function saleConfigOf(Order order) external view returns (SaleConfig memory) {
+        return abi.decode(order.config(), (SaleConfig));
+    }
+
+    function bidConfigOf(Order order) external view returns (BidConfig memory) {
+        return abi.decode(order.config(), (BidConfig));
+    }
+
+    /// @notice Who may execute: false, anyone.
+    function ownerExecutes(Order) external pure returns (bool) {
+        return false;
     }
 
     /// @notice Advisory price and split for executing `order` now with `input`. Does not check

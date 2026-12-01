@@ -3,8 +3,6 @@ pragma solidity ^0.8.28;
 
 import {Actions} from "./Actions.sol";
 
-// PROTOTYPE (docs/proposals/OWNED_ORDERS.md). Unreviewed; only the owned-orders gas test runs.
-
 enum OrderState {
     None,
     Live,

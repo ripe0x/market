@@ -5,8 +5,6 @@ import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {Order, OrderSpec} from "./Order.sol";
 import {Actions} from "./Actions.sol";
 
-// PROTOTYPE (docs/proposals/OWNED_ORDERS.md). Unreviewed; only the owned-orders gas test runs.
-
 /// @title Market
 /// @notice Immutable factory and canonical registry of Order accounts, and deployer of the
 /// Actions collection. Each order is deployed with CREATE and activated in the same call.
