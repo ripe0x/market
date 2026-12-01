@@ -93,7 +93,9 @@ contract CoveredNFTPurchase is ActionBase {
         return (true, "");
     }
 
-    /// @notice Return the NFT of an ended order to the issuer. The recipient argument is ignored.
+    /// @notice Return the NFT of an ended order to the issuer. Anyone may trigger it (through
+    /// `Order.release` with the residual as recipient): the NFT can only go to the issuer, so the
+    /// recipient argument is ignored and no caller check is needed.
     function onRelease(address actor, address recipient, bytes calldata config, bytes calldata terms, bytes calldata)
         external
         returns (bytes memory)
