@@ -1,8 +1,16 @@
 # Status
 
+## Owned orders on Sepolia, 2026-12-01
+
+PR #21 merged to `main` as `af33093`. The owner deployed from `main` with `ripe0x`: core in blocks 12,250,742 to 12,250,750 (9 transactions, 87.6M gas), Artwork in 12,250,819. Addresses and code hashes in DEPLOYMENT.md. Readback: every address has code, the nine client-manifest code hashes match, every contract link and the renderer setting read back as expected, FeeConfig 100 bps to `0xD4ba…7e72`.
+
+The first broadcast failed on its first transaction (out of gas, nothing deployed): Sepolia now prices contract creation about five times higher than Forge's local EVM, while mainnet still matches. Rerun with `-g 750` succeeded.
+
+Not run: the owned-v1 indexer and web app against Sepolia, any public walkthrough, Etherscan source verification.
+
 ## Owned orders (D514), 2026-11-30
 
-Branch `claude/owned-orders-impl`, not pushed, not deployed. Every order is owned through its Actions token; `Market.create(spec, owner)` with plain CREATE and single-call activation; `OrderSpec {action, deadline, config}`; execution rules in actions. Owner approved docs/proposals/OWNED_ORDERS.md on 2026-11-30.
+Merged as PR #21; deployed on Sepolia 2026-12-01 (above). Every order is owned through its Actions token; `Market.create(spec, owner)` with plain CREATE and single-call activation; `OrderSpec {action, deadline, config}`; execution rules in actions. Owner approved docs/proposals/OWNED_ORDERS.md on 2026-11-30.
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -19,7 +27,7 @@ Metadata (D515), added 2026-12-01: `forge test --match-path "test/{...,Metadata}
 
 Bug found and fixed during implementation: a stored mint to a non-issuer owner reverted because the order went Live before minting (`94bae3f`).
 
-Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; Sepolia deployment; client, indexer and SDK port to the new API; whether selling an order's Actions token should charge the underlying NFT's royalty (open, owner decision). `ExchangeTest` sits near solc's via-IR jump-tag limit; one more test there can trigger an internal compiler error, so split it before adding more.
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; whether selling an order's Actions token should charge the underlying NFT's royalty (open, owner decision). `ExchangeTest` sits near solc's via-IR jump-tag limit; one more test there can trigger an internal compiler error, so split it before adding more.
 
 ## Activation pull and many listings (D513), 2026-11-28
 

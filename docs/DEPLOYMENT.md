@@ -4,9 +4,30 @@
 
 | Chain | Chain ID | Status |
 | --- | --- | --- |
-| Local simulation | 31337 | Unified action candidate implemented here; **not deployed** to any public chain |
-| Ethereum Sepolia | 11155111 | **D513 candidate deployed 2026-11-28**, blocks 12,233,732 to 12,233,733, from branch `claude/activation-pull` at `5f6fb87` before its merge to main (owner's choice). Addresses in the D513 table below. The D512 candidate, the pre-D512 contracts and the legacy order-only release of 2026-11-16 also remain live on Sepolia. |
+| Local simulation | 31337 | Owned-orders release; local rehearsal and client end-to-end runs |
+| Ethereum Sepolia | 11155111 | **Owned orders (D514, D515) deployed 2026-12-01**, blocks 12,250,742 to 12,250,750 (Artwork 12,250,819), from `main` at `af33093`. Addresses in the owned-orders table below. The D513, D512 and earlier candidates and the legacy order-only release of 2026-11-16 also remain live on Sepolia. |
 | Ethereum mainnet | 1 | **Not deployed.** Any future deployment needs a frozen candidate, rehearsal, review and the owner's explicit approval. |
+
+## Owned orders addresses, 2026-12-01 (D514, D515)
+
+Deployed on Sepolia by the owner from `main` at `af33093` (merge of PR #21; same tree as `208d9d5`), signer `0xCB43078C32423F5348Cab5885911C3B5faE217F9`, salt `keccak256("market.actions.v1")`, standard CREATE2 deployer. Market block 12,250,743. On-chain code hashes (immutables filled) read back on 2026-12-01 and match the client manifest `deployments/owned-sepolia.json`; every contract link reads back as expected; ActionsMetadata renderer set, admin `0xCB43…17F9`, not frozen. Not deployed on mainnet.
+
+| Contract | Address | On-chain code hash |
+| --- | --- | --- |
+| Market | `0x1865bE19E08c355A0A9197B8aFd49AB0C8Ad3CDB` | `0xd326d78304307546fdf5b25a0cab26a3714e589e6de8dd886d3893fc04ba34f6` |
+| Order implementation (created by Market) | `0x94827952231667c2b35AeA7Fc825B31782967447` | `0xa28aed45205728fc25436057c03acfbd640d2058eb2c1d6c4f7a026e14403d55` |
+| Actions (created by Market) | `0x3723bC6Fc42246C324557BE4Edd74bc6E0aa6473` | `0xb3cdef31ff63755475135d79c930dd1b067f4581c5209a4ab847099e481b6594` |
+| FeeConfig (shared with D513) | `0xab7494a3Af234eEFC55C6de6D824A9c1ffc7B179` | `0xb22a316734ba058e071db380bef6d9da389f8ebbf771f14341eb65f7853fa3dd` |
+| ExchangeAction | `0x9689b4C72007b2Fb842e606ec735b15C93088923` | `0xd1d0b42865f027c17934d4b13b60399ce91e819eafff250daeb463e6c69af60a` |
+| CoveredNFTPurchase | `0x3adc07CFD09c947c2B0EbA680042CF3C9c811C49` | `0x75207ba21c3e3d48adbaa56df5b38b42f756e18965edc57e56cca8241f0b95f2` |
+| ReservedAction | `0x00E011e5264809fBC60b87238e366711fD99e6a5` | `0xe72bf3f6cfad60be5c537b2d3cc0db4c6ad44c76e4313f19fbe0712991d2b0a8` |
+| AcquireAndExecute | `0xe756a922Bda907c5e1A7204f9A55eEf15b05Bbb7` | `0xea2a5bb416cbcd515c32b9b7e944f16c499561fb1ab01d22bfc3fd72e4d150b4` |
+| FillVerifier (shared) | `0x255445e486aFe67a7265470cfA802f0EcFb8c07B` | `0x5c467510a657e1ae31365a293d1afc917aaa5a7e5fc5d2315c3160015d37734b` |
+| ActionsMetadata | `0x2b947Bb28f98d2AC67458dc253Abd383CeaE2f6d` | `0x0838a1f8d42309b05a72373d43b3a278864debbaacae0995af18b8ebebcffae8` |
+| ActionsRenderer | `0x95aD4ecd4203ee4E3dF0Ecb5752E55CcB93328D9` | `0xfde9752945485e17e6dc5443c131b7a1ab6b38d560d6a2c7377f263c947a778a` |
+| Artwork (example) | `0x4B5fd42434f16198f6F2fDd0916E99150FB87a36` | `0x596d4864d489a13cbce7b6fb47189e92986fce81d5dd62953d7635b5cf00ee2d` |
+
+**Sepolia gas no longer matches Forge's model.** Contract creation on Sepolia now costs about five times what Forge 1.8.1 simulates (ActionsMetadata 2.22M on the node versus 0.36M locally; Market 27.2M versus 4.0M); mainnet still matches Forge (347k for ActionsMetadata). The first broadcast ran out of gas on ActionsMetadata (`0xd3694572…8aa3`, block 12,250,534, nothing deployed). Broadcast with `-g 750` on Sepolia, and check `cast estimate` on the node before any public deployment. Local gas snapshots do not describe Sepolia costs.
 
 ## Unified action candidate addresses, 2026-11-28 (D513)
 
