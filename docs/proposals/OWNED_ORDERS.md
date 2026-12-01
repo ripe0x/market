@@ -1,7 +1,8 @@
 # Proposal: every order is owned through its Actions token
 
-Status: proposal, not approved. Nothing here is implemented on `main` or deployed. A gas prototype
-exists on branch `claude/owned-orders-gas-prototype` (commit `87ee448`); only its gas test was run.
+Status: proposal, not approved. Nothing here is implemented on `main` or deployed. A prototype of
+the whole proposal is on branch `claude/owned-orders-prototype` (commit `bbc4968`); only its gas
+test was run.
 
 ## Goal
 
@@ -103,8 +104,9 @@ Activation writes only the owner's balance and the `Transfer` event. `ownerOf` d
 the issuer of a live order until the first transfer stores a real owner. Burning happens while the
 order is still live, just before its terminal state.
 
-Measured effect against a stored mint: listing about 21k gas cheaper, buy about 8k dearer, net
-about 14k cheaper per list and buy. The extra read cost comes from deriving the owner through
+Measured in the first prototype (`87ee448`, branch `claude/owned-orders-gas-prototype`) against a
+stored mint: listing about 21k gas cheaper, buy about 8k dearer, net about 14k cheaper per list and
+buy. The extra read cost comes from deriving the owner through
 `Market.isOrder`, `state` and `issuer`; a cheaper read path is worth trying in implementation.
 
 ### D5. No salt: orders are created with plain CREATE
@@ -209,27 +211,36 @@ from the encoding, not measured.
 
 ## Gas
 
-`forge test --match-path test/Gas.t.sol --isolate`, local, no fork. Baseline is `main` at `86bb292`
-with one added snapshot (bid activate). "First token" is an owner whose Actions balance was zero
-(one more storage slot goes from zero to nonzero); "warm" is an owner already holding one.
+Prototype of this whole proposal on branch `claude/owned-orders-prototype` (commit `bbc4968`):
+`forge test --match-path test/ProtoOwned.t.sol --isolate` (with `--skip` for the unported files),
+local, no fork, same `TestNFT` as `test/Gas.t.sol`. Baseline is `main` at `86bb292`, measured with
+the same flows. The test also checks where each flow settled (NFT delivered, seller paid 0.99 ETH,
+fee 0.01 ETH, bid NFT to the bidder, collateral delivered).
 
-| Operation | Today | Stored mint | Lazy mint |
+| Operation | Today (`main`) | Proposal | Change |
 | --- | ---: | ---: | ---: |
-| List (create + activate), first token | 303,694 | +52,574 | +31,051 |
-| List in one call (D513 pull), warm | 339,221 | +35,474 | +13,951 |
-| Buy (sale execute) | 168,597 | +16,047 | +23,825 |
-| Bid activate, first token | 123,172 | +52,574 | +31,051 |
-| Bid execute | 162,022 | +11,247 | +19,025 |
-| Fixed-price issue (already minted today) | 157,303 | −1,804 | −23,327 |
-| Fixed-price execute | 167,356 | −31 | +11,416 |
+| List in one call (pull), seller's first order | 338,837 | 336,178 | −2,659 |
+| List in one call (pull), seller already owns an order | 339,221 | 314,290 | −24,931 |
+| Buy (sale execute) | 168,597 | 193,500 | +24,903 |
+| **List plus buy, seller already owns an order** | **507,818** | **507,790** | **−28** |
+| List plus buy, seller's first order | 507,434 | 529,678 | +22,244 |
+| Bid, created live in one call | 314,189 | 306,620 | −7,569 |
+| Bid execute | 162,022 | 181,815 | +19,793 |
+| Fixed-price issue (pull), issuer's first token | 313,644 | 273,013 | −40,631 |
+| Fixed-price execute | 167,356 | 176,872 | +9,516 |
 
-**List plus buy, warm owner:** today 507,818; stored mint +51,521 (+10.1%); lazy mint +37,776
-(+7.4%). **First listing ever:** stored +68,621; lazy +54,876.
+Where it comes from:
+- **Cheaper creation:** plain CREATE, 21 fewer fixed bytes in the clone, and the fixed-size sale
+  config (288 bytes instead of 416) save more than the lazy mint costs.
+- **Dearer execution:** reading the owner, burning the token (one balance write) and the extra
+  calls into `Actions`. An early version derived the owner four times per execution (+33,509 on a
+  buy); `burn` now returns the owner it burned from, leaving two derivations.
+- **First token:** an owner's first Actions token turns a zero balance slot nonzero, about 20,000
+  gas once per address while it holds any order.
 
-Limits: the prototype changes only what affects gas on these paths. It does not implement D1, D2's
-storage of the ending owner, the executor rename, or any cleanup of now-unused fields, and its
-other tests were not run. Numbers are from one local run without a fork; real collections add their
-own transfer costs equally to both sides.
+Not measured: reserved artwork actions (not ported), a hand-packed config, and real collections on
+a fork. A further saving is possible by skipping the registry check when an order asks about its
+own token; it needs a careful look because `_ownerOf` also guards transfers.
 
 ## Core changes
 
@@ -269,7 +280,8 @@ new client manifest, indexer and SDK changes. Record as D514 once approved.
 - **Phishing surface.** A listing token now carries the NFT's value. A user tricked into
   transferring "Market Action" tokens loses the listing. Clear metadata and client warnings matter.
 - **Wallet clutter.** Every listing appears as an NFT in the seller's wallet until it ends.
-- **Gas.** About 7% more per list and buy with the lazy mint, more on an owner's first token.
+- **Gas.** List plus buy costs the same as today for a seller who already owns an order, and about
+  22,000 more on an address's first order.
 - **Scope.** A core redesign needs its own independent review before any deployment.
 
 ## Things that don't make sense yet
