@@ -7,14 +7,14 @@ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Actions, IActionsMetadata} from "../src/Actions.sol";
 import {Order, Phase} from "../src/Order.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
 import {ReservedAction} from "../actions/ReservedAction.sol";
 
 /// @title ActionsRenderer
 /// @notice Renders an Actions token as JSON with an SVG card drawn from live chain state: what
 /// the order does, its current price, and its time left. It knows the shipped actions by their
 /// fixed addresses; any other action renders as "Unrecognized action" with its address, so an
-/// unknown action can never present itself as a listing, offer or purchase.
+/// unknown action can never present itself as a listing, offer or reserved action. A sale order's
+/// card names the NFT it holds, since the card is what wallets show for the order's Actions token.
 ///
 /// Every string it emits is built from numbers, hex addresses and fixed text, except a
 /// collection's `name()`, which is reduced to letters, digits, spaces and `.-_` and truncated, so
@@ -27,7 +27,6 @@ contract ActionsRenderer is IActionsMetadata {
 
     Actions public immutable actions;
     ExchangeAction public immutable exchange;
-    CoveredNFTPurchase public immutable covered;
     ReservedAction public immutable reserved;
 
     uint256 private constant NAME_GAS = 50_000;
@@ -40,10 +39,9 @@ contract ActionsRenderer is IActionsMetadata {
         string line3;
     }
 
-    constructor(Actions actions_, ExchangeAction exchange_, CoveredNFTPurchase covered_, ReservedAction reserved_) {
+    constructor(Actions actions_, ExchangeAction exchange_, ReservedAction reserved_) {
         actions = actions_;
         exchange = exchange_;
-        covered = covered_;
         reserved = reserved_;
     }
 
@@ -80,10 +78,11 @@ contract ActionsRenderer is IActionsMetadata {
         if (action == address(exchange)) {
             if (exchange.sideOf(order) == ExchangeAction.Side.Sale) {
                 ExchangeAction.SaleConfig memory s = exchange.saleConfigOf(order);
+                (ExchangeAction.Schedule memory ask,,, bool active) = exchange.askOf(order);
                 c.kind = "Listing";
-                c.line1 = _item(address(s.nft), s.tokenId);
-                c.line2 = string.concat("Price ", _eth(exchange.priceAt(s.schedule, block.timestamp)));
-                c.line3 = s.schedule.startPrice == s.schedule.endPrice ? "Fixed price" : "Price moves over time";
+                c.line1 = string.concat("Holds ", _item(address(s.nft), s.tokenId));
+                c.line2 = active ? string.concat("Price ", _eth(exchange.priceAt(ask, block.timestamp))) : "Not for sale";
+                c.line3 = "Owner may claim the NFT";
             } else {
                 ExchangeAction.BidConfig memory b = exchange.bidConfigOf(order);
                 uint256 done = exchange.executions(address(order));
@@ -94,12 +93,6 @@ contract ActionsRenderer is IActionsMetadata {
                     (b.maxExecutions > done ? b.maxExecutions - done : 0).toString(), " of ", uint256(b.maxExecutions).toString(), " left"
                 );
             }
-        } else if (action == address(covered)) {
-            CoveredNFTPurchase.Config memory p = covered.configOf(order);
-            c.kind = "Fixed-price purchase";
-            c.line1 = _item(address(p.nft), p.tokenId);
-            c.line2 = string.concat("Price ", _eth(p.price));
-            c.line3 = "Owner may buy";
         } else if (action == address(reserved)) {
             ReservedAction.Config memory r = reserved.configOf(order);
             c.kind = "Reserved action";

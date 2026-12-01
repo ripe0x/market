@@ -5,9 +5,7 @@ import {Script, console} from "forge-std/Script.sol";
 import {Market} from "../src/Market.sol";
 import {FeeConfig} from "../actions/FeeConfig.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
 import {ReservedAction} from "../actions/ReservedAction.sol";
-import {AcquireAndExecute} from "../periphery/AcquireAndExecute.sol";
 import {FillVerifier} from "../periphery/FillVerifier.sol";
 import {ActionsMetadata} from "../periphery/ActionsMetadata.sol";
 import {ActionsRenderer} from "../periphery/ActionsRenderer.sol";
@@ -45,7 +43,7 @@ abstract contract Addresses is Script {
         return ActionsRenderer(
             _at(
                 abi.encodePacked(
-                    type(ActionsRenderer).creationCode, abi.encode(market().actions(), exchange(), covered(), reserved())
+                    type(ActionsRenderer).creationCode, abi.encode(market().actions(), exchange(), reserved())
                 )
             )
         );
@@ -61,18 +59,8 @@ abstract contract Addresses is Script {
         );
     }
 
-    function covered() internal pure returns (CoveredNFTPurchase) {
-        return CoveredNFTPurchase(_at(abi.encodePacked(type(CoveredNFTPurchase).creationCode, abi.encode(market()))));
-    }
-
     function reserved() internal pure returns (ReservedAction) {
         return ReservedAction(_at(abi.encodePacked(type(ReservedAction).creationCode, abi.encode(market()))));
-    }
-
-    function acquire() internal pure returns (AcquireAndExecute) {
-        return AcquireAndExecute(
-            _at(abi.encodePacked(type(AcquireAndExecute).creationCode, abi.encode(market(), exchange(), covered())))
-        );
     }
 
     function fillVerifier() internal pure returns (FillVerifier) {
@@ -85,7 +73,7 @@ abstract contract Addresses is Script {
 }
 
 /// @notice Deploys ActionsMetadata, Market (which deploys Actions and the Order implementation),
-/// FeeConfig, ExchangeAction, CoveredNFTPurchase, ReservedAction, AcquireAndExecute, FillVerifier
+/// FeeConfig, ExchangeAction, ReservedAction, FillVerifier
 /// and ActionsRenderer, then points ActionsMetadata at the renderer when the signer is its admin.
 /// Only FeeConfig and ActionsMetadata have an admin. A contract already at its address is skipped,
 /// so a partial run resumes and a repeat run sends nothing.
@@ -102,12 +90,10 @@ contract Deploy is Addresses {
         if (_absent(address(market()))) new Market{salt: SALT}(IActionsMetadata(address(metadata())));
         if (_absent(address(feeConfig()))) new FeeConfig{salt: SALT}(FEE_ADMIN, FEE_TO);
         if (_absent(address(exchange()))) new ExchangeAction{salt: SALT}(market(), feeConfig());
-        if (_absent(address(covered()))) new CoveredNFTPurchase{salt: SALT}(market());
         if (_absent(address(reserved()))) new ReservedAction{salt: SALT}(market());
-        if (_absent(address(acquire()))) new AcquireAndExecute{salt: SALT}(market(), exchange(), covered());
         if (_absent(address(fillVerifier()))) new FillVerifier{salt: SALT}();
         if (_absent(address(renderer()))) {
-            new ActionsRenderer{salt: SALT}(market().actions(), exchange(), covered(), reserved());
+            new ActionsRenderer{salt: SALT}(market().actions(), exchange(), reserved());
         }
         (, address signer,) = vm.readCallers();
         if (address(metadata().renderer()) != address(renderer()) && signer == metadata().admin()) {
@@ -124,9 +110,7 @@ contract Deploy is Addresses {
         _log("Actions ERC721", address(market().actions()));
         _log("FeeConfig", address(feeConfig()));
         _log("ExchangeAction", address(exchange()));
-        _log("CoveredNFTPurchase", address(covered()));
         _log("ReservedAction", address(reserved()));
-        _log("AcquireAndExecute", address(acquire()));
         _log("FillVerifier", address(fillVerifier()));
         _log("ActionsMetadata", address(metadata()));
         _log("ActionsRenderer", address(renderer()));

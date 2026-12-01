@@ -4,6 +4,8 @@ pragma solidity ^0.8.28;
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
+import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {Order, OrderState, Phase} from "./Order.sol";
 
 interface IOrderRegistry {
@@ -16,18 +18,27 @@ interface IActionsMetadata {
     function tokenURI(uint256 id) external view returns (string memory);
 }
 
+/// @notice What an action may report as the royalty on a sale of one of its orders' Actions
+/// tokens (ERC-2981 on Actions). Optional.
+interface IActionRoyalty {
+    function royaltyOf(address order, uint256 price) external view returns (address receiver, uint256 amount);
+}
+
 /// @title Actions
 /// @notice ERC721 ownership of every order. The token id is the order's address. The
 /// order mints it once while activating and burns it as it ends. Until the first transfer the
 /// owner is derived (the issuer of a live order), so a mint to the issuer writes only the balance.
 /// A token moves only while its order is live, and never to the order itself.
-contract Actions is ERC721 {
+contract Actions is ERC721, IERC2981 {
     using Strings for uint256;
     using Strings for address;
 
     IOrderRegistry public immutable market;
     /// @notice Metadata source. Zero, a revert or an empty answer falls back to `defaultURI`.
     IActionsMetadata public immutable metadata;
+
+    /// @dev Gas an action's royalty answer may use, so a hostile action cannot block a sale.
+    uint256 private constant ROYALTY_GAS = 100_000;
 
     /// @notice ERC-4906.
     event BatchMetadataUpdate(uint256 fromTokenId, uint256 toTokenId);
@@ -46,8 +57,8 @@ contract Actions is ERC721 {
         emit BatchMetadataUpdate(0, type(uint256).max);
     }
 
-    function supportsInterface(bytes4 id) public view override returns (bool) {
-        return id == bytes4(0x49064906) || super.supportsInterface(id);
+    function supportsInterface(bytes4 id) public view override(ERC721, IERC165) returns (bool) {
+        return id == bytes4(0x49064906) || id == type(IERC2981).interfaceId || super.supportsInterface(id);
     }
 
     function orderOf(uint256 id) public view returns (Order) {
@@ -65,6 +76,26 @@ contract Actions is ERC721 {
         if (to != order.issuer()) return _mint(to, id);
         _increaseBalance(to, 1);
         emit Transfer(address(0), to, id);
+    }
+
+    /// @notice Only the order, while its bound action executes (`Order.transferOwnership`). Moves
+    /// the token without approval; the zero address and the order itself are refused.
+    function move(uint256 id, address to) external {
+        Order order = orderOf(id);
+        if (msg.sender != address(order) || order.phase() != Phase.Executing) revert NotOrder();
+        if (to == address(0) || to == address(order)) revert InvalidTransfer();
+        super._update(to, id, address(0));
+    }
+
+    /// @notice ERC-2981, answered by the order's action. No answer, a revert, an answer above
+    /// the price or one with no receiver gives no royalty.
+    function royaltyInfo(uint256 id, uint256 price) external view returns (address receiver, uint256 amount) {
+        Order order = orderOf(id);
+        try IActionRoyalty(order.action()).royaltyOf{gas: ROYALTY_GAS}(address(order), price) returns (
+            address r, uint256 a
+        ) {
+            if (r != address(0) && a <= price) return (r, a);
+        } catch {}
     }
 
     /// @notice Only the order, as it ends, while still Live. Returns the owner it burned from.

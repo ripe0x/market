@@ -258,6 +258,14 @@ contract Order {
         }
     }
 
+    /// @notice The bound action moves this order's Actions token to `to` during an execution: a
+    /// sale action sells the order's Actions token this way. No approval is needed and the order
+    /// stays Live; `to` may not be zero or the order itself.
+    function transferOwnership(address to) external {
+        if (msg.sender != action() || phase != Phase.Executing) revert Unauthorized();
+        actions.move(tokenId(), to);
+    }
+
     function credit(address beneficiary, uint256 amount) external {
         if (msg.sender != action() || phase != Phase.Executing) revert Unauthorized();
         if (beneficiary == address(0)) revert ZeroAddress();
