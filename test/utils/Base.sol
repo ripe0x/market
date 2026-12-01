@@ -8,9 +8,7 @@ import {Actions} from "../../src/Actions.sol";
 import {Order, OrderSpec, OrderState} from "../../src/Order.sol";
 import {FeeConfig} from "../../actions/FeeConfig.sol";
 import {ExchangeAction} from "../../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../../actions/CoveredNFTPurchase.sol";
 import {ReservedAction} from "../../actions/ReservedAction.sol";
-import {AcquireAndExecute} from "../../periphery/AcquireAndExecute.sol";
 import {Artwork} from "../../examples/Artwork.sol";
 import {TestNFT, RoyaltyNFT} from "./Mocks.sol";
 
@@ -21,9 +19,7 @@ abstract contract Base is Test {
     Actions actions;
     FeeConfig fees;
     ExchangeAction exchange;
-    CoveredNFTPurchase covered;
     ReservedAction reserved;
-    AcquireAndExecute acquire;
     Artwork art;
     TestNFT nft;
     RoyaltyNFT rnft;
@@ -47,9 +43,7 @@ abstract contract Base is Test {
         actions = market.actions();
         fees = new FeeConfig(feeAdmin, treasury);
         exchange = new ExchangeAction(market, fees);
-        covered = new CoveredNFTPurchase(market);
         reserved = new ReservedAction(market);
-        acquire = new AcquireAndExecute(market, exchange, covered);
         art = new Artwork(artist);
         nft = new TestNFT();
         rnft = new RoyaltyNFT();
@@ -90,14 +84,6 @@ abstract contract Base is Test {
         );
     }
 
-    function _coveredConfig(address token, uint256 id, uint256 price, uint16 maxRoyaltyBps)
-        internal
-        pure
-        returns (bytes memory)
-    {
-        return abi.encode(CoveredNFTPurchase.Config(TestNFT(token), id, price, maxRoyaltyBps));
-    }
-
     // ---- creation ----
 
     /// Creates a live order issued by `who` and owned by `who`.
@@ -127,13 +113,6 @@ abstract contract Base is Test {
         o = _create(
             bidder, _spec(address(exchange), 0, _bidConfig(address(nft), true, 0, _fixed(price), maxExecutions, 0)), funding
         );
-    }
-
-    /// A live covered purchase over `id` of `token`, issued and owned by `issuer`.
-    function _issueCovered(address token, uint256 id, uint256 price, uint64 deadline) internal returns (Order o) {
-        vm.prank(issuer);
-        TestNFT(token).approve(address(covered), id);
-        o = _create(issuer, _spec(address(covered), deadline, _coveredConfig(token, id, price, 10_000)), 0);
     }
 
     function _id(Order o) internal pure returns (uint256) {

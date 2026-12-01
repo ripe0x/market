@@ -8,7 +8,6 @@ import {Actions} from "../src/Actions.sol";
 import {IAction, Order, OrderSpec, OrderState, Phase} from "../src/Order.sol";
 import {ActionBase} from "../actions/ActionBase.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {IERC721Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
@@ -562,7 +561,7 @@ contract CoreTest is ProbeBase {
 }
 
 /// @notice Owned-order lifecycle and hostile cases (replaces the removed ListingRecovery suite).
-/// Exercises the real ExchangeAction / CoveredNFTPurchase actions through the owner.
+/// Exercises the real ExchangeAction sale flows through the owner.
 contract OwnedLifecycleTest is Base {
     uint64 constant DL = T0 + 1 days;
 
@@ -585,10 +584,12 @@ contract OwnedLifecycleTest is Base {
         vm.expectRevert(Order.Unauthorized.selector);
         sale.cancel();
 
-        // Buyer executes; proceeds go to the new owner.
+        // D516: the new owner sets its own asking price; buyer executes; proceeds go to it.
+        vm.prank(holder);
+        exchange.setAsk(sale, _fixed(1 ether), 0);
         uint256 holderBefore = holder.balance;
         vm.prank(buyer);
-        sale.execute{value: 1 ether}(abi.encode(buyer, 1 ether, uint64(0)));
+        sale.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
         assertEq(nft.ownerOf(1), buyer);
         assertEq(holder.balance, holderBefore + 0.99 ether, "proceeds not to new owner");
         assertEq(treasury.balance, 0.01 ether, "fee");
@@ -640,62 +641,44 @@ contract OwnedLifecycleTest is Base {
 
         vm.prank(buyer);
         vm.expectRevert(); // paying the rejecting owner fails, reverting the whole execution
-        bad.execute{value: 1 ether}(abi.encode(buyer, 1 ether, uint64(0)));
+        bad.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
         assertEq(nft.ownerOf(1), address(bad), "NFT should still be escrowed");
 
         // A sibling sale with a normal owner settles fine.
         Order good = _listSale(seller, 2, 1 ether);
         vm.prank(buyer);
-        good.execute{value: 1 ether}(abi.encode(buyer, 1 ether, uint64(0)));
+        good.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
         assertEq(nft.ownerOf(2), buyer);
         assertEq(seller.balance, 1_000 ether + 0.99 ether);
     }
 
-    // ---- owner-executed action: CoveredNFTPurchase ----
+    // ---- owner-only execution: a sale Claim ----
 
-    /// Only the owner may execute a covered purchase; approved operators cannot.
+    /// Only the owner may claim a sale's NFT; a random actor and an approved operator cannot.
     function test_ownerExecuted_rejectsNonOwnerAndOperator() public {
         nft.mint(issuer, 5);
-        Order cov = _issueCovered(address(nft), 5, 3 ether, DL);
+        Order sale = _listToken(issuer, address(nft), 5, _fixed(3 ether), DL);
         vm.prank(issuer);
-        actions.transferFrom(issuer, holder, _id(cov)); // holder is now the owner/buyer
+        actions.transferFrom(issuer, holder, _id(sale)); // holder is now the owner
 
-        // A random actor cannot execute.
-        vm.deal(attacker, 10 ether);
+        // A random actor cannot claim.
         vm.prank(attacker);
         vm.expectRevert(ActionBase.NotOwner.selector);
-        cov.execute{value: 3 ether}(abi.encode(attacker));
+        sale.execute(abi.encode(ExchangeAction.SaleMode.Claim, attacker, uint256(0), uint64(0)));
 
-        // An approved operator cannot execute (actor != owner).
+        // An approved operator cannot claim (actor != owner).
         address operator = makeAddr("operator");
         vm.prank(holder);
-        actions.approve(operator, _id(cov));
-        vm.deal(operator, 10 ether);
+        actions.approve(operator, _id(sale));
         vm.prank(operator);
         vm.expectRevert(ActionBase.NotOwner.selector);
-        cov.execute{value: 3 ether}(abi.encode(operator));
+        sale.execute(abi.encode(ExchangeAction.SaleMode.Claim, operator, uint256(0), uint64(0)));
 
-        // The owner executes.
+        // The owner claims, for free.
         vm.prank(holder);
-        cov.execute{value: 3 ether}(abi.encode(holder));
+        sale.execute(abi.encode(ExchangeAction.SaleMode.Claim, holder, uint256(0), uint64(0)));
         assertEq(nft.ownerOf(5), holder);
-        assertEq(cov.creditOf(issuer), 3 ether, "price credited to issuer");
-    }
-
-    /// A covered purchase that expires returns the collateral to the issuer, never the holder.
-    function test_coveredExpiry_collateralToIssuer() public {
-        nft.mint(issuer, 5);
-        Order cov = _issueCovered(address(nft), 5, 3 ether, DL);
-        vm.prank(issuer);
-        actions.transferFrom(issuer, holder, _id(cov));
-        vm.warp(DL + 1);
-        cov.finalizeExpiry();
-        // The residual (leftover-ETH controller) is the ending owner, the holder; but the escrowed
-        // collateral is the issuer's and onRelease delivers it there regardless of the recipient.
-        assertEq(cov.residual(), holder, "residual is the ending owner");
-        vm.prank(holder);
-        cov.release(holder, ""); // recipient ignored by CoveredNFTPurchase
-        assertEq(nft.ownerOf(5), issuer, "collateral not returned to issuer");
+        assertEq(uint8(sale.state()), uint8(OrderState.Completed));
     }
 
     // ---- lazy owner consistency ----
@@ -758,7 +741,7 @@ contract OwnedLifecycleTest is Base {
     function test_lazyOwner_completionBurns() public {
         Order o = _listSale(seller, 1, 1 ether);
         vm.prank(buyer);
-        o.execute{value: 1 ether}(abi.encode(buyer, 1 ether, uint64(0)));
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
         vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721NonexistentToken.selector, _id(o)));
         actions.ownerOf(_id(o));
         assertEq(actions.balanceOf(seller), 0);

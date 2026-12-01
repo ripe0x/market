@@ -4,11 +4,10 @@ pragma solidity ^0.8.28;
 import {Base} from "./utils/Base.sol";
 import {Order, OrderSpec} from "../src/Order.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
 
 /// Deterministic gas snapshots for the main owned-order flows: a listing created (and bought) in
-/// one call, a bid, a covered purchase and a credit withdrawal. Each flow also asserts where it
-/// settled. Run with `--isolate` to refresh snapshots/GasTest.json.
+/// one call, a bid, and the split buy/claim of a listing's Actions token. Each flow also asserts
+/// where it settled. Run with `--isolate` to refresh snapshots/GasTest.json.
 contract GasTest is Base {
     function test_gas_lifecycle() public {
         uint256 price = 1 ether;
@@ -29,7 +28,7 @@ contract GasTest is Base {
 
         // ---- sale: execute. Proceeds to the owner, fee to the treasury ----
         vm.prank(buyer);
-        sale.execute{value: price}(abi.encode(buyer, price, uint64(0)));
+        sale.execute{value: price}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, price, uint64(0)));
         vm.snapshotGasLastCall("sale execute");
         assertEq(nft.ownerOf(1), buyer);
         assertEq(seller.balance, 1_000 ether + price - price / 100);
@@ -52,25 +51,20 @@ contract GasTest is Base {
         vm.stopPrank();
         assertEq(nft.ownerOf(2), bidder);
 
-        // ---- covered: issue in one call (pull + activate), then execute ----
-        nft.mint(issuer, 3);
-        vm.startPrank(issuer);
-        nft.approve(address(covered), 3);
-        Order cov = market.create(
-            _spec(address(covered), uint64(T0 + 10 days), _coveredConfig(address(nft), 3, 3 ether, 10_000)),
-            address(0)
-        );
-        vm.snapshotGasLastCall("covered issue, first token");
-        cov.execute{value: 3 ether}(abi.encode(issuer));
-        vm.snapshotGasLastCall("covered execute");
-        vm.stopPrank();
-        assertEq(nft.ownerOf(3), issuer);
-        assertEq(cov.creditOf(issuer), 3 ether);
+        // ---- buy a listing's Actions token without claiming, then claim ----
+        nft.mint(seller, 3);
+        vm.prank(seller);
+        Order listing = market.create(_saleSpec(3, 3 ether), address(0));
+        vm.prank(buyer);
+        listing.execute{value: 3 ether}(abi.encode(ExchangeAction.SaleMode.Buy, buyer, 3 ether, uint64(0)));
+        vm.snapshotGasLastCall("sale buy (no claim)");
+        assertEq(actions.ownerOf(_id(listing)), buyer);
+        assertEq(nft.ownerOf(3), address(listing), "NFT still escrowed");
 
-        // ---- credit withdrawal ----
-        cov.releaseCredit(issuer);
-        vm.snapshotGasLastCall("credit withdrawal");
-        assertEq(issuer.balance, 1_000 ether - 3 ether + 3 ether);
+        vm.prank(buyer);
+        listing.execute(abi.encode(ExchangeAction.SaleMode.Claim, buyer, uint256(0), uint64(0)));
+        vm.snapshotGasLastCall("sale claim");
+        assertEq(nft.ownerOf(3), buyer);
     }
 
     function _saleSpec(uint256 id, uint256 price) internal view returns (OrderSpec memory) {

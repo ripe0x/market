@@ -30,7 +30,7 @@ listing itself.
 
 1. Seller lists: one transaction creates the order, pulls #1138 into it (D513) and makes the
    seller the owner of the order's Actions token. The config's schedule is the initial asking
-   price, bound to the issuer.
+   price, bound to the seller as the owner named at creation.
 2. Alice buys without claiming: 0.01 ETH in; royalty, 1% fee and proceeds paid to the seller;
    the order's Actions token moves to Alice. #1138 stays in the order.
 3. Alice sets an asking price of 0.02 ETH. Bob buys and claims in one execution: royalty and fee
@@ -43,8 +43,11 @@ listing itself.
   leaves the new owner with no asking price until they set one. If the order's Actions token
   returns to the account that set an asking price, that price applies again; `cancelAsk` clears
   it.
-- **The initial asking price is the config's schedule, set by the issuer.** It costs no storage
-  write and applies while the issuer owns the order's Actions token.
+- **The initial asking price is the config's schedule**, bound to the owner named at creation:
+  the issuer by default, or the owner an app named when it created the listing for a user. It
+  costs no storage write when that owner is the issuer (one slot otherwise) and applies while that
+  owner owns the order's Actions token. The core exposes the owner being activated
+  (`Order.activationOwner()`, transient) so the action can record it.
 - **A sale clears the asking price.** The buyer starts with none.
 - **Asking prices expire.** A stored asking price may carry its own expiry; every asking price
   also stops at the order's deadline, when the order can no longer execute.

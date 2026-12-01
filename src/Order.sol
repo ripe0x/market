@@ -84,6 +84,8 @@ contract Order {
     address public transient actor;
     uint256 public transient suppliedValue;
     address public transient releaseRecipient;
+    /// @notice The owner this order is being activated for; zero outside activation.
+    address public transient activationOwner;
 
     event Activated(address indexed owner, bytes activationTerms);
     event Executed(address indexed actor, uint256 suppliedValue, bool complete);
@@ -180,7 +182,9 @@ contract Order {
         if (msg.sender != market || state != OrderState.None) revert Unauthorized();
         _checkCode();
         phase = Phase.Activating;
+        activationOwner = owner_;
         bytes memory terms = IAction(action()).onActivate(address(this), config());
+        activationOwner = address(0);
         activationTerms = terms;
         // Mint before going Live: until then Actions derives no owner, so a stored mint to a
         // non-issuer starts from no owner. Live makes the lazily minted issuer the owner.

@@ -10,9 +10,8 @@ import {Actions} from "../../src/Actions.sol";
 import {Order, OrderSpec, OrderState} from "../../src/Order.sol";
 import {FeeConfig} from "../../actions/FeeConfig.sol";
 import {ExchangeAction} from "../../actions/ExchangeAction.sol";
-import {CoveredNFTPurchase} from "../../actions/CoveredNFTPurchase.sol";
 
-/// @notice Sales, bids and covered purchases of real mainnet ERC721s on a fork pinned at `BLOCK`.
+/// @notice Sales and bids of real mainnet ERC721s on a fork pinned at `BLOCK`.
 /// Token holders are the deployed ones, impersonated with `vm.prank`; every collection, royalty
 /// setting and royalty receiver is read from the live contract. Settlement amounts are
 /// price-proportional (fee = 1% of price, royalty = the collection's ERC2981 answer) and do not
@@ -22,8 +21,8 @@ import {CoveredNFTPurchase} from "../../actions/CoveredNFTPurchase.sol";
 ///   forge test --match-path test/fork/NFTFork.t.sol
 ///
 /// Under owned orders: sale proceeds and bid deliveries go to the order's owner at execution, so
-/// orders are created with the proceeds/vault address as the owner; covered proceeds are credited
-/// to the issuer. RPC is fixed to Tenderly's public mainnet gateway, as required by the project.
+/// orders are created with the proceeds/vault address as the owner. RPC is fixed to Tenderly's
+/// public mainnet gateway, as required by the project.
 contract NFTForkTest is Test {
     string constant RPC = "https://mainnet.gateway.tenderly.co";
     // Pinned ~2.8k blocks below head 26,452,802 at authoring (2026-11-19).
@@ -38,7 +37,6 @@ contract NFTForkTest is Test {
     Actions actions;
     FeeConfig fees;
     ExchangeAction exchange;
-    CoveredNFTPurchase covered;
 
     address buyer = makeAddr("fork buyer");
     address bidder = makeAddr("fork bidder");
@@ -53,7 +51,6 @@ contract NFTForkTest is Test {
         actions = market.actions();
         fees = new FeeConfig(feeAdmin, treasury); // feeBps defaults to 1% (MAX_FEE_BPS)
         exchange = new ExchangeAction(market, fees);
-        covered = new CoveredNFTPurchase(market);
         vm.deal(buyer, 1000 ether);
         vm.deal(bidder, 1000 ether);
     }
@@ -92,7 +89,7 @@ contract NFTForkTest is Test {
         uint256 fee = price / 100;
 
         vm.prank(buyer);
-        order.execute{value: price}(abi.encode(buyer, price, uint64(0)));
+        order.execute{value: price}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, price, uint64(0)));
 
         assertEq(BAYC.ownerOf(1), buyer, "delivered");
         assertEq(proceeds.balance, price - fee, "owner proceeds");
@@ -113,7 +110,7 @@ contract NFTForkTest is Test {
         vm.expectCall(royaltyTo, royalty, "");
 
         vm.prank(buyer);
-        order.execute{value: price}(abi.encode(buyer, price, uint64(0)));
+        order.execute{value: price}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, price, uint64(0)));
 
         assertEq(OPEPEN.ownerOf(1), buyer, "delivered");
         assertEq(proceeds.balance, price - fee - royalty, "owner proceeds net of fee and royalty");
@@ -179,47 +176,6 @@ contract NFTForkTest is Test {
         assertEq(uint8(order.state()), uint8(OrderState.Completed), "completed");
     }
 
-    // ---- covered purchase ----
-
-    /// A covered purchase of a real Opepen: the owner of the Actions token buys the NFT for the
-    /// fixed price; the 2.5% royalty and the issuer proceeds are credited inside the order and
-    /// withdrawn to their beneficiaries. No trading fee applies to covered purchases.
-    function test_covered_Opepen_creditsRoyaltyAndProceeds() public {
-        uint256 price = 8 ether;
-        (address royaltyTo, uint256 royalty) = _royalty(OPEPEN, 1, price);
-        assertEq(royalty, 0.2 ether, "2.5% of 8 ether");
-
-        address holder = OPEPEN.ownerOf(1);
-        bytes memory config = abi.encode(CoveredNFTPurchase.Config(OPEPEN, 1, price, 10_000));
-        OrderSpec memory spec = OrderSpec(address(covered), 0, config);
-        vm.startPrank(holder);
-        OPEPEN.approve(address(covered), 1);
-        Order order = market.create(spec, address(0)); // owned and issued by the holder
-        vm.stopPrank();
-        uint256 tokenId = uint256(uint160(address(order)));
-        assertEq(actions.ownerOf(tokenId), holder, "Actions token minted to issuer");
-
-        // The issuer transfers the purchase right to a funded buyer, who redeems it.
-        vm.prank(holder);
-        actions.transferFrom(holder, buyer, tokenId);
-        vm.prank(buyer);
-        order.execute{value: price}(abi.encode(buyer));
-
-        assertEq(OPEPEN.ownerOf(1), buyer, "delivered to buyer");
-        assertEq(order.creditOf(royaltyTo), royalty, "royalty credited");
-        assertEq(order.creditOf(holder), price - royalty, "issuer proceeds credited");
-        assertEq(address(order).balance, price, "price held as credits");
-        assertEq(uint8(order.state()), uint8(OrderState.Completed), "completed");
-
-        uint256 royaltyBefore = royaltyTo.balance;
-        uint256 holderBefore = holder.balance;
-        order.releaseCredit(royaltyTo);
-        order.releaseCredit(holder);
-        assertEq(royaltyTo.balance - royaltyBefore, royalty, "royalty paid out");
-        assertEq(holder.balance - holderBefore, price - royalty, "proceeds paid out");
-        assertEq(address(order).balance, 0, "order drained after withdrawals");
-    }
-
     // ---- one-call listing: the action pulls the holder's token in (D513) ----
 
     /// Each real collection, including ERC721A Azuki, lets ExchangeAction move the holder's token
@@ -247,7 +203,7 @@ contract NFTForkTest is Test {
             if (royalty > price - fee) royalty = price - fee;
             uint256 before = proceeds.balance;
             vm.prank(buyer);
-            order.execute{value: price}(abi.encode(buyer, price, uint64(0)));
+            order.execute{value: price}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, price, uint64(0)));
             assertEq(nft.ownerOf(id), buyer, "delivered");
             assertEq(proceeds.balance - before, price - fee - royalty, "owner proceeds");
         }

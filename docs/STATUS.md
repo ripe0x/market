@@ -1,5 +1,22 @@
 # Status
 
+## A listing sells its order's Actions token (D516), 2026-12-01
+
+Branch `claude/actions-token-sales` from `main` `af33093`, not pushed, not deployed. Requested and approved by the owner on 2026-12-01 (docs/proposals/ACTIONS_TOKEN_SALES.md). `CoveredNFTPurchase` and `AcquireAndExecute` removed.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Every test file once | `forge test --match-path <file>` for each of `test/*.t.sol` and `test/review/*.t.sol` | 237 passed, 0 failed. New `ActionsTokenSales.t.sol` (17): list, buy, resell at 2 ETH, claim with every party's absolute ETH and an empty order at the end; buy-and-claim equals a plain sale; claim is free and owner-only; owner cannot buy; excess refunded; bad recipients; asking price bound to its setter (a gift carries no price), revives when returned to the setter, cancel, expiry; a listing created for another owner sells for that owner, not the issuer; setAsk authorization (stranger, bid, foreign action, ended order); resale uses the activation fee snapshot after the fee changes; an expired unclaimed order releases to the buyer only; a seller contract that tries to move, re-price and claim while being paid fails at all three; only the bound action moves ownership and only while executing; ERC-2981 routed to the action (sale 5%, bid none, gas-bomb action none); a nested sale pays the NFT's royalty and blocks a direct sale of the inner order. |
+| Invariant | `forge test --match-path test/Invariant.t.sol` | 2 passed (trace reaches all 28 transitions; default campaign). The handler's former covered kind is now a sale settled by a free claim; `Buy` without claim is not in the campaign. |
+| Mainnet fork | `forge test --match-path "test/fork/*" --isolate` | 5 passed (BAYC, Azuki, Opepen, Chimpers; the covered Opepen case was removed). |
+| Lifecycle script | `forge script script/ActionsLifecycle.s.sol` | Passed, no broadcast; the acquire scenario was removed. |
+| Gas | `forge test --match-path test/Gas.t.sol --isolate` | Buy and claim 200,389 (was 193,743, +6,646); buy without claim 179,938; claim 105,966; list 339,294 first token / 317,406 warm (+3,030); bid create 307,242; bid execute 182,278. |
+| Sizes | `forge build --sizes` | Runtime Market 1,967, Order 6,961, Actions 8,794, ExchangeAction 14,977, ActionsRenderer 10,212 bytes. |
+
+Bug found and fixed during implementation: binding the config price to the issuer left a listing created for another owner (`create(spec, owner)`, the app case) never for sale; the price is now bound to the owner named at creation, read through a transient `Order.activationOwner()`.
+
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; independent review; deployment; client, indexer and renderer-card port (the deployed client and indexer use the D514 sale input and the removed fixed-price purchase).
+
 ## Owned orders (D514), 2026-11-30
 
 Branch `claude/owned-orders-impl`, not pushed, not deployed. Every order is owned through its Actions token; `Market.create(spec, owner)` with plain CREATE and single-call activation; `OrderSpec {action, deadline, config}`; execution rules in actions. Owner approved docs/proposals/OWNED_ORDERS.md on 2026-11-30.

@@ -18,7 +18,7 @@ import {FeeConfig} from "./FeeConfig.sol";
 /// owner may claim the NFT at any time, for free. Anyone else may buy the order's Actions token
 /// at its asking price: the price pays the owner (after royalty and fee) and the order's Actions
 /// token moves to the buyer, who may claim in the same execution. The config's schedule is the
-/// initial asking price, bound to the issuer; `setAsk` and `cancelAsk` let any later owner set or
+/// initial asking price, bound to the owner named at creation (the issuer by default); `setAsk` and `cancelAsk` let any later owner set or
 /// clear their own. An asking price applies only while the account that set it owns the order's
 /// Actions token, so a transfer by any other route leaves the new owner with none.
 ///
@@ -121,6 +121,9 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
     /// @notice Tokens bought by each bid order.
     mapping(address order => uint256) public executions;
     mapping(address order => Ask) private asks;
+    /// @dev The owner named at creation, stored only when it is not the issuer: the config's
+    /// asking price belongs to that owner.
+    mapping(address order => address) private initialSeller;
 
     event Exchanged(
         address indexed order,
@@ -175,6 +178,8 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
             if (c.maxRoyaltyBps > 10_000) revert InvalidConfig();
             if (address(c.nft) == address(actions) && !actions.isLive(c.tokenId)) revert ActionNotLive();
             _escrow(o, c.nft, c.tokenId);
+            address first = o.activationOwner();
+            if (first != o.issuer()) initialSeller[order] = first;
         } else {
             BidConfig memory c = abi.decode(config, (BidConfig));
             _checkCommon(c.nft, c.schedule, end, bps, c.maxFeeBps);
@@ -248,16 +253,22 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
     /// @notice The asking price that applies now, and whether one does: set by the current owner,
     /// unexpired, and not after the order's deadline. Does not check the schedule's start.
     function askOf(Order order) public view returns (Schedule memory schedule, address seller, uint64 expiry, bool active) {
-        (schedule, seller, expiry, active) = _ask(order);
+        (schedule, seller, expiry, active) =
+            _ask(order, abi.decode(order.config(), (SaleConfig)).schedule, order.owner());
         active = active && order.isLive();
     }
 
-    /// @dev As askOf, without the liveness check, which an executing order fails.
-    function _ask(Order order) private view returns (Schedule memory schedule, address seller, uint64 expiry, bool active) {
-        Ask memory a = asks[address(order)];
+    /// @dev As askOf, without the liveness check, which an executing order fails. Reads the
+    /// stored price only when one was set; otherwise the config's.
+    function _ask(Order order, Schedule memory initial, address owner)
+        private
+        view
+        returns (Schedule memory schedule, address seller, uint64 expiry, bool active)
+    {
+        Ask storage a = asks[address(order)];
         if (a.set) (schedule, seller, expiry) = (a.schedule, a.seller, a.expiry);
-        else (schedule, seller) = (abi.decode(order.config(), (SaleConfig)).schedule, order.issuer());
-        active = seller != address(0) && order.owner() == seller && (expiry == 0 || block.timestamp < expiry);
+        else (schedule, seller) = (initial, _initialSeller(order));
+        active = seller != address(0) && owner == seller && (expiry == 0 || block.timestamp < expiry);
     }
 
     /// @notice ERC-2981 for a sale order's Actions token: the escrowed NFT's royalty for `price`.
@@ -268,6 +279,11 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         if (abi.decode(config, (Side)) != Side.Sale) return (address(0), 0);
         SaleConfig memory c = abi.decode(config, (SaleConfig));
         return royaltyOf(c.nft, c.tokenId, price);
+    }
+
+    function _initialSeller(Order order) private view returns (address s) {
+        s = initialSeller[address(order)];
+        if (s == address(0)) s = order.issuer();
     }
 
     function _requireSaleOwner(Order order) private view {
@@ -302,7 +318,7 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         uint256 bps = abi.decode(order.activationTerms(), (uint256));
         if (abi.decode(config, (Side)) == Side.Sale) {
             SaleConfig memory c = abi.decode(config, (SaleConfig));
-            (Schedule memory s,,,) = _ask(order);
+            (Schedule memory s,,,) = _ask(order, c.schedule, order.owner());
             return _quote(c.nft, s, bps, c.tokenId);
         }
         BidConfig memory b = abi.decode(config, (BidConfig));
@@ -345,7 +361,7 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         }
         if (actor == owner) revert OwnerBuys();
         _requireLifetime(c.nft, c.tokenId, minLeft);
-        (Schedule memory s,,, bool active) = _ask(o);
+        (Schedule memory s,,, bool active) = _ask(o, c.schedule, owner);
         if (!active) revert NotForSale();
         Quote memory q = _quote(c.nft, s, bps, c.tokenId);
         if (q.price > maxPrice) revert AboveMaxPrice(q.price, maxPrice);
