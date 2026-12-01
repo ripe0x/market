@@ -24,7 +24,8 @@ stay minimal, so that future actions nobody has thought of yet need no core chan
    order is an ordinary order whose config names that order's Actions token. Two prices appear only
    when two orders are combined, never as a core feature.
 
-Pending orders have no token; the issuer cancels them, as today. Every terminal transition burns.
+An order is created live in one call (D7), so it has a token for its whole life. Every terminal
+transition burns.
 
 ## How each existing use maps
 
@@ -51,8 +52,7 @@ that order's Actions token.
 
 ### D1. Initial owner: accept a receiver at activation (recommended)
 
-`activate(address owner)` and `createAndActivate(spec, owner)`; `createAndActivateMany(specs,
-owner)`. Zero means the issuer.
+`create(spec, owner)` and `createMany(specs, owner)`. Zero means the issuer.
 
 Why:
 - **No new authority.** The issuer could mint to itself and transfer one call later, so a receiver
@@ -63,9 +63,8 @@ Why:
 - **No callback.** The mint never calls `onERC721Received`, as today, so activation cannot be
   re-entered. Minting to a contract that cannot handle ERC721 is the issuer's own choice, like
   `transferFrom`.
-- **Activation parameter, not part of the spec.** Only the issuer (or Market for the
-  issuer) can activate, so nobody else can choose it. A bid funded while Pending can choose its
-  owner when it goes live.
+- **A creation argument, not part of the spec.** Only the issuer creates, so nobody else can
+  choose it.
 
 Cost: owner equal to the issuer keeps the lazy mint (D4). Any other owner is stored at activation,
 an extra cold storage write of about 20k gas.
@@ -138,9 +137,8 @@ struct OrderSpec {
     bytes config;
 }
 
-function create(OrderSpec calldata spec) external payable returns (Order);
-function createAndActivate(OrderSpec calldata spec, address owner) external payable returns (Order);
-function createAndActivateMany(OrderSpec[] calldata specs, address owner) external returns (Order[] memory);
+function create(OrderSpec calldata spec, address owner) external payable returns (Order);
+function createMany(OrderSpec[] calldata specs, address owner) external returns (Order[] memory);
 ```
 
 The issuer is the caller and the action's code hash is read at creation; neither is a parameter.
@@ -158,6 +156,56 @@ wallets read liveness without understanding the action; an action cannot extend 
 
 Cost: the core no longer guarantees owner-only execution. Each owner-executed action must call
 `_requireOwner`, and review must check it as it checks payouts.
+
+### D7. One call creates a live order; no Pending state
+
+`create` deploys the order and activates it in the same call. If activation fails, the whole call
+reverts, so a half-made order never exists. The lifecycle is Live, then exactly one terminal state.
+
+Pending existed for three reasons, none of which survives:
+- Backing sent to a predicted address before creation: replaced by D513's pull and removed with
+  the salt (D5).
+- A bid funded before activation: `create` is payable.
+- Reserved artwork actions, where the target reserved an operation for the order's address before
+  activation checked it. Replaced by the D513 pattern: the target's owner approves the action on
+  the target, and the action makes the reservation during activation, then checks it.
+  `IReservedActionTarget` is this project's own proposed interface, so it gains that operator path.
+
+Removed with it: the external `activate` and its caller rules, cancel and release of Pending
+orders, D507's Pending-reservation cleanup, D508's Pending recovery and D512.
+
+Cost: everything an action needs must arrive during activation, through approvals granted to the
+action, the ETH sent, or an operator path on the target. A target that lets only its owner reserve
+directly works only when the issuer is a contract that creates and reserves in one transaction.
+
+### D8. `config` stays opaque bytes; its encoding gets tighter
+
+The core never reads `config`; only the order's action does. Keeping it opaque is what lets an
+action nobody has written yet ship without a core change, and the clone's code is the cheapest
+permanent storage for it.
+
+Rejected:
+- **Typed fields in the core** (nft, tokenId, price): the core becomes asset-aware and every new
+  kind of action needs a core change.
+- **A generic schema or key-value format in the core:** more code and gas for something only the
+  action interprets.
+- **Config in the action's storage:** mutable, costs storage writes, and is not part of the order's
+  own immutable code.
+- **Only a hash in the order, full config in calldata and events:** about 6k gas cheaper to create,
+  but recovering an order would depend on events or an indexer (D502).
+
+Readability: each action exposes a typed `describe(order)` view so wallets and other contracts can
+read terms without decoding bytes. `Actions.tokenURI` keeps never calling the action; clients show
+`describe` only for actions they recognize, because an unknown action can describe itself as
+anything.
+
+Gas: deploying the clone costs 200 gas per byte of code. Today's sale config is ABI-encoded with a
+nested dynamic `terms` field: 416 bytes, about 83,200 gas, roughly a quarter of a listing. Making
+each action's `Config` a fixed-size struct with no nested bytes removes three words (96 bytes,
+about 19,200 gas) at no added complexity. Splitting sale and bid into separate fixed layouts is the
+natural way to do it. A hand-packed layout could reach about 105 bytes (about 62,000 gas saved), but
+custom offset decoding is easy to get wrong; measure before choosing it. These figures are computed
+from the encoding, not measured.
 
 ## Gas
 
@@ -209,7 +257,7 @@ new client manifest, indexer and SDK changes. Record as D514 once approved.
 - Two identical specs from one issuer create two distinct orders.
 - Receiver at activation: zero reverts, contract receiver gets no callback, non-issuer owner stored.
 - Lazy owner: `ownerOf`, `balanceOf` and `Transfer` events stay consistent through activate,
-  transfer, transfer back, cancel, expiry and completion; no token is readable for a Pending or
+  transfer, transfer back, cancel, expiry and completion; no token is readable for an
   ended order.
 - A refusing owner blocks only its own sale.
 - Invariant suite extended: every live order has exactly one owner; balances equal live orders
