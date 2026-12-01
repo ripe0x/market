@@ -3,10 +3,10 @@ pragma solidity ^0.8.28;
 
 import {ProbeBase, ProbeAction, runComplete, encodeRun, oneStep, OP_CALLRAW} from "./Core.t.sol";
 import {Actions} from "../src/Actions.sol";
-import {Admission, Order, OrderSpec, OrderState} from "../src/Order.sol";
+import {Order, OrderSpec, OrderState} from "../src/Order.sol";
 import {IERC721Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
 
-/// @dev Contract holder that, from a callback the action makes mid-execute, tries to move its own
+/// @dev Contract owner that, from a callback the action makes mid-execute, tries to move its own
 /// Actions token. Proves a transfer during execution is blocked even for the genuine owner.
 contract HolderContract {
     Actions immutable actions;
@@ -33,23 +33,23 @@ contract HolderContract {
     }
 }
 
+/// @notice Mechanics of the Actions ERC721: lazy owner, transfer guards, mint/burn authority and
+/// burning at every terminal transition. Uses the probe action (anyone may execute) so these tests
+/// isolate the token from any action's own executor rule.
 contract ActionsTokenTest is ProbeBase {
-    bytes32 constant SALT = bytes32(uint256(0x70ce7));
     uint64 constant DL = T0 + 1 days;
     address operator = makeAddr("operator");
 
-    function _liveHolder(address who) internal returns (Order o) {
-        OrderSpec memory spec = _spec(address(probe), Admission.Holder, 0, issuer, bytes("holder-cfg"));
+    /// A live probe order, issued and owned by `who`.
+    function _live(address who) internal returns (Order o) {
         vm.prank(who);
-        o = market.create(spec, SALT);
-        vm.prank(who);
-        o.activate();
+        o = market.create(_probeSpec(0), address(0));
     }
 
-    // ===================== happy path =====================
+    // ===================== terminal burns =====================
 
-    function test_ownerExecutesAndBurns() public {
-        Order o = _liveHolder(issuer);
+    function test_completionBurnsToken() public {
+        Order o = _live(issuer);
         assertEq(actions.ownerOf(_id(o)), issuer);
         vm.prank(issuer);
         o.execute(runComplete(true));
@@ -58,83 +58,57 @@ contract ActionsTokenTest is ProbeBase {
         actions.ownerOf(_id(o));
     }
 
-    function test_ownerSurrendersAndBurns() public {
-        Order o = _liveHolder(issuer);
+    function test_cancelBurnsToken() public {
+        Order o = _live(issuer);
         vm.prank(issuer);
-        o.surrender();
-        assertEq(uint8(o.state()), uint8(OrderState.Surrendered));
+        o.cancel();
+        assertEq(uint8(o.state()), uint8(OrderState.Canceled));
         vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721NonexistentToken.selector, _id(o)));
         actions.ownerOf(_id(o));
     }
 
-    // ===================== admission: who may act =====================
-
-    function test_wrongHolderCannotExecute() public {
-        Order o = _liveHolder(issuer);
+    function test_expiryBurnsToken() public {
+        vm.prank(issuer);
+        Order o = market.create(_probeSpec(DL), address(0));
+        assertEq(actions.ownerOf(_id(o)), issuer);
+        vm.warp(DL + 1);
         vm.prank(attacker);
-        vm.expectRevert(Order.Unauthorized.selector);
-        o.execute(runComplete(true));
+        o.finalizeExpiry();
+        assertEq(uint8(o.state()), uint8(OrderState.Expired));
+        vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721NonexistentToken.selector, _id(o)));
+        actions.ownerOf(_id(o));
     }
 
-    function test_wrongHolderCannotSurrender() public {
-        Order o = _liveHolder(issuer);
-        vm.prank(attacker);
-        vm.expectRevert(Order.Unauthorized.selector);
-        o.surrender();
-    }
+    // ===================== cancel authority follows the owner =====================
 
-    function test_approvedOperatorCannotExecuteOrSurrender() public {
-        Order o = _liveHolder(issuer);
+    /// An approved operator can move the token but cannot cancel until it owns the token.
+    function test_operatorCannotCancelUntilItOwnsTheToken() public {
+        Order o = _live(issuer);
         vm.prank(issuer);
         actions.approve(operator, _id(o));
+
+        // Operator is not the owner: cancel is refused.
         vm.prank(operator);
         vm.expectRevert(Order.Unauthorized.selector);
-        o.execute(runComplete(true));
+        o.cancel();
+
+        // But the operator may move the live token to itself ...
         vm.prank(operator);
-        vm.expectRevert(Order.Unauthorized.selector);
-        o.surrender();
+        actions.transferFrom(issuer, operator, _id(o));
+        assertEq(actions.ownerOf(_id(o)), operator);
+
+        // ... and then cancel as the new owner.
+        vm.prank(operator);
+        o.cancel();
+        assertEq(uint8(o.state()), uint8(OrderState.Canceled));
     }
 
-    function test_approvalForAllOperatorCannotExecute() public {
-        Order o = _liveHolder(issuer);
+    function test_approvalForAllOperatorCannotCancel() public {
+        Order o = _live(issuer);
         vm.prank(issuer);
         actions.setApprovalForAll(operator, true);
         vm.prank(operator);
         vm.expectRevert(Order.Unauthorized.selector);
-        o.execute(runComplete(true));
-    }
-
-    /// @notice Documents inherent ERC721 behavior: an operator cannot execute, but can move the
-    /// token to itself (order is live) and then act as the owner.
-    function test_operatorTransfersToSelfThenExecutes() public {
-        Order o = _liveHolder(issuer);
-        vm.prank(issuer);
-        actions.approve(operator, _id(o));
-        // Operator cannot execute while issuer owns it.
-        vm.prank(operator);
-        vm.expectRevert(Order.Unauthorized.selector);
-        o.execute(runComplete(true));
-        // But may transfer to itself (order is live) ...
-        vm.prank(operator);
-        actions.transferFrom(issuer, operator, _id(o));
-        assertEq(actions.ownerOf(_id(o)), operator);
-        // ... and then execute as the new owner.
-        vm.prank(operator);
-        o.execute(runComplete(true));
-        assertEq(uint8(o.state()), uint8(OrderState.Completed));
-    }
-
-    function test_incompleteHolderExecutionReverts() public {
-        Order o = _liveHolder(issuer);
-        vm.prank(issuer);
-        vm.expectRevert(Order.Incomplete.selector);
-        o.execute(runComplete(false));
-    }
-
-    function test_issuerCannotCancelLiveHolder() public {
-        Order o = _liveHolder(issuer);
-        vm.prank(issuer);
-        vm.expectRevert(Order.WrongState.selector);
         o.cancel();
     }
 
@@ -142,15 +116,12 @@ contract ActionsTokenTest is ProbeBase {
 
     function test_transferDuringExecutionReverts() public {
         HolderContract hc = new HolderContract(actions);
-        OrderSpec memory spec = _spec(address(probe), Admission.Holder, 0, issuer, bytes("hc-cfg"));
         vm.prank(address(hc));
-        Order o = market.create(spec, SALT);
+        Order o = market.create(_spec(address(probe), 0, bytes("hc-cfg")), address(0));
         hc.setOrder(o);
-        vm.prank(address(hc));
-        o.activate();
         assertEq(actions.ownerOf(_id(o)), address(hc));
 
-        // Action, mid-execute, calls back into the holder which tries to move the token.
+        // Action, mid-execute, calls back into the owner which tries to move the token.
         bytes memory cb = abi.encodeCall(HolderContract.doTransfer, (buyer));
         bytes memory input = encodeRun(oneStep(OP_CALLRAW, address(hc), 0, cb), true, false);
         vm.expectRevert(Actions.InvalidTransfer.selector);
@@ -158,18 +129,16 @@ contract ActionsTokenTest is ProbeBase {
     }
 
     function test_transferToOrderItselfReverts() public {
-        Order o = _liveHolder(issuer);
+        Order o = _live(issuer);
         vm.prank(issuer);
         vm.expectRevert(Actions.InvalidTransfer.selector);
         actions.transferFrom(issuer, address(o), _id(o));
     }
 
+    /// Once expired (but not yet finalized) the order is no longer live, so its token cannot move.
     function test_transferAfterDeadlineRevertsWithNoKeeperTx() public {
-        OrderSpec memory spec = _spec(address(probe), Admission.Holder, DL, issuer, bytes("dl-cfg"));
         vm.prank(issuer);
-        Order o = market.create(spec, SALT);
-        vm.prank(issuer);
-        o.activate();
+        Order o = market.create(_probeSpec(DL), address(0));
         vm.warp(DL); // expired, but finalizeExpiry NOT called
         vm.prank(issuer);
         vm.expectRevert(Actions.InvalidTransfer.selector);
@@ -179,14 +148,14 @@ contract ActionsTokenTest is ProbeBase {
     // ===================== mint / burn authority =====================
 
     function test_mintByNonOrderReverts() public {
-        Order o = _liveHolder(issuer); // token already minted
+        Order o = _live(issuer); // token already minted
         vm.prank(attacker);
         vm.expectRevert(Actions.NotOrder.selector);
         actions.mint(attacker, _id(o));
     }
 
     function test_burnByNonOrderReverts() public {
-        Order o = _liveHolder(issuer);
+        Order o = _live(issuer);
         vm.prank(attacker);
         vm.expectRevert(Actions.NotOrder.selector);
         actions.burn(_id(o));
@@ -199,20 +168,10 @@ contract ActionsTokenTest is ProbeBase {
         actions.mint(attacker, bogus);
     }
 
-    // ===================== expiry burns token =====================
-
-    function test_expiryBurnsHolderToken() public {
-        OrderSpec memory spec = _spec(address(probe), Admission.Holder, DL, issuer, bytes("exp-cfg"));
-        vm.prank(issuer);
-        Order o = market.create(spec, SALT);
-        vm.prank(issuer);
-        o.activate();
-        assertEq(actions.ownerOf(_id(o)), issuer);
-        vm.warp(DL + 1);
+    function test_burnForNonOrderIdReverts() public {
+        uint256 bogus = uint256(uint160(address(0xA11CE)));
         vm.prank(attacker);
-        o.finalizeExpiry();
-        assertEq(uint8(o.state()), uint8(OrderState.Expired));
-        vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721NonexistentToken.selector, _id(o)));
-        actions.ownerOf(_id(o));
+        vm.expectRevert(Actions.NotOrder.selector);
+        actions.burn(bogus);
     }
 }
