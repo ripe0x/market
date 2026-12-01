@@ -2,78 +2,78 @@
 pragma solidity ^0.8.28;
 
 import {Base} from "./utils/Base.sol";
-import {Admission, Order, OrderSpec} from "../src/Order.sol";
+import {Order, OrderSpec} from "../src/Order.sol";
+import {ExchangeAction} from "../actions/ExchangeAction.sol";
+import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
 
-/// Deterministic gas snapshots for the main Order/ExchangeAction/CoveredNFTPurchase operations.
-/// Run with `--isolate` to refresh snapshots/GasTest.json.
+/// Deterministic gas snapshots for the main owned-order flows: a listing created (and bought) in
+/// one call, a bid, a covered purchase and a credit withdrawal. Each flow also asserts where it
+/// settled. Run with `--isolate` to refresh snapshots/GasTest.json.
 contract GasTest is Base {
     function test_gas_lifecycle() public {
-        // ---- sale: create + activate (NFT pre-positioned at the predicted address) ----
         uint256 price = 1 ether;
-        bytes32 sSalt = keccak256("gas-sale");
-        OrderSpec memory saleSpec =
-            _spec(address(exchange), Admission.Public, 0, seller, _saleConfig(address(nft), 1, _fixed(price), seller, 10_000));
-        address salePred = market.orderAddress(seller, saleSpec, sSalt);
-        nft.mint(salePred, 1);
-        vm.prank(seller);
-        Order sale = market.createAndActivate(saleSpec, sSalt);
-        vm.snapshotGasLastCall("create+activate sale");
-
-        // ---- sale listed in one call: the action pulls the seller's token in (D513) ----
+        nft.mint(seller, 1);
         nft.mint(seller, 1_000);
         vm.prank(seller);
         nft.setApprovalForAll(address(exchange), true);
-        OrderSpec memory pullSpec =
-            _spec(address(exchange), Admission.Public, 0, seller, _saleConfig(address(nft), 1_000, _fixed(price), seller, 10_000));
-        vm.prank(seller);
-        market.createAndActivate(pullSpec, keccak256("gas-pull"));
-        vm.snapshotGasLastCall("create+activate sale, pulled");
-        vm.prank(seller);
-        nft.setApprovalForAll(address(exchange), false);
 
-        // ---- sale: execute ----
+        // ---- list in one call: the action pulls the seller's token in (D513) and mints ----
+        vm.prank(seller);
+        Order sale = market.create(_saleSpec(1, price), address(0));
+        vm.snapshotGasLastCall("list, first token");
+        vm.prank(seller);
+        market.create(_saleSpec(1_000, price), address(0));
+        vm.snapshotGasLastCall("list, warm");
+        assertEq(sale.owner(), seller);
+        assertEq(nft.ownerOf(1), address(sale));
+
+        // ---- sale: execute. Proceeds to the owner, fee to the treasury ----
         vm.prank(buyer);
         sale.execute{value: price}(abi.encode(buyer, price, uint64(0)));
         vm.snapshotGasLastCall("sale execute");
+        assertEq(nft.ownerOf(1), buyer);
+        assertEq(seller.balance, 1_000 ether + price - price / 100);
+        assertEq(treasury.balance, price / 100);
 
-        // ---- bid: create (funded, pending) ----
-        bytes32 bSalt = keccak256("gas-bid");
-        OrderSpec memory bidSpec =
-            _spec(address(exchange), Admission.Public, 0, bidder, _bidConfig(address(nft), true, 0, _fixed(2 ether), bidder, 1, 0));
+        // ---- bid: created live and funded in one call ----
+        OrderSpec memory bidSpec = _spec(
+            address(exchange), 0, _bidConfig(address(nft), true, 0, _fixed(2 ether), 1, 0)
+        );
         vm.prank(bidder);
-        Order bid = market.create{value: 2 ether}(bidSpec, bSalt);
-        vm.snapshotGasLastCall("bid create");
-        _activate(bid);
+        Order bid = market.create{value: 2 ether}(bidSpec, address(0));
+        vm.snapshotGasLastCall("bid create, first token");
 
-        // ---- bid: execute ----
+        // ---- bid: execute. The bought token goes to the owner (bidder) ----
         nft.mint(seller, 2);
         vm.startPrank(seller);
         nft.approve(address(exchange), 2);
         bid.execute(abi.encode(uint256(2), uint256(0), seller));
         vm.snapshotGasLastCall("bid execute");
         vm.stopPrank();
+        assertEq(nft.ownerOf(2), bidder);
 
-        // ---- covered: issue (create + escrow + activate; the activate is the measured issuance) ----
+        // ---- covered: issue in one call (pull + activate), then execute ----
         nft.mint(issuer, 3);
-        bytes32 cSalt = keccak256("gas-covered");
-        OrderSpec memory covSpec = _spec(
-            address(covered), Admission.Holder, uint64(T0 + 10 days), issuer, _coveredConfig(address(nft), 3, 3 ether, issuer, 10_000)
+        vm.startPrank(issuer);
+        nft.approve(address(covered), 3);
+        Order cov = market.create(
+            _spec(address(covered), uint64(T0 + 10 days), _coveredConfig(address(nft), 3, 3 ether, 10_000)),
+            address(0)
         );
-        vm.prank(issuer);
-        Order cov = market.create(covSpec, cSalt);
-        vm.prank(issuer);
-        nft.transferFrom(issuer, address(cov), 3);
-        vm.prank(issuer);
-        cov.activate();
-        vm.snapshotGasLastCall("covered issue");
-
-        // ---- covered: execute ----
-        vm.prank(issuer);
+        vm.snapshotGasLastCall("covered issue, first token");
         cov.execute{value: 3 ether}(abi.encode(issuer));
         vm.snapshotGasLastCall("covered execute");
+        vm.stopPrank();
+        assertEq(nft.ownerOf(3), issuer);
+        assertEq(cov.creditOf(issuer), 3 ether);
 
         // ---- credit withdrawal ----
         cov.releaseCredit(issuer);
         vm.snapshotGasLastCall("credit withdrawal");
+        assertEq(issuer.balance, 1_000 ether - 3 ether + 3 ether);
+    }
+
+    function _saleSpec(uint256 id, uint256 price) internal view returns (OrderSpec memory) {
+        return _spec(address(exchange), 0, _saleConfig(address(nft), id, _fixed(price), 10_000));
     }
 }
