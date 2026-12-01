@@ -4,7 +4,7 @@ pragma solidity ^0.8.28;
 import {Base} from "./utils/Base.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
-import {Admission, Order, OrderSpec, OrderState} from "../src/Order.sol";
+import {Order, OrderSpec, OrderState} from "../src/Order.sol";
 import {CoveredNFTPurchase} from "../actions/CoveredNFTPurchase.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
 import {AcquireAndExecute} from "../periphery/AcquireAndExecute.sol";
@@ -51,7 +51,9 @@ contract ReenteringRefund {
 }
 
 /// Exact-receipt tests for AcquireAndExecute: buy a listed Actions token and execute its covered
-/// order in one atomic call, with precise settlement and all-or-nothing rollback.
+/// order in one atomic call, with precise settlement and all-or-nothing rollback. The helper
+/// becomes the owner that executes, so it is the order's ending owner and the NFT reaches the
+/// recipient.
 contract AcquireTest is Base {
     uint256 constant EXEC = 2 ether;
     uint256 constant PREMIUM = 3 ether;
@@ -68,18 +70,16 @@ contract AcquireTest is Base {
 
     // ---- helpers ----
 
-    /// Covered Holder account over `token` id, price EXEC, held and issued by issuer.
+    /// Covered account over `token` id, price EXEC, issued and owned by the issuer; the action
+    /// pulls the token in at creation.
     function _account(IERC721 token, uint256 nftId) internal returns (Order o) {
-        bytes memory cfg = abi.encode(CoveredNFTPurchase.Config(token, nftId, EXEC, issuer, 10_000));
-        OrderSpec memory spec = _spec(address(covered), Admission.Holder, 0, issuer, cfg);
-        o = _create(issuer, spec, 0);
-        vm.startPrank(issuer);
-        token.transferFrom(issuer, address(o), nftId);
-        o.activate();
-        vm.stopPrank();
+        bytes memory cfg = abi.encode(CoveredNFTPurchase.Config(token, nftId, EXEC, 10_000));
+        vm.prank(issuer);
+        token.approve(address(covered), nftId);
+        o = _create(issuer, _spec(address(covered), 0, cfg), 0);
     }
 
-    /// List `account`'s Actions token for sale by issuer under `s`.
+    /// List `account`'s Actions token for sale by the issuer under `s`.
     function _list(Order account, ExchangeAction.Schedule memory s) internal returns (Order listing) {
         listing = _listToken(issuer, address(actions), _id(account), s, 0);
     }
@@ -123,12 +123,14 @@ contract AcquireTest is Base {
         assertEq(uint8(listing.state()), uint8(OrderState.Completed), "listing completed");
         vm.expectRevert();
         actions.ownerOf(_id(account)); // Actions token burned
+        // The helper owned the account when it ended, so it is the recorded ending owner.
+        assertEq(account.residual(), address(acquire), "helper recorded as ending owner");
 
-        // Premium: 1% fee to treasury, remainder to the listing seller (issuer).
+        // Premium: 1% fee to treasury, remainder to the listing's owner (issuer).
         assertEq(treasury.balance, 0.03 ether, "premium fee");
         assertEq(issuer.balance, issuerBefore + 2.97 ether, "premium proceeds");
-        // Execution price credited inside the account to its proceedsTo (issuer).
-        assertEq(account.creditOf(issuer), EXEC, "execution price credited");
+        // Execution price credited inside the account to the issuer.
+        assertEq(account.creditOf(issuer), EXEC, "execution price credited to issuer");
         // Unused msg.value (6 - 5) refunded to refundTo (buyer); buyer net -5.
         assertEq(buyer.balance, 1_000 ether - 5 ether, "refund of unused value");
     }
