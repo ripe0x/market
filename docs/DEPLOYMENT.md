@@ -5,8 +5,24 @@
 | Chain | Chain ID | Status |
 | --- | --- | --- |
 | Local simulation | 31337 | Unified action candidate implemented here; **not deployed** to any public chain |
-| Ethereum Sepolia | 11155111 | **D516 (`sales-v1`) deployed 2026-12-01**, blocks 12,252,706 to 12,252,713, from `main` `b8f882a`. Addresses in the D516 table below. Earlier releases (D514, D513, D512, pre-D512, legacy order-only) remain live on Sepolia. |
+| Ethereum Sepolia | 11155111 | **D517 deployed 2026-12-02**, blocks 12,259,231 to 12,259,237, from `main` `a85abb4`. Addresses in the D517 table below. **D516 (`sales-v1`) deployed 2026-12-01**, blocks 12,252,706 to 12,252,713, from `main` `b8f882a`, still live. Earlier releases (D514, D513, D512, pre-D512, legacy order-only) remain live on Sepolia. |
 | Ethereum mainnet | 1 | **Not deployed.** Any future deployment needs a frozen candidate, rehearsal, review and the owner's explicit approval. |
+
+## Executed records release addresses, 2026-12-02 (D517)
+
+An executed order keeps its Actions token as a record (D517). Deployed on Sepolia from `main` `a85abb4` by `forge script script/Deploy.s.sol --rpc-url https://sepolia.gateway.tenderly.co --account ripe0x --broadcast --slow -g 750`, signer `0xCB43078C32423F5348Cab5885911C3B5faE217F9`, after a dry run from the same signer that planned the same seven transactions and addresses. All seven receipts succeeded; 79,908,712 gas in total at 10 wei. Read back on 2026-12-02: every contract has code of the locally built runtime size; the CREATE2 addresses match the ones computed from the local init code, and Market's on-chain init code equals the build byte for byte; `Market.actions`/`implementation`, `Actions.market`/`metadata`, `Order.market`/`actions`, `ExchangeAction.market`/`fees`/`actions`, `ReservedAction.market`, `ActionsMetadata.renderer` and `ActionsRenderer.actions`/`exchange`/`reserved` link as expected; `ActionsMetadata` admin `0xCB43…17F9`, not frozen; FeeConfig 100 bps to `0xD4ba…7e72`, admin `0xCB43…17F9`. All seven new contracts verified on Etherscan. Market verified only with the deploy's full 51-source compiler input: under via-IR its bytecode depends on the other sources in the compile, so `forge verify-contract`, which sends Market's 24 sources, does not match. Not deployed on mainnet.
+
+| Contract | Address | Transaction | Block | Gas used |
+| --- | --- | --- | --- | --- |
+| ActionsMetadata | `0xE86c1AD2eCFb7CD5501d4F88Be5916C3A73BBeC3` | `0x6e16cbb8f8133878a0dbd18c512b8355e41c5d66bff4b160e20184fcc5519433` | 12,259,231 | 2,178,883 |
+| Market (creates Order implementation `0x5d248d941a37b33e71828c2856B0945FC41df570` and Actions `0xc90Edc0616A3C6Bc588609dC5c90A4A19A46F427`) | `0x386f2362135191404232Dc871f81feEDa4ee2D4D` | `0x917ced79150a73df5dea003b7e2343ff033885fd6befbbd917068a1b1363052b` | 12,259,232 | 28,937,454 |
+| ExchangeAction | `0x95d6723D88ce1968cab87139f6dA5DF9550c866C` | `0x54d3e607f11f7d203e4c61fbb5ee4e7939fe460b69e136909a7e907764a4bb50` | 12,259,233 | 23,469,726 |
+| ReservedAction | `0x2Bbd7F87C3F8Bc095ed19C9De19d43886F3a5a30` | `0x5c57fed55697a31baec9c2e87a5214f5c0d11f8eb858f1a92c7a6a95a2df3d0f` | 12,259,234 | 8,426,866 |
+| ActionsRenderer | `0xF1100C4Edf5773eCD6e8eCcB61F3B585495d857b` | `0xcef84f02255885cd3bd028e25faf27904e933535ba408b14a9376b54166ca268` | 12,259,235 | 16,750,036 |
+| `ActionsMetadata.setRenderer` | | `0x0a3bbd2ac652e432772ad84b4b27454b38ae6c60cc817327673ff3183c06e56a` | 12,259,236 | 129,038 |
+| `Actions.refreshMetadata` | | `0xe25389bf65b22117ea6d489cd9119d7bd58461883d33e58bfa7001c2d4a0e6e0` | 12,259,237 | 16,709 |
+
+Reused, unchanged: FeeConfig `0xab7494a3Af234eEFC55C6de6D824A9c1ffc7B179`, FillVerifier `0x255445e486aFe67a7265470cfA802f0EcFb8c07B`, example Artwork `0x4B5fd42434f16198f6F2fDd0916E99150FB87a36`. No client manifest, indexer release or client port exists for these addresses yet.
 
 ## Sales release addresses, 2026-12-01 (D516, `sales-v1`)
 

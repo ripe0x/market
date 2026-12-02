@@ -2,7 +2,7 @@
 
 ## An executed order keeps its Actions token (D517), 2026-12-02
 
-Branch `claude/executed-actions-kept` from `main` `b8f882a`, not pushed, not deployed. Requested by the owner on 2026-12-02; a listing's record goes to the buyer (owner, same day).
+Merged to `main` as `a85abb4` (PR #25; CI forge and fork jobs passed). **Deployed on Sepolia 2026-12-02**, blocks 12,259,231 to 12,259,237; addresses, receipts, readbacks and Etherscan verification in DEPLOYMENT.md. Not deployed on mainnet. Requested by the owner on 2026-12-02; a listing's record goes to the buyer (owner, same day).
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Branch `claude/executed-actions-kept` from `main` `b8f882a`, not pushed, not dep
 
 Lifecycle script `forge script script/ActionsLifecycle.s.sol` ran successfully, no broadcast.
 
-Not run or unverified: whole suite with `CANDIDATE_RUN=1`; mainnet fork tests; independent review; deployment; client and indexer (both treat a burn as the end of an order and must read order state instead).
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; mainnet fork tests; independent review; a signed Sepolia walkthrough of a buy-and-claim and a transfer of the executed record; client manifest, indexer release and client port (both treat a burn as the end of an order and must read order state instead).
 
 ## A listing sells its order's Actions token (D516), 2026-12-01
 
