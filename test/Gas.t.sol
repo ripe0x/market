@@ -31,6 +31,7 @@ contract GasTest is Base {
         sale.execute{value: price}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, price, uint64(0)));
         vm.snapshotGasLastCall("sale execute");
         assertEq(nft.ownerOf(1), buyer);
+        assertEq(actions.ownerOf(_id(sale)), buyer, "the buyer keeps the executed record");
         assertEq(seller.balance, 1_000 ether + price - price / 100);
         assertEq(treasury.balance, price / 100);
 

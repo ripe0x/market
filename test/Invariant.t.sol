@@ -513,7 +513,9 @@ contract Handler is Test {
             }
             e.escrowed = false;
             e.state = S_COMPLETED;
-            e.endOwner = ownerAtExec;
+            // The buyer's recipient takes the executed record and becomes the residual (D517).
+            e.modelOwner = recipient;
+            e.endOwner = recipient;
             accepted[5]++;
             return;
         }

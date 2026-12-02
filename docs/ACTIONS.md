@@ -30,7 +30,7 @@ Both layouts are fixed-size with the side first (`sideOf(order)`), so a sale con
 
 | Mode | Who | Effect |
 | --- | --- | --- |
-| `BuyAndClaim` | anyone but the owner | pays the asking price; the NFT goes to `recipient`; the order completes and its Actions token stays with the owner as an executed record |
+| `BuyAndClaim` | anyone but the owner | pays the asking price; the NFT and the order's Actions token go to `recipient`; the order completes and `recipient` keeps the Actions token as an executed record and is the residual |
 | `Buy` | anyone but the owner | pays the asking price; the order's Actions token moves to `recipient`; the order stays live and keeps the NFT |
 | `Claim` | the owner only, no ETH | the NFT goes to `recipient`; the order completes and its Actions token stays with the owner as an executed record |
 

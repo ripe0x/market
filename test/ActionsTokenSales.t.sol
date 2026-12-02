@@ -173,7 +173,8 @@ contract ActionsTokenSalesTest is Base {
         assertEq(alice.balance, a0 - 1 ether + 1.88 ether);
         assertEq(b0 - bob.balance, 2 ether);
         assertEq(address(o).balance, 0, "nothing left in the order");
-        assertEq(actions.ownerOf(_id(o)), alice, "the executed record stays with the seller at execution");
+        assertEq(actions.ownerOf(_id(o)), bob, "the buyer keeps the executed record");
+        assertEq(o.residual(), bob, "and is the residual of an order holding nothing");
     }
 
     function test_buyAndClaim_matchesAPlainSale() public {
