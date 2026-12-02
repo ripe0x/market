@@ -220,7 +220,7 @@ contract ReviewScorecard is Test {
         assertEq(uint8(l.state()), uint8(OrderState.Canceled));
 
         vm.prank(issuer);
-        vm.expectRevert(ExchangeAction.ActionNotLive.selector);
+        vm.expectRevert(abi.encodeWithSignature("ERC721NonexistentToken(uint256)", actId));
         l.release(issuer, "");
     }
 }

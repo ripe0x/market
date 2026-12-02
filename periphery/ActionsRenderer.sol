@@ -5,7 +5,7 @@ import {IERC721Metadata} from "@openzeppelin/contracts/token/ERC721/extensions/I
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Actions, IActionsMetadata} from "../src/Actions.sol";
-import {Order, Phase} from "../src/Order.sol";
+import {Order, OrderState, Phase} from "../src/Order.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
 import {ReservedAction} from "../actions/ReservedAction.sol";
 
@@ -50,12 +50,17 @@ contract ActionsRenderer is IActionsMetadata {
         Card memory c = _card(order);
         string memory status = _status(order);
         string memory name = string.concat(c.kind, ": ", c.line1);
+        // An executed order's token is a kept record: say so instead of its last live terms.
+        if (order.state() == OrderState.Completed) {
+            name = string.concat(name, " (executed)");
+            (c.line2, c.line3) = ("Executed", "A record; owns nothing");
+        }
         bytes memory json = abi.encodePacked(
             '{"name":"',
             name,
             '","description":"A Market order, owned through this token. Details are read from the chain when shown.",',
             '"image":"data:image/svg+xml;base64,',
-            Base64.encode(_svg(order, c, status)),
+            Base64.encode(_svg(order, c, _statusLine(order, status))),
             '","attributes":[{"trait_type":"kind","value":"',
             c.kind,
             '"},{"trait_type":"status","value":"',
@@ -107,11 +112,18 @@ contract ActionsRenderer is IActionsMetadata {
         }
     }
 
+    /// @dev The filterable trait: Live, Busy, Expired or Executed.
     function _status(Order order) private view returns (string memory) {
+        if (order.state() == OrderState.Completed) return "Executed";
         if (order.isExpired()) return "Expired";
         if (order.phase() != Phase.Idle) return "Busy";
+        return "Live";
+    }
+
+    /// @dev The card's status line: the trait, plus time left for a live order with a deadline.
+    function _statusLine(Order order, string memory status) private view returns (string memory) {
         uint256 end = order.deadline();
-        if (end == 0) return "Live";
+        if (keccak256(bytes(status)) != keccak256("Live") || end == 0) return status;
         return string.concat("Live, ", _left(end - block.timestamp), " left");
     }
 

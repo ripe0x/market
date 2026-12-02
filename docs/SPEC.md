@@ -43,7 +43,7 @@ Read from the clone's own code: `issuer()`, `action()`, `actionCodehash()`, `dea
 
 `phase()` (transient) is Idle, Activating, Executing, Releasing or Withdrawing. Every state-changing entrypoint requires Idle, so an order never runs two operations at once. Independent orders remain composable within one transaction.
 
-Readable context: `owner()` (live orders), `residual()` (ended orders), `actor()`, `suppliedValue()`, `releaseRecipient()`, `activationOwner()` (only during activation), `activationTerms()`, `creditOf(beneficiary)`, `totalCredits()`, `freeBalance()` (`balance - totalCredits`), `isExpired()`, `isLive()` (Live, Idle and unexpired).
+Readable context: `owner()` (live orders; after execution the holder of the kept token, which has no authority), `residual()` (ended orders), `actor()`, `suppliedValue()`, `releaseRecipient()`, `activationOwner()` (only during activation), `activationTerms()`, `creditOf(beneficiary)`, `totalCredits()`, `freeBalance()` (`balance - totalCredits`), `isExpired()`, `isLive()` (Live, Idle and unexpired).
 
 ### Lifecycle
 
@@ -55,7 +55,7 @@ Readable context: `owner()` (live orders), `residual()` (ended orders), `actor()
 | `finalizeExpiry()` | anyone | Live, finite deadline reached | Expired |
 | `release(recipient, input)` | anyone; only the residual may name a recipient other than itself | terminal | `onRelease`; backing cleanup, as the action decides |
 
-Every terminal transition records the owner as the residual (stored only when it is not the issuer) and burns the token while the order is still Live, then enters the terminal state. After the deadline `cancel` reverts `DeadlinePassed`, so expiry is recorded as expiry.
+Every terminal transition records the owner as the residual (stored only when it is not the issuer), then enters the terminal state. Cancel and expiry burn the token while the order is still Live; execution keeps it with that owner as a record (D517). After the deadline `cancel` reverts `DeadlinePassed`, so expiry is recorded as expiry.
 
 ### Action authority
 
@@ -79,16 +79,16 @@ Each debits before the transfer, runs in phase Withdrawing and reverts on failur
 
 ## Actions
 
-ERC721 named "Market Actions" (`ACTION`). Token id = order address; one token per order, existing exactly while the order is Live.
+ERC721 named "Market Actions" (`ACTION`). Token id = order address; one token per order, existing while the order is Live and kept after it is executed (D517). A kept token is a transferable record with no authority over the order.
 
-- `mint(to, id)`: only the order, while Activating. When `to` is the issuer, only the balance and the `Transfer` event are written: until the first transfer the owner is derived as the issuer of a live order. Any other owner is stored.
-- `burn(id) returns (address from)`: only the order, as it ends; returns the owner it burned from.
-- Transfers require the order to be live (Live, Idle, unexpired) and reject the order itself as recipient. Approvals and operators work as in ERC721.
+- `mint(to, id)`: only the order, while Activating. When `to` is the issuer, only the balance and the `Transfer` event are written: until the first transfer the owner is derived as the issuer of a live or executed order. Any other owner is stored.
+- `burn(id) returns (address from)`: only the order, as it is canceled or expires; returns the owner it burned from.
+- Transfers require the order to be live (Live, Idle, unexpired) or executed (Completed), and reject the order itself as recipient. Approvals and operators work as in ERC721.
 - `move(id, to)`: only the order, while Executing (its `transferOwnership`); no approval or liveness check; refuses zero and the order.
-- `royaltyInfo(id, price)` (ERC-2981, `supportsInterface(0x2a55205a)`): the order's action's `IActionRoyalty.royaltyOf(order, price)` under a 100,000 gas cap; a revert, no receiver or an amount above the price gives none.
+- `royaltyInfo(id, price)` (ERC-2981, `supportsInterface(0x2a55205a)`): the order's action's `IActionRoyalty.royaltyOf(order, price)` under a 100,000 gas cap, only while the order is Live; an executed order, a revert, no receiver or an amount above the price gives none.
 - `orderOf(id)`, `isLive(id)`.
 - `metadata()`: the immutable `IActionsMetadata` set at construction. `tokenURI(id)` returns its answer, or `defaultURI(id)` when it is unset, reverts or answers empty.
-- `defaultURI(id)`: Base64 JSON from the order's commitments and state only: issuer, action, action code hash, config hash, activation terms hash, deadline and status (live, busy or expired). No action or target is called.
+- `defaultURI(id)`: Base64 JSON from the order's commitments and state only: issuer, action, action code hash, config hash, activation terms hash, deadline and status (`live`, `busy`, `expired` or `executed`, a filterable trait). No action or target is called.
 - `refreshMetadata()`: anyone emits ERC-4906 `BatchMetadataUpdate(0, max)`. `supportsInterface(0x49064906)` is true.
 
 ## IAction

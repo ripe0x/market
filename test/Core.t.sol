@@ -307,8 +307,8 @@ contract CoreTest is ProbeBase {
         Order o = _liveProbe(0, 0);
         assertEq(actions.ownerOf(_id(o)), issuer);
         vm.prank(issuer);
-        o.execute(runComplete(true));
-        assertEq(uint8(o.state()), uint8(OrderState.Completed));
+        o.cancel();
+        assertEq(uint8(o.state()), uint8(OrderState.Canceled));
         vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721NonexistentToken.selector, _id(o)));
         actions.ownerOf(_id(o));
         assertEq(o.config(), bytes("probe-config"), "config lost after burn");
@@ -738,13 +738,19 @@ contract OwnedLifecycleTest is Base {
         assertEq(actions.balanceOf(seller), 0);
     }
 
-    function test_lazyOwner_completionBurns() public {
+    /// A lazily owned token (never transferred) moves out of the issuer's derived ownership when a
+    /// buyer buys and claims, and the buyer can move the executed record on.
+    function test_lazyOwner_buyAndClaimHandsRecordToBuyer() public {
         Order o = _listSale(seller, 1, 1 ether);
         vm.prank(buyer);
         o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
-        vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721NonexistentToken.selector, _id(o)));
-        actions.ownerOf(_id(o));
+        assertEq(actions.ownerOf(_id(o)), buyer);
         assertEq(actions.balanceOf(seller), 0);
+        assertEq(actions.balanceOf(buyer), 1);
+        vm.prank(buyer);
+        actions.transferFrom(buyer, seller, _id(o));
+        assertEq(actions.ownerOf(_id(o)), seller);
+        assertEq(actions.balanceOf(buyer), 0);
     }
 
     function _assertMintLog(Order o, address to) internal {

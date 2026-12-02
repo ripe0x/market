@@ -513,7 +513,9 @@ contract Handler is Test {
             }
             e.escrowed = false;
             e.state = S_COMPLETED;
-            e.endOwner = ownerAtExec;
+            // The buyer's recipient takes the executed record and becomes the residual (D517).
+            e.modelOwner = recipient;
+            e.endOwner = recipient;
             accepted[5]++;
             return;
         }
@@ -897,7 +899,7 @@ contract Handler is Test {
         for (uint256 i; i < 5; ++i) ethSum += users[i].balance;
         ethSum += treasury.balance + artist.balance + address(art).balance;
 
-        uint256[5] memory liveOwned;
+        uint256[5] memory owned; // live orders plus kept executed records
 
         for (uint256 i; i < entries.length; ++i) {
             Entry storage e = entries[i];
@@ -930,9 +932,17 @@ contract Handler is Test {
                 assertEq(owner, e.modelOwner, "owner == model"); // exactly one owner, matching the model
                 assertTrue(owner != address(o), "token not self-owned");
                 int256 ui = _userIndex(owner);
-                if (ui >= 0) liveOwned[uint256(ui)]++;
+                if (ui >= 0) owned[uint256(ui)]++;
             } else {
-                assertTrue(!exists, "ended token burned"); // no token exists for an ended order
+                if (e.state == S_COMPLETED) {
+                    // An executed order keeps its token with the owner at execution.
+                    assertTrue(exists, "executed token kept");
+                    assertEq(owner, e.endOwner, "kept by end owner");
+                    int256 ui = _userIndex(owner);
+                    if (ui >= 0) owned[uint256(ui)]++;
+                } else {
+                    assertTrue(!exists, "canceled or expired token burned");
+                }
                 assertEq(o.residual(), e.endOwner, "residual == end owner");
             }
 
@@ -947,7 +957,7 @@ contract Handler is Test {
 
         // Actions.balanceOf(user) equals the number of live orders the model says the user owns.
         for (uint256 u; u < 5; ++u) {
-            assertEq(actions.balanceOf(users[u]), liveOwned[u], "balanceOf == live owned");
+            assertEq(actions.balanceOf(users[u]), owned[u], "balanceOf == live owned + executed kept");
         }
 
         // NFT custody for every real nft/rnft/art id

@@ -9,6 +9,32 @@ import {ExchangeAction} from "../actions/ExchangeAction.sol";
 import {ActionBase} from "../actions/ActionBase.sol";
 import {RoyaltyNFT} from "./utils/Mocks.sol";
 
+/// An action anyone may execute once to complete its order.
+contract OneShotAction is ActionBase {
+    constructor(Market m) ActionBase(m) {}
+
+    function onActivate(address order, bytes calldata) external view returns (bytes memory) {
+        _activating(order);
+        return "";
+    }
+
+    function onExecute(address, uint256, bytes calldata, bytes calldata, bytes calldata)
+        external
+        pure
+        returns (bool, bytes memory)
+    {
+        return (true, "");
+    }
+
+    function onRelease(address, address, bytes calldata, bytes calldata, bytes calldata)
+        external
+        pure
+        returns (bytes memory)
+    {
+        return "";
+    }
+}
+
 /// An action whose royalty answer burns all its gas. Activates with nothing, never completes.
 contract GasBombRoyaltyAction is ActionBase {
     constructor(Market m) ActionBase(m) {}
@@ -147,8 +173,8 @@ contract ActionsTokenSalesTest is Base {
         assertEq(alice.balance, a0 - 1 ether + 1.88 ether);
         assertEq(b0 - bob.balance, 2 ether);
         assertEq(address(o).balance, 0, "nothing left in the order");
-        vm.expectRevert();
-        actions.ownerOf(_id(o));
+        assertEq(actions.ownerOf(_id(o)), bob, "the buyer keeps the executed record");
+        assertEq(o.residual(), bob, "and is the residual of an order holding nothing");
     }
 
     function test_buyAndClaim_matchesAPlainSale() public {
@@ -445,5 +471,33 @@ contract ActionsTokenSalesTest is Base {
         vm.prank(alice);
         inner.execute(_in(ExchangeAction.SaleMode.Claim, alice, 0));
         assertEq(rnft.ownerOf(16), alice);
+    }
+
+    /// An order executed while a sale holds its Actions token leaves a record: nobody can buy it
+    /// as a live order, and the sale's ending owner gets it back.
+    function test_executedInnerOrder_cannotBeSold_returnsOnRelease() public {
+        OneShotAction once = new OneShotAction(market);
+        Order inner = _create(seller, _spec(address(once), 0, ""), 0);
+        vm.prank(seller);
+        actions.approve(address(exchange), _id(inner));
+        Order outer = _create(
+            seller, _spec(address(exchange), 0, _saleConfig(address(actions), _id(inner), _fixed(0.5 ether), 10_000)), 0
+        );
+        vm.prank(attacker);
+        inner.execute("");
+        assertEq(uint256(inner.state()), uint256(OrderState.Completed));
+        assertEq(actions.ownerOf(_id(inner)), address(outer), "the record stays in the sale");
+
+        uint256 a0 = alice.balance;
+        vm.prank(alice);
+        vm.expectRevert(ExchangeAction.ActionNotLive.selector);
+        outer.execute{value: 0.5 ether}(_in(ExchangeAction.SaleMode.BuyAndClaim, alice, 0.5 ether));
+        assertEq(alice.balance, a0);
+
+        vm.startPrank(seller);
+        outer.cancel();
+        outer.release(seller, "");
+        vm.stopPrank();
+        assertEq(actions.ownerOf(_id(inner)), seller);
     }
 }

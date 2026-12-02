@@ -219,8 +219,8 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
     }
 
     /// @notice Return an ended sale's escrowed token to the recipient its ending owner chooses.
-    /// Only that owner may trigger it. A canonical Actions token whose order is no longer live
-    /// cannot move, and reverts ActionNotLive.
+    /// Only that owner may trigger it. A held Actions token returns while its order is live or
+    /// executed (a kept record); one burned by cancel or expiry reverts ERC721NonexistentToken.
     function onRelease(address actor, address recipient, bytes calldata config, bytes calldata terms, bytes calldata)
         external
         returns (bytes memory)
@@ -229,7 +229,6 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         if (_side(config) != Side.Sale) revert NothingToRelease();
         if (actor != o.residual()) revert NotAuthorized();
         SaleConfig memory c = abi.decode(config, (SaleConfig));
-        if (address(c.nft) == address(actions) && !actions.isLive(c.tokenId)) revert ActionNotLive();
         _sendHeld(o, c.nft, c.tokenId, recipient);
         return "";
     }
@@ -387,7 +386,10 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
 
         bool claim = mode == SaleMode.BuyAndClaim;
         if (claim) _sendHeld(o, c.nft, c.tokenId, recipient);
-        else o.transferOwnership(recipient);
+        // The buyer always receives the order's Actions token: with `Buy` it owns the live order;
+        // with `BuyAndClaim` it keeps the executed record (D517) and becomes the residual of an
+        // order that holds nothing more. Proceeds go to `owner`, read before the move.
+        o.transferOwnership(recipient);
         _settle(o, q, owner);
         _pay(o, actor, value - q.price);
         // nftRecipient is zero when only the order's Actions token was sold (Actions emits Transfer).
