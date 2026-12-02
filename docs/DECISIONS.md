@@ -1,5 +1,11 @@
 # Decisions
 
+## An executed order keeps its Actions token, 2026-12-02
+
+| ID | Decision | Why and superseded boundary |
+| --- | --- | --- |
+| D517 | Execution no longer burns the order's Actions token. It stays with the owner at execution as a freely transferable record; cancel and expiry still burn. The residual is fixed when the order ends, so holding a kept token gives no authority: no cancel, execute, release or surplus, and `Actions.royaltyInfo` reports none. Both metadata sources carry a filterable `status` trait: built-in `live`, `busy`, `expired`, `executed`; `ActionsRenderer` `Live`, `Busy`, `Expired`, `Executed` (time left moved from the trait to the card). `ExchangeAction` still refuses to sell or bid on an Actions token whose order is not live, and its release now returns a held executed record (before, the burned token reverted `ActionNotLive`; a burned one now reverts `ERC721NonexistentToken`, an expired unfinalized one `InvalidTransfer`). Owner: "executed only, and they should have a filterable attribute to distinguish between them". | The owner wants executed actions to become artwork that trades on secondary markets. Only executed orders keep theirs: a cancel or expiry records nothing worth keeping and would flood wallets. Supersedes D514's "burned at every terminal transition". Kept with the owner at execution, so a listing's record goes to the seller (or whoever owned the order's Actions token when it executed), not the buyer; open if the owner prefers otherwise. Changes `Order`, `Actions` and `ExchangeAction` bytecode, so every deployment, including Sepolia sales-v1, needs a new release. Clients and indexers must read order state, not token existence, to tell live from executed. |
+
 ## A listing sells its order's Actions token, 2026-12-01
 
 The owner expected a listing to work as the primitive suggests: the buyer acquires the order's Actions token and claims the NFT, by default in one step. D514 kept the listing order's Actions token with the seller, so the protocol's central object took no part in its main trade. Full rationale: [docs/proposals/ACTIONS_TOKEN_SALES.md](proposals/ACTIONS_TOKEN_SALES.md). This section supersedes D514's rejection of an asking price and its `CoveredNFTPurchase` terms.

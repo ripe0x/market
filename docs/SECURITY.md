@@ -24,7 +24,7 @@ Experimental and unaudited. Automated tests and the author's adversarial review 
 3. Only the bound action acts as the order, only during execute or release; releases carry no ETH. No issuer, owner or residual call path exists. During an execution the bound action may also move the order's Actions token (`Order.transferOwnership`, D516); nothing else moves it without its owner's approval.
 4. Phase guard: one operation per order at a time; reentry reverts `Busy`; independent orders compose.
 5. `balance >= totalCredits`; execution payments, release and surplus withdrawal spend only `freeBalance`. Credits are created only during execution and survive every terminal state.
-6. Ownership: every live order has exactly one Actions token; only its owner cancels; terminal transitions record the ending owner as residual and burn; tokens move only while live and idle and never to their own order. Owner-only execution is enforced by the action (`_requireOwner`), not the core.
+6. Ownership: every live order has exactly one Actions token; only its owner cancels; terminal transitions record the ending owner as residual; cancel and expiry burn, execution keeps the token as a record (D517) whose holder gains no authority over the order; tokens move only while live and idle or once executed, and never to their own order. Owner-only execution is enforced by the action (`_requireOwner`), not the core.
 7. Exclusive deadline takes effect immediately without a keeper; anyone records expiry.
 8. A failed action, payment, delivery or burn reverts the whole execution.
 

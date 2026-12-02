@@ -149,7 +149,8 @@ contract Order {
 
     // ---- views ----
 
-    /// @notice Current owner of a live order.
+    /// @notice Current owner of a live order. After execution, the holder of its kept Actions token,
+    /// which gives no authority: the residual is fixed when the order ends.
     function owner() public view returns (address) {
         return actions.ownerOf(tokenId());
     }
@@ -329,10 +330,11 @@ contract Order {
 
     // ---- internals ----
 
-    /// @dev Records the ending owner when it is not the issuer, burns while still Live, then
-    /// enters the terminal state.
+    /// @dev Records the ending owner when it is not the issuer, then enters the terminal state.
+    /// An executed order keeps its Actions token as a record that stays with that owner; cancel
+    /// and expiry burn it while the order is still Live.
     function _end(OrderState s) private {
-        address o = actions.burn(tokenId());
+        address o = s == OrderState.Completed ? actions.ownerOf(tokenId()) : actions.burn(tokenId());
         if (o != issuer()) endOwner = o;
         state = s;
     }

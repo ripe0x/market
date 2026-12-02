@@ -1,9 +1,9 @@
 {
   "bid create, first token": "307242",
-  "bid execute": "182278",
+  "bid execute": "176489",
   "list, first token": "339294",
   "list, warm": "317406",
-  "sale buy (no claim)": "180073",
-  "sale claim": "105966",
-  "sale execute": "200462"
+  "sale buy (no claim)": "180191",
+  "sale claim": "102059",
+  "sale execute": "189873"
 }

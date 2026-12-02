@@ -1,5 +1,19 @@
 # Status
 
+## An executed order keeps its Actions token (D517), 2026-12-02
+
+Branch `claude/executed-actions-kept` from `main` `b8f882a`, not pushed, not deployed. Requested by the owner on 2026-12-02.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Every affected test file once | `forge test --match-path <file>` for each of `test/*.t.sol` (except `Gas`) and `test/review/*.t.sol` | All passed after updating 5 tests that asserted the old burn. New: execution keeps the token with the owner at execution (issuer-derived and stored owner); a holder after transfer cannot cancel, execute, release or take 1 ETH of surplus, which the residual then withdraws to the wei; royalty none; a nested sale holding an executed record refuses a buyer (ETH unchanged) and releases the record to its owner; both metadata sources mark `executed`, after the deadline too, and the card drops the last price. Invariant model now expects executed tokens to exist with the end owner and counts them in `balanceOf`. |
+| Gas | `forge test --match-path test/Gas.t.sol --isolate` | Sale execute 189,873 (was 200,462, -10,589); claim 102,059 (-3,907); bid execute 176,489 (-5,789); buy without claim 180,191 (+118, the transfer gate's extra state read). |
+| Sizes | `forge build --sizes` | Runtime Order 6,960, Actions 9,234, ExchangeAction 14,988, ActionsRenderer 10,691 bytes. |
+
+Lifecycle script `forge script script/ActionsLifecycle.s.sol` ran successfully, no broadcast.
+
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; mainnet fork tests; independent review; deployment; client and indexer (both treat a burn as the end of an order and must read order state instead).
+
 ## A listing sells its order's Actions token (D516), 2026-12-01
 
 Branch `claude/actions-token-sales` from `main` `af33093`, not pushed, not deployed. Requested and approved by the owner on 2026-12-01 (docs/proposals/ACTIONS_TOKEN_SALES.md). `CoveredNFTPurchase` and `AcquireAndExecute` removed.
