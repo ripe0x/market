@@ -811,12 +811,12 @@ contract ExchangeTest is Base {
         vm.expectRevert(ExchangeAction.ActionNotLive.selector);
         listing.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
 
-        // cancel still works; release reverts because the token cannot move
+        // cancel still works; release reverts while the expired token cannot move
         vm.prank(issuer);
         listing.cancel();
         assertEq(uint8(listing.state()), uint8(OrderState.Canceled));
         vm.prank(issuer);
-        vm.expectRevert(ExchangeAction.ActionNotLive.selector);
+        vm.expectRevert(Actions.InvalidTransfer.selector);
         listing.release(issuer, "");
     }
 

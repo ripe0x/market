@@ -30,9 +30,9 @@ Both layouts are fixed-size with the side first (`sideOf(order)`), so a sale con
 
 | Mode | Who | Effect |
 | --- | --- | --- |
-| `BuyAndClaim` | anyone but the owner | pays the asking price; the NFT goes to `recipient`; the order completes and its Actions token burns |
+| `BuyAndClaim` | anyone but the owner | pays the asking price; the NFT and the order's Actions token go to `recipient`; the order completes and `recipient` keeps the Actions token as an executed record and is the residual |
 | `Buy` | anyone but the owner | pays the asking price; the order's Actions token moves to `recipient`; the order stays live and keeps the NFT |
-| `Claim` | the owner only, no ETH | the NFT goes to `recipient`; the order completes and its Actions token burns |
+| `Claim` | the owner only, no ETH | the NFT goes to `recipient`; the order completes and its Actions token stays with the owner as an executed record |
 
 A buyer sends at least the price; the excess returns to the actor. Proceeds go to the owner of the order's Actions token at the moment of the sale. The royalty must not exceed `maxRoyaltyBps` of the price. `Exchanged.nftRecipient` is zero for `Buy`; Actions emits the `Transfer`.
 

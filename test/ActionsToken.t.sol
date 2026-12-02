@@ -34,7 +34,7 @@ contract HolderContract {
 }
 
 /// @notice Mechanics of the Actions ERC721: lazy owner, transfer guards, mint/burn authority and
-/// burning at every terminal transition. Uses the probe action (anyone may execute) so these tests
+/// burning on cancel and expiry (execution keeps the token). Uses the probe action (anyone may execute) so these tests
 /// isolate the token from any action's own executor rule.
 contract ActionsTokenTest is ProbeBase {
     uint64 constant DL = T0 + 1 days;
@@ -48,14 +48,60 @@ contract ActionsTokenTest is ProbeBase {
 
     // ===================== terminal burns =====================
 
-    function test_completionBurnsToken() public {
+    /// Execution keeps the Actions token as a transferable record. Holding it gives no authority:
+    /// the order cannot run again, and its leftovers stay with the owner at execution.
+    function test_executionKeepsToken_asARecordWithNoAuthority() public {
         Order o = _live(issuer);
-        assertEq(actions.ownerOf(_id(o)), issuer);
-        vm.prank(issuer);
+        vm.deal(address(o), 1 ether); // leftover ETH the residual controls
+        vm.prank(attacker);
         o.execute(runComplete(true));
         assertEq(uint8(o.state()), uint8(OrderState.Completed));
-        vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721NonexistentToken.selector, _id(o)));
-        actions.ownerOf(_id(o));
+        assertEq(actions.ownerOf(_id(o)), issuer, "kept by the owner at execution");
+        assertEq(actions.balanceOf(issuer), 1);
+        assertFalse(actions.isLive(_id(o)));
+        (address r, uint256 a) = actions.royaltyInfo(_id(o), 1 ether);
+        assertEq(r, address(0));
+        assertEq(a, 0);
+
+        vm.prank(issuer);
+        actions.transferFrom(issuer, attacker, _id(o));
+        assertEq(actions.ownerOf(_id(o)), attacker);
+        assertEq(actions.balanceOf(issuer), 0);
+        assertEq(o.owner(), attacker);
+        assertEq(o.residual(), issuer, "the residual stays the owner at execution");
+
+        vm.startPrank(attacker);
+        vm.expectRevert(Order.WrongState.selector);
+        o.cancel();
+        vm.expectRevert(Order.WrongState.selector);
+        o.execute(runComplete(true));
+        vm.expectRevert(Order.Unauthorized.selector);
+        o.withdrawSurplus(attacker, 1 ether);
+        vm.expectRevert(Order.Unauthorized.selector);
+        o.release(attacker, "");
+        vm.expectRevert(Actions.InvalidTransfer.selector);
+        actions.transferFrom(attacker, address(o), _id(o));
+        vm.stopPrank();
+
+        uint256 i0 = issuer.balance;
+        vm.prank(issuer);
+        o.withdrawSurplus(issuer, 1 ether);
+        assertEq(issuer.balance - i0, 1 ether, "the leftover goes to the owner at execution");
+        assertEq(actions.ownerOf(_id(o)), attacker, "and the record stays with its holder");
+    }
+
+    /// An order owned by someone other than its issuer keeps its stored owner after execution.
+    function test_executionKeepsAStoredOwner() public {
+        vm.prank(issuer);
+        Order o = market.create(_probeSpec(0), operator);
+        vm.prank(attacker);
+        o.execute(runComplete(true));
+        assertEq(actions.ownerOf(_id(o)), operator);
+        assertEq(o.residual(), operator);
+        vm.prank(operator);
+        actions.transferFrom(operator, issuer, _id(o));
+        assertEq(actions.ownerOf(_id(o)), issuer);
+        assertEq(o.residual(), operator);
     }
 
     function test_cancelBurnsToken() public {

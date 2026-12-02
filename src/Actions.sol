@@ -26,9 +26,11 @@ interface IActionRoyalty {
 
 /// @title Actions
 /// @notice ERC721 ownership of every order. The token id is the order's address. The
-/// order mints it once while activating and burns it as it ends. Until the first transfer the
-/// owner is derived (the issuer of a live order), so a mint to the issuer writes only the balance.
-/// A token moves only while its order is live, and never to the order itself.
+/// order mints it once while activating and burns it when canceled or expired. An executed
+/// order keeps its token as a freely transferable record that carries no authority over the
+/// order: the residual was fixed when it ended. Until the first transfer the owner is derived
+/// (the issuer of a live or executed order), so a mint to the issuer writes only the balance.
+/// A token moves only while its order is live or executed, and never to the order itself.
 contract Actions is ERC721, IERC2981 {
     using Strings for uint256;
     using Strings for address;
@@ -87,10 +89,12 @@ contract Actions is ERC721, IERC2981 {
         super._update(to, id, address(0));
     }
 
-    /// @notice ERC-2981, answered by the order's action. No answer, a revert, an answer above
-    /// the price or one with no receiver gives no royalty.
+    /// @notice ERC-2981, answered by the order's action while the order is Live. An executed
+    /// order's kept token, no answer, a revert, an answer above the price or one with no receiver
+    /// gives no royalty.
     function royaltyInfo(uint256 id, uint256 price) external view returns (address receiver, uint256 amount) {
         Order order = orderOf(id);
+        if (order.state() != OrderState.Live) return (address(0), 0);
         try IActionRoyalty(order.action()).royaltyOf{gas: ROYALTY_GAS}(address(order), price) returns (
             address r, uint256 a
         ) {
@@ -98,7 +102,8 @@ contract Actions is ERC721, IERC2981 {
         } catch {}
     }
 
-    /// @notice Only the order, as it ends, while still Live. Returns the owner it burned from.
+    /// @notice Only the order, as it is canceled or expires, while still Live. Returns the owner
+    /// it burned from.
     function burn(uint256 id) external returns (address from) {
         if (msg.sender != address(orderOf(id))) revert NotOrder();
         from = _update(address(0), id, address(0));
@@ -109,7 +114,8 @@ contract Actions is ERC721, IERC2981 {
         owner = super._ownerOf(id);
         if (owner == address(0) && id <= type(uint160).max && market.isOrder(address(uint160(id)))) {
             Order order = Order(payable(address(uint160(id))));
-            if (order.state() == OrderState.Live) owner = order.issuer();
+            OrderState s = order.state();
+            if (s == OrderState.Live || s == OrderState.Completed) owner = order.issuer();
         }
     }
 
@@ -117,7 +123,9 @@ contract Actions is ERC721, IERC2981 {
     function _update(address to, uint256 id, address auth) internal override returns (address) {
         if (to != address(0) && _ownerOf(id) != address(0)) {
             Order order = orderOf(id);
-            if (to == address(order) || !order.isLive()) revert InvalidTransfer();
+            if (to == address(order) || !(order.isLive() || order.state() == OrderState.Completed)) {
+                revert InvalidTransfer();
+            }
         }
         return super._update(to, id, auth);
     }
@@ -160,9 +168,16 @@ contract Actions is ERC721, IERC2981 {
             '"},{"trait_type":"deadline","value":"',
             end == 0 ? "perpetual" : end.toString(),
             '"},{"trait_type":"status","value":"',
-            order.isExpired() ? "expired" : order.phase() != Phase.Idle ? "busy" : "live",
+            _status(order),
             '"}]}'
         );
         return string.concat("data:application/json;base64,", Base64.encode(json));
+    }
+
+    /// @dev One of live, busy, expired, executed. A filterable trait; executed tokens are records.
+    function _status(Order order) private view returns (string memory) {
+        if (order.state() == OrderState.Completed) return "executed";
+        if (order.isExpired()) return "expired";
+        return order.phase() != Phase.Idle ? "busy" : "live";
     }
 }

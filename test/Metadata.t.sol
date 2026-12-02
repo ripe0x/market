@@ -125,6 +125,25 @@ contract MetadataTest is Base {
         actions.tokenURI(_id(o));
     }
 
+    /// An executed order keeps its Actions token; both metadata sources mark it with a filterable
+    /// status trait, even after its deadline, and the card stops showing its last live terms.
+    function test_executedOrder_isMarkedExecuted() public {
+        Order o = _listToken(seller, address(nft), _mintTo(seller, 12), _fixed(1 ether), uint64(T0 + 1 days));
+        vm.prank(buyer);
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
+        vm.warp(T0 + 2 days);
+        _has(_json(o), '{"trait_type":"status","value":"executed"}');
+
+        _useRenderer();
+        string memory j = _json(o);
+        _has(j, '{"trait_type":"status","value":"Executed"}');
+        _has(j, '"name":"Listing: Holds Test #12 (executed)"');
+        string memory svg = _svgOf(j);
+        _has(svg, "A record; owns nothing");
+        _hasNot(svg, "Price");
+        _hasNot(svg, "Owner may claim the NFT");
+    }
+
     // ---- admin ----
 
     function test_onlyAdminSetsRenderer_andFreezeIsFinal() public {
@@ -192,8 +211,9 @@ contract MetadataTest is Base {
         Order o = _listToken(seller, address(nft), 8, s, uint64(T0 + 20 days));
         vm.warp(T0 + 5 days);
         string memory j = _json(o);
-        _has(j, '{"trait_type":"status","value":"Live, 15d 0h left"}');
+        _has(j, '{"trait_type":"status","value":"Live"}');
         string memory svg = _svgOf(j);
+        _has(svg, "Live, 15d 0h left");
         _has(svg, "Price 1.5 ETH");
         _has(svg, "Owner may claim the NFT");
     }
@@ -222,7 +242,8 @@ contract MetadataTest is Base {
         exchange.cancelAsk(o); // issuer takes it off sale
         string memory j = _json(o);
         _has(j, '"name":"Listing: Holds Test #10"');
-        _has(j, '"value":"Live, 2h 0m left"');
+        _has(j, '{"trait_type":"status","value":"Live"}');
+        _has(_svgOf(j), "Live, 2h 0m left");
         _has(_svgOf(j), "Not for sale");
     }
 
@@ -265,6 +286,11 @@ contract MetadataTest is Base {
     }
 
     // ---- helpers ----
+
+    function _mintTo(address to, uint256 id) internal returns (uint256) {
+        nft.mint(to, id);
+        return id;
+    }
 
     function _svgOf(string memory json) internal pure returns (string memory) {
         bytes memory j = bytes(json);
