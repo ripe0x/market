@@ -140,9 +140,9 @@ contract MetadataTest is Base {
         _useRenderer();
         string memory j = _json(o);
         _has(j, '{"trait_type":"status","value":"Executed"}');
-        _has(j, '"name":"Listing: Holds Test #12 (executed)"');
+        _has(j, string.concat('"name":"Listing ', _short(address(o)), ' (executed)"'));
         string memory desc = j;
-        _has(desc, "Executed. A kept record. It owns nothing.");
+        _has(desc, "Held Test #12. Executed. A kept record. It owns nothing.");
         _hasNot(desc, "Price");
         _hasNot(desc, "Owner may claim the NFT");
     }
@@ -199,7 +199,9 @@ contract MetadataTest is Base {
         _useRenderer();
         Order o = _listSale(seller, 7, 1.25 ether);
         string memory j = _json(o);
-        _has(j, '"name":"Listing: Holds Test #7"');
+        // The name is the Actions token's own (kind and order address), never the held NFT's.
+        _has(j, string.concat('"name":"Listing ', _short(address(o)), '"'));
+        _has(j, "owned through this token. Holds Test #7. Live.");
         _has(j, '{"trait_type":"kind","value":"Listing"}');
         _has(j, '{"trait_type":"status","value":"Live"}');
         string memory desc = j;
@@ -230,7 +232,8 @@ contract MetadataTest is Base {
         o.execute(abi.encode(uint256(9), uint256(0), seller));
         vm.stopPrank();
         string memory j = _json(o);
-        _has(j, '"name":"Offer: Test any token"');
+        _has(j, '"name":"Offer 0x');
+        _has(j, "owned through this token. Test any token. Live");
         string memory desc = j;
         _has(desc, "Price 0.0125 ETH");
         _has(desc, "2 of 3 left");
@@ -244,7 +247,8 @@ contract MetadataTest is Base {
         vm.prank(issuer);
         exchange.cancelAsk(o); // issuer takes it off sale
         string memory j = _json(o);
-        _has(j, '"name":"Listing: Holds Test #10"');
+        _has(j, string.concat('"name":"Listing ', _short(address(o)), '"'));
+        _has(j, "Holds Test #10.");
         _has(j, '{"trait_type":"status","value":"Live"}');
         _has(j, "Live, 2h 0m left");
         _has(j, "Not for sale");
@@ -255,7 +259,7 @@ contract MetadataTest is Base {
         nft.mint(issuer, 11);
         Order und = _listToken(issuer, address(nft), 11, _fixed(1 ether), uint64(T0 + 1 days));
         Order listing = _listToken(issuer, address(actions), _id(und), _fixed(0.2 ether), 0);
-        _has(_json(listing), '"name":"Listing: Holds Market order 0x');
+        _has(_json(listing), "Holds Market order 0x");
     }
 
     function test_unknownActionIsLabelled() public {
@@ -263,7 +267,7 @@ contract MetadataTest is Base {
         StrangerAction a = new StrangerAction(market);
         Order o = _create(seller, _spec(address(a), 0, ""), 0);
         string memory j = _json(o);
-        _has(j, '"name":"Unrecognized action: 0x');
+        _has(j, string.concat('"name":"Unrecognized action ', _short(address(o)), '"'));
         _has(j, '{"trait_type":"kind","value":"Unrecognized action"}');
         _has(j, "Check before trading");
     }
@@ -275,7 +279,7 @@ contract MetadataTest is Base {
         Order o = _listToken(seller, address(evil), 1, _fixed(1 ether), 0);
         string memory j = _json(o);
         // Quotes, braces, angle brackets, slashes and ampersands are dropped; at most 24 chars kept.
-        _has(j, '"name":"Listing: Holds EvilscriptxscriptApe #1"');
+        _has(j, "Holds EvilscriptxscriptApe #1.");
         _hasNot(j, "<script>");
     }
 
@@ -285,7 +289,7 @@ contract MetadataTest is Base {
         bomb.mint(seller, 1);
         Order o = _listToken(seller, address(bomb), 1, _fixed(1 ether), 0);
         string memory j = _json(o);
-        _has(j, '"name":"Listing: Holds 0x');
+        _has(j, "owned through this token. Holds 0x");
     }
 
     /// The image is the score of the order's address, unchanged by kind, price, owner or state, and
@@ -371,4 +375,15 @@ contract MetadataTest is Base {
         if (c == "/") return 63;
         return 0;
     }
+
+    /// The renderer's short form of an address: first 6 and last 4 hex characters.
+    function _short(address a) internal pure returns (string memory) {
+        bytes memory h = bytes(vm.toLowercase(vm.toString(a)));
+        bytes memory out = new bytes(13);
+        for (uint256 i; i < 6; ++i) out[i] = h[i];
+        (out[6], out[7], out[8]) = (".", ".", ".");
+        for (uint256 i; i < 4; ++i) out[9 + i] = h[38 + i];
+        return string(out);
+    }
+
 }

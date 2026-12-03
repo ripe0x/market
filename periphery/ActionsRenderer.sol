@@ -16,8 +16,9 @@ import {ScoreRenderer} from "../scores/ScoreRenderer.sol";
 /// action, owner, price or state. The name, description and traits are drawn from live chain
 /// state: what the order does, its current price, and its time left. It knows the shipped actions
 /// by their fixed addresses; any other action is named "Unrecognized action" with its address, so
-/// an unknown action can never present itself as a listing, offer or reserved action. A sale
-/// order's name says which NFT it holds.
+/// an unknown action can never present itself as a listing, offer or reserved action. The name is
+/// the Actions token's own identity, its kind and order address ("Listing 0x7069...4034"), never the
+/// held NFT's name, so the two can't be confused; the description says what the order holds.
 ///
 /// Every string it emits is built from numbers, hex addresses and fixed text, except a
 /// collection's `name()`, which is reduced to letters, digits, spaces and `.-_` and truncated, so
@@ -54,9 +55,12 @@ contract ActionsRenderer is IActionsMetadata {
         Order order = actions.orderOf(id);
         Card memory c = _card(order);
         string memory status = _status(order);
-        string memory name = string.concat(c.kind, ": ", c.line1);
+        bool executed = order.state() == OrderState.Completed;
+        string memory name = string.concat(c.kind, " ", _short(address(order)));
+        // A listing's line names the NFT it holds, or held once executed.
+        if (keccak256(bytes(c.kind)) == keccak256("Listing")) c.line1 = string.concat(executed ? "Held " : "Holds ", c.line1);
         // An executed order's token is a kept record: say so instead of its last live terms.
-        if (order.state() == OrderState.Completed) {
+        if (executed) {
             name = string.concat(name, " (executed)");
             (c.line2, c.line3) = ("A kept record", "It owns nothing");
         }
@@ -64,7 +68,7 @@ contract ActionsRenderer is IActionsMetadata {
             '{"name":"',
             name,
             '","description":"A Market order, owned through this token. ',
-            string.concat(_statusLine(order, status), ". ", c.line2, ". ", c.line3, "."),
+            string.concat(c.line1, ". ", _statusLine(order, status), ". ", c.line2, ". ", c.line3, "."),
             '","image":"data:image/svg+xml;base64,',
             Base64.encode(bytes(score.svg(address(order)))),
             '","attributes":[{"trait_type":"kind","value":"',
@@ -91,7 +95,7 @@ contract ActionsRenderer is IActionsMetadata {
                 ExchangeAction.SaleConfig memory s = exchange.saleConfigOf(order);
                 (ExchangeAction.Schedule memory ask,,, bool active,) = exchange.askOf(order);
                 c.kind = "Listing";
-                c.line1 = string.concat("Holds ", _item(address(s.nft), s.tokenId));
+                c.line1 = _item(address(s.nft), s.tokenId);
                 c.line2 = active ? string.concat("Price ", _eth(exchange.priceAt(ask, block.timestamp))) : "Not for sale";
                 c.line3 = "Owner may claim the NFT";
             } else {
