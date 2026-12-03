@@ -72,7 +72,7 @@ contract ScorePreviews is Script {
         Market market = new Market(IActionsMetadata(address(meta)));
         ExchangeAction exchange = new ExchangeAction(market, new FeeConfig(me, me));
         ReservedAction reserved = new ReservedAction(market);
-        meta.setRenderer(new ActionsRenderer(market.actions(), exchange, reserved, r));
+        meta.setRenderer(new ActionsRenderer(market.actions(), r));
         Scores scores = new Scores(market, r);
 
         ExchangeAction.Schedule memory s = ExchangeAction.Schedule(0.5 ether, 0.5 ether, uint64(block.timestamp), uint64(block.timestamp));

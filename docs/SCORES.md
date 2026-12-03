@@ -10,7 +10,7 @@ Nothing here is deployed. Decision record: DECISIONS D518. Test record: STATUS.
 | --- | --- |
 | `scores/ScoreRenderer.sol` | Stateless, ownerless renderer: `svg(address)` (neutral, the token image), `svg(address, treatment)` (0 neutral, 1 black on white, 2 white on black), `rows(address)` |
 | `scores/Scores.sol` | The Scores ERC721: `claim`, `claimWithSignature`, `claimExecutedAction`, `archiveClaimant`, `svg`, `tokenURI` |
-| `periphery/ActionsRenderer.sol` | Actions metadata; its image is now `ScoreRenderer.svg(order)` |
+| `periphery/ActionsRenderer.sol` | Actions metadata from the order alone (D519); its image is `ScoreRenderer.svg(order)` |
 | `scores/reference/` | The approved Python reference (`score.py`, `render.py`, `validate_exports.py`), its corpus and design notes, and `check_contract_previews.py` |
 | `scores/web/` | Explorer (`index.html`, `app.mjs`, `chain.mjs`), shared modules `score.mjs` (art), `music.mjs` (notation), `midi.mjs`, `player.mjs`, `gif.mjs`, and tests |
 | `scores/previews/` | `index.html` contact sheet and `contract/`, the SVGs and tokenURIs returned by the contracts |
@@ -157,7 +157,7 @@ A static page; serve the folder with any static server and open `index.html`.
 
 ## Deployment (not executed)
 
-`script/Deploy.s.sol` now also deploys `ScoreRenderer` (no arguments) and `Scores(market, scoreRenderer)`. `ActionsRenderer` gains a fourth argument, `scoreRenderer`. All go through the CREATE2 deployer with the same salt. Steps, following the global chain-operations rules and only with the owner's approval:
+`script/Deploy.s.sol` now also deploys `ScoreRenderer` (no arguments) and `Scores(market, scoreRenderer)`. `ActionsRenderer` takes `(actions, scoreRenderer)` (D519). All go through the CREATE2 deployer with the same salt. Steps, following the global chain-operations rules and only with the owner's approval:
 
 1. Dry run from the signer: `forge script script/Deploy.s.sol --rpc-url https://mainnet.gateway.tenderly.co --account ripe0x`. Check the planned addresses and that Market, Order and Actions are unchanged.
 2. Broadcast in order: ScoreRenderer, then Scores, then ActionsRenderer. Then `ActionsMetadata.setRenderer(actionsRenderer)` and `Actions.refreshMetadata()` (the script does both when the signer is the metadata admin).

@@ -46,7 +46,7 @@ abstract contract Addresses is Script {
             _at(
                 abi.encodePacked(
                     type(ActionsRenderer).creationCode,
-                    abi.encode(market().actions(), exchange(), reserved(), scoreRenderer())
+                    abi.encode(market().actions(), scoreRenderer())
                 )
             )
         );
@@ -106,7 +106,7 @@ contract Deploy is Addresses {
         if (_absent(address(scoreRenderer()))) new ScoreRenderer{salt: SALT}();
         if (_absent(address(scores()))) new Scores{salt: SALT}(market(), scoreRenderer());
         if (_absent(address(renderer()))) {
-            new ActionsRenderer{salt: SALT}(market().actions(), exchange(), reserved(), scoreRenderer());
+            new ActionsRenderer{salt: SALT}(market().actions(), scoreRenderer());
         }
         (, address signer,) = vm.readCallers();
         if (address(metadata().renderer()) != address(renderer()) && signer == metadata().admin()) {

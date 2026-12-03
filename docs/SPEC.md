@@ -111,7 +111,7 @@ Anyone can call an action directly with any arguments. An implementation must au
 
 - `FillVerifier`: transient snapshot and outcome checks a caller can use around an execution.
 - `ActionsMetadata`: the deployed metadata source. A two-step admin may replace its renderer until `freeze()`, which is permanent (D515).
-- `ActionsRenderer`: JSON with an SVG card from live state for the shipped actions; any other action is labelled "Unrecognized action".
+- `ActionsRenderer`: the same JSON for every order, from the order alone (D519): name "Market Action 0x…", the core's description, the score of the order's address as the image, and issuer, action and status traits. It knows no action.
 
 ## Toolchain
 

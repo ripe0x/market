@@ -29,7 +29,7 @@ contract ScoresGasTest is Base {
         reserved = new ReservedAction(market);
         score = new ScoreRenderer();
         scores = new Scores(market, score);
-        meta.setRenderer(new ActionsRenderer(actions, exchange, reserved, score));
+        meta.setRenderer(new ActionsRenderer(actions, score));
     }
 
     function _render(string memory label, address a) internal view {

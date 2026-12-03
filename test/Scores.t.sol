@@ -136,7 +136,7 @@ contract ScoresTest is Base {
         reserved = new ReservedAction(market);
         score = new ScoreRenderer();
         scores = new Scores(market, score);
-        actionsRenderer = new ActionsRenderer(actions, exchange, reserved, score);
+        actionsRenderer = new ActionsRenderer(actions, score);
         meta.setRenderer(actionsRenderer);
         alice = vm.addr(alicePk);
     }
