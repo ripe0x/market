@@ -16,6 +16,8 @@ export function config(search = globalThis.location?.search ?? '') {
     ensRpc: q.get('ensRpc') ?? 'https://mainnet.gateway.tenderly.co',
     scores: q.get('scores'),
     fromBlock: BigInt(q.get('fromBlock') ?? 0),
+    // Local Anvil only: which unlocked test account acts (index or address); default the first.
+    account: q.get('account'),
   };
 }
 
@@ -32,7 +34,8 @@ const SCORES = [
   'error SignatureExpired()', 'error InvalidSignature()',
   'error ERC721InvalidSender(address)', 'error ERC721InvalidReceiver(address)', 'error ERC721NonexistentToken(uint256)',
 ];
-const MARKET = ['function isOrder(address) view returns (bool)'];
+const MARKET = ['function isOrder(address) view returns (bool)', 'function actions() view returns (address)'];
+const ACTIONS = ['function tokenURI(uint256) view returns (string)'];
 const ORDER = ['function state() view returns (uint8)'];
 const ORDER_STATES = ['none', 'live', 'executed', 'canceled', 'expired'];
 
@@ -58,7 +61,7 @@ export function explain(e) {
 export async function connectRead(cfg) {
   const v = await lib();
   const chain = v.defineChain({id: cfg.chainId, name: `Chain ${cfg.chainId}`, nativeCurrency: {name: 'Ether', symbol: 'ETH', decimals: 18}, rpcUrls: {default: {http: [cfg.rpc]}}});
-  const client = v.createPublicClient({chain, transport: v.http(cfg.rpc)});
+  const client = v.createPublicClient({chain, transport: v.http(cfg.rpc), pollingInterval: cfg.chainId === 31337 ? 300 : 4000});
   // ENS lives on Ethereum mainnet whatever chain Scores is on; viem's mainnet carries the resolver.
   const ens = v.createPublicClient({chain: v.chains.mainnet, transport: v.http(cfg.ensRpc)});
   const read = (address, abi, functionName, args = []) => client.readContract({address, abi: v.parseAbi(abi), functionName, args});
@@ -92,6 +95,9 @@ export async function status(ctx, subject) {
   const out = {deployed: true, owner, isOrder, orderState: null, claimant: null};
   if (isOrder) {
     out.orderState = ORDER_STATES[Number(await read(subject, ORDER, 'state'))];
+    // The order's Actions token card, as marketplaces see it.
+    const uri = await read(await read(market, MARKET, 'actions'), ACTIONS, 'tokenURI', [id]);
+    out.card = JSON.parse(atob(uri.slice(uri.indexOf(',') + 1)));
     if (out.orderState === 'executed') {
       const c = await read(cfg.scores, SCORES, 'archiveClaimant', [subject]);
       out.claimant = c === v.zeroAddress ? null : c;
@@ -126,8 +132,10 @@ export async function wallet(ctx) {
   }
   if (cfg.chainId === 31337) {
     const w = v.createWalletClient({chain, transport: v.http(cfg.rpc)});
-    const [account] = await w.request({method: 'eth_accounts'});
-    if (!account) throw Error('The local chain has no unlocked account.');
+    const accounts = await w.request({method: 'eth_accounts'});
+    const pick = cfg.account ?? '0';
+    const account = /^\d+$/.test(pick) ? accounts[Number(pick)] : accounts.find(a => a.toLowerCase() === pick.toLowerCase());
+    if (!account) throw Error('The local chain has no such unlocked account.');
     return {w, account: v.getAddress(account), local: true};
   }
   throw Error('No wallet found. Install a browser wallet to claim; viewing and listening need none.');

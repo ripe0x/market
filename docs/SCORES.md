@@ -132,7 +132,7 @@ A static page; serve the folder with any static server and open `index.html`.
 - **Settings** come from query parameters: `?chain=1&rpc=…&scores=0x…&fromBlock=…&ensRpc=…`. The default is mainnet through Tenderly's public gateway, with no Scores address.
 - **Status panel:** subject, ENS name, kind (address, or Market order and its state), Score owner, archive claimant. It offers only the actions that would succeed: claim your own score, sign a claim for a recipient, submit someone's signed claim, or claim an archive.
 - **Before the wallet opens**, every transaction is simulated, and reverts are explained in words. Nothing is sent without a click.
-- **Wallet:** the browser wallet; wrong networks are asked to switch. On a local Anvil chain (31337) without one, the explorer uses the chain's first unlocked test account.
+- **Wallet:** the browser wallet; wrong networks are asked to switch. On a local Anvil chain (31337) without one, the explorer uses an unlocked test account: the first, or the one `&account=` names (index or address). For an order address it also shows the order's Actions token card.
 - **Collection grid:** read from `Transfer` events out of the zero address. No indexer is involved, and eligibility always comes from contract reads.
 - **Loop:** 12 to 400 fresh random addresses, play and pause, frame duration in steps of 10 ms. GIF export at 600 to 2400 wide (up to 3360 high), default 96 frames, 200 ms, 1600 × 2240, infinite loop. It encodes one frame at a time with a progress bar and can be canceled between frames. GIF and PNG stay offchain.
 
@@ -150,7 +150,7 @@ A static page; serve the folder with any static server and open `index.html`.
 | Gas | `forge test --match-path test/ScoresGas.t.sol -vv` | See STATUS |
 
 **Not verified:**
-- Claim transactions through the explorer against deployed contracts. A local Anvil deploy was not run in this session; the claim logic is covered by the Foundry tests.
+- Claim transactions against a public deployment. On a local mainnet fork (Anvil, chain id 31337) `Deploy.s.sol` and `ScoresDemo.s.sol` were broadcast and the explorer's archive claim and own-address claim succeeded; the signed claim was not driven in the browser. On a mainnet fork, Anvil's default test accounts carry mainnet EIP-7702 delegation code (a sweeper whose `onERC721Received` makes OpenZeppelin's receiver check revert); clear it with `anvil_setCode <account> 0x` before testing.
 - Rendering on a real marketplace.
 - `prefers-reduced-motion` handling of the loop.
 - Audio quality on real speakers.

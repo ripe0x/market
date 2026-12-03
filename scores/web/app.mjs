@@ -49,6 +49,12 @@ function renderFacts(st) {
     if (st.isOrder && st.orderState === 'executed' && !st.owner) rows.push(['Archive claimant', st.claimant]);
   }
   $('facts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  if (st?.card) {
+    const dd = document.createElement('dd');
+    const img = Object.assign(document.createElement('img'), {src: st.card.image, alt: st.card.name, width: 120});
+    dd.append(img, Object.assign(document.createElement('p'), {className: 'note', textContent: `${st.card.name}. ${st.card.description}`}));
+    $('facts').append(Object.assign(document.createElement('dt'), {textContent: 'Actions token'}), dd);
+  }
 }
 
 function button(label, onClick, primary = false) {
