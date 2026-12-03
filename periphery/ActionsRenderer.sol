@@ -8,13 +8,16 @@ import {Actions, IActionsMetadata} from "../src/Actions.sol";
 import {Order, OrderState, Phase} from "../src/Order.sol";
 import {ExchangeAction} from "../actions/ExchangeAction.sol";
 import {ReservedAction} from "../actions/ReservedAction.sol";
+import {ScoreRenderer} from "../scores/ScoreRenderer.sol";
 
 /// @title ActionsRenderer
-/// @notice Renders an Actions token as JSON with an SVG card drawn from live chain state: what
-/// the order does, its current price, and its time left. It knows the shipped actions by their
-/// fixed addresses; any other action renders as "Unrecognized action" with its address, so an
-/// unknown action can never present itself as a listing, offer or reserved action. A sale order's
-/// card names the NFT it holds, since the card is what wallets show for the order's Actions token.
+/// @notice Renders an Actions token as JSON. The image is the score of the order's address from
+/// the shared `ScoreRenderer`, the same image its Scores token has; it never varies with the
+/// action, owner, price or state. The name, description and traits are drawn from live chain
+/// state: what the order does, its current price, and its time left. It knows the shipped actions
+/// by their fixed addresses; any other action is named "Unrecognized action" with its address, so
+/// an unknown action can never present itself as a listing, offer or reserved action. A sale
+/// order's name says which NFT it holds.
 ///
 /// Every string it emits is built from numbers, hex addresses and fixed text, except a
 /// collection's `name()`, which is reduced to letters, digits, spaces and `.-_` and truncated, so
@@ -28,6 +31,7 @@ contract ActionsRenderer is IActionsMetadata {
     Actions public immutable actions;
     ExchangeAction public immutable exchange;
     ReservedAction public immutable reserved;
+    ScoreRenderer public immutable score;
 
     uint256 private constant NAME_GAS = 50_000;
     uint256 private constant NAME_MAX = 24;
@@ -39,10 +43,11 @@ contract ActionsRenderer is IActionsMetadata {
         string line3;
     }
 
-    constructor(Actions actions_, ExchangeAction exchange_, ReservedAction reserved_) {
+    constructor(Actions actions_, ExchangeAction exchange_, ReservedAction reserved_, ScoreRenderer score_) {
         actions = actions_;
         exchange = exchange_;
         reserved = reserved_;
+        score = score_;
     }
 
     function tokenURI(uint256 id) external view returns (string memory) {
@@ -53,14 +58,15 @@ contract ActionsRenderer is IActionsMetadata {
         // An executed order's token is a kept record: say so instead of its last live terms.
         if (order.state() == OrderState.Completed) {
             name = string.concat(name, " (executed)");
-            (c.line2, c.line3) = ("Executed", "A record; owns nothing");
+            (c.line2, c.line3) = ("A kept record", "It owns nothing");
         }
         bytes memory json = abi.encodePacked(
             '{"name":"',
             name,
-            '","description":"A Market order, owned through this token. Details are read from the chain when shown.",',
-            '"image":"data:image/svg+xml;base64,',
-            Base64.encode(_svg(order, c, _statusLine(order, status))),
+            '","description":"A Market order, owned through this token. ',
+            string.concat(_statusLine(order, status), ". ", c.line2, ". ", c.line3, "."),
+            '","image":"data:image/svg+xml;base64,',
+            Base64.encode(bytes(score.svg(address(order)))),
             '","attributes":[{"trait_type":"kind","value":"',
             c.kind,
             '"},{"trait_type":"status","value":"',
@@ -125,34 +131,6 @@ contract ActionsRenderer is IActionsMetadata {
         uint256 end = order.deadline();
         if (keccak256(bytes(status)) != keccak256("Live") || end == 0) return status;
         return string.concat("Live, ", _left(end - block.timestamp), " left");
-    }
-
-    // ---- drawing ----
-
-    function _svg(Order order, Card memory c, string memory status) private pure returns (bytes memory) {
-        return abi.encodePacked(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="350" height="350" viewBox="0 0 350 350">',
-            '<rect width="350" height="350" fill="#0b0d0e"/><rect x="12" y="12" width="326" height="326" fill="none" stroke="#2a3136"/>',
-            '<g font-family="monospace" fill="#e6eef1">',
-            _text(28, 52, 13, "#8ea0a8", "MARKET ORDER"),
-            _text(28, 96, 22, "#e6eef1", c.kind),
-            _text(28, 150, 15, "#e6eef1", c.line1),
-            _text(28, 180, 15, "#e6eef1", c.line2),
-            _text(28, 210, 13, "#8ea0a8", c.line3),
-            _text(28, 290, 13, "#35d07f", status),
-            _text(28, 316, 11, "#8ea0a8", _short(address(order))),
-            "</g></svg>"
-        );
-    }
-
-    function _text(uint256 x, uint256 y, uint256 size, string memory fill, string memory body)
-        private
-        pure
-        returns (bytes memory)
-    {
-        return abi.encodePacked(
-            '<text x="', x.toString(), '" y="', y.toString(), '" font-size="', size.toString(), '" fill="', fill, '">', body, "</text>"
-        );
     }
 
     // ---- formatting ----

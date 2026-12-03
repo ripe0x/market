@@ -9,6 +9,8 @@ import {ReservedAction} from "../actions/ReservedAction.sol";
 import {FillVerifier} from "../periphery/FillVerifier.sol";
 import {ActionsMetadata} from "../periphery/ActionsMetadata.sol";
 import {ActionsRenderer} from "../periphery/ActionsRenderer.sol";
+import {ScoreRenderer} from "../scores/ScoreRenderer.sol";
+import {Scores} from "../scores/Scores.sol";
 import {IActionsMetadata} from "../src/Actions.sol";
 import {Artwork} from "../examples/Artwork.sol";
 
@@ -43,10 +45,19 @@ abstract contract Addresses is Script {
         return ActionsRenderer(
             _at(
                 abi.encodePacked(
-                    type(ActionsRenderer).creationCode, abi.encode(market().actions(), exchange(), reserved())
+                    type(ActionsRenderer).creationCode,
+                    abi.encode(market().actions(), exchange(), reserved(), scoreRenderer())
                 )
             )
         );
+    }
+
+    function scoreRenderer() internal pure returns (ScoreRenderer) {
+        return ScoreRenderer(_at(type(ScoreRenderer).creationCode));
+    }
+
+    function scores() internal pure returns (Scores) {
+        return Scores(_at(abi.encodePacked(type(Scores).creationCode, abi.encode(market(), scoreRenderer()))));
     }
 
     function feeConfig() internal pure returns (FeeConfig) {
@@ -73,9 +84,9 @@ abstract contract Addresses is Script {
 }
 
 /// @notice Deploys ActionsMetadata, Market (which deploys Actions and the Order implementation),
-/// FeeConfig, ExchangeAction, ReservedAction, FillVerifier
+/// FeeConfig, ExchangeAction, ReservedAction, FillVerifier, ScoreRenderer, Scores
 /// and ActionsRenderer, then points ActionsMetadata at the renderer when the signer is its admin.
-/// Only FeeConfig and ActionsMetadata have an admin. A contract already at its address is skipped,
+/// Only FeeConfig and ActionsMetadata have an admin; ScoreRenderer and Scores have none. A contract already at its address is skipped,
 /// so a partial run resumes and a repeat run sends nothing.
 ///
 ///   forge script script/Deploy.s.sol --rpc-url <rpc>                      # simulate
@@ -92,8 +103,10 @@ contract Deploy is Addresses {
         if (_absent(address(exchange()))) new ExchangeAction{salt: SALT}(market(), feeConfig());
         if (_absent(address(reserved()))) new ReservedAction{salt: SALT}(market());
         if (_absent(address(fillVerifier()))) new FillVerifier{salt: SALT}();
+        if (_absent(address(scoreRenderer()))) new ScoreRenderer{salt: SALT}();
+        if (_absent(address(scores()))) new Scores{salt: SALT}(market(), scoreRenderer());
         if (_absent(address(renderer()))) {
-            new ActionsRenderer{salt: SALT}(market().actions(), exchange(), reserved());
+            new ActionsRenderer{salt: SALT}(market().actions(), exchange(), reserved(), scoreRenderer());
         }
         (, address signer,) = vm.readCallers();
         if (address(metadata().renderer()) != address(renderer()) && signer == metadata().admin()) {
@@ -114,6 +127,8 @@ contract Deploy is Addresses {
         _log("FillVerifier", address(fillVerifier()));
         _log("ActionsMetadata", address(metadata()));
         _log("ActionsRenderer", address(renderer()));
+        _log("ScoreRenderer", address(scoreRenderer()));
+        _log("Scores ERC721", address(scores()));
     }
 
     function examples() external {

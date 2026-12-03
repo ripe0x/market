@@ -11,6 +11,7 @@ import {ReservedAction} from "../actions/ReservedAction.sol";
 import {ActionBase} from "../actions/ActionBase.sol";
 import {ActionsMetadata} from "../periphery/ActionsMetadata.sol";
 import {ActionsRenderer} from "../periphery/ActionsRenderer.sol";
+import {ScoreRenderer} from "../scores/ScoreRenderer.sol";
 
 /// A collection whose name tries to break out of JSON and SVG.
 contract HostileNameNFT is ERC721 {
@@ -77,6 +78,7 @@ contract MetadataTest is Base {
     address admin = makeAddr("metadataAdmin");
     ActionsMetadata meta;
     ActionsRenderer renderer;
+    ScoreRenderer score;
 
     event BatchMetadataUpdate(uint256 fromTokenId, uint256 toTokenId);
 
@@ -87,7 +89,8 @@ contract MetadataTest is Base {
         actions = market.actions();
         exchange = new ExchangeAction(market, fees);
         reserved = new ReservedAction(market);
-        renderer = new ActionsRenderer(actions, exchange, reserved);
+        score = new ScoreRenderer();
+        renderer = new ActionsRenderer(actions, exchange, reserved, score);
     }
 
     function _useRenderer() internal {
@@ -138,10 +141,10 @@ contract MetadataTest is Base {
         string memory j = _json(o);
         _has(j, '{"trait_type":"status","value":"Executed"}');
         _has(j, '"name":"Listing: Holds Test #12 (executed)"');
-        string memory svg = _svgOf(j);
-        _has(svg, "A record; owns nothing");
-        _hasNot(svg, "Price");
-        _hasNot(svg, "Owner may claim the NFT");
+        string memory desc = j;
+        _has(desc, "Executed. A kept record. It owns nothing.");
+        _hasNot(desc, "Price");
+        _hasNot(desc, "Owner may claim the NFT");
     }
 
     // ---- admin ----
@@ -199,9 +202,9 @@ contract MetadataTest is Base {
         _has(j, '"name":"Listing: Holds Test #7"');
         _has(j, '{"trait_type":"kind","value":"Listing"}');
         _has(j, '{"trait_type":"status","value":"Live"}');
-        string memory svg = _svgOf(j);
-        _has(svg, "Price 1.25 ETH");
-        _has(svg, "Owner may claim the NFT");
+        string memory desc = j;
+        _has(desc, "Price 1.25 ETH");
+        _has(desc, "Owner may claim the NFT");
     }
 
     function test_decliningListing_showsCurrentPrice_andTimeLeft() public {
@@ -212,10 +215,10 @@ contract MetadataTest is Base {
         vm.warp(T0 + 5 days);
         string memory j = _json(o);
         _has(j, '{"trait_type":"status","value":"Live"}');
-        string memory svg = _svgOf(j);
-        _has(svg, "Live, 15d 0h left");
-        _has(svg, "Price 1.5 ETH");
-        _has(svg, "Owner may claim the NFT");
+        string memory desc = j;
+        _has(desc, "Live, 15d 0h left");
+        _has(desc, "Price 1.5 ETH");
+        _has(desc, "Owner may claim the NFT");
     }
 
     function test_offerCard_countsExecutions() public {
@@ -228,9 +231,9 @@ contract MetadataTest is Base {
         vm.stopPrank();
         string memory j = _json(o);
         _has(j, '"name":"Offer: Test any token"');
-        string memory svg = _svgOf(j);
-        _has(svg, "Price 0.0125 ETH");
-        _has(svg, "2 of 3 left");
+        string memory desc = j;
+        _has(desc, "Price 0.0125 ETH");
+        _has(desc, "2 of 3 left");
     }
 
     function test_notForSaleListing_showsNotForSale() public {
@@ -243,8 +246,8 @@ contract MetadataTest is Base {
         string memory j = _json(o);
         _has(j, '"name":"Listing: Holds Test #10"');
         _has(j, '{"trait_type":"status","value":"Live"}');
-        _has(_svgOf(j), "Live, 2h 0m left");
-        _has(_svgOf(j), "Not for sale");
+        _has(j, "Live, 2h 0m left");
+        _has(j, "Not for sale");
     }
 
     function test_listingOfAnOrder_namesTheOrder() public {
@@ -262,7 +265,7 @@ contract MetadataTest is Base {
         string memory j = _json(o);
         _has(j, '"name":"Unrecognized action: 0x');
         _has(j, '{"trait_type":"kind","value":"Unrecognized action"}');
-        _has(_svgOf(j), "Check before trading");
+        _has(j, "Check before trading");
     }
 
     function test_hostileCollectionName_isSanitized() public {
@@ -283,6 +286,24 @@ contract MetadataTest is Base {
         Order o = _listToken(seller, address(bomb), 1, _fixed(1 ether), 0);
         string memory j = _json(o);
         _has(j, '"name":"Listing: Holds 0x');
+    }
+
+    /// The image is the score of the order's address, unchanged by kind, price, owner or state, and
+    /// carries no text.
+    function test_imageIsTheOrderAddressScore() public {
+        _useRenderer();
+        Order o = _listToken(seller, address(nft), _mintTo(seller, 13), _fixed(1 ether), uint64(T0 + 1 days));
+        string memory live = _svgOf(_json(o));
+        assertEq(live, score.svg(address(o)));
+        _hasNot(live, "<text");
+        vm.prank(buyer);
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
+        assertEq(_svgOf(_json(o)), live);
+        vm.prank(buyer);
+        actions.transferFrom(buyer, holder, _id(o));
+        assertEq(_svgOf(_json(o)), live);
+        Order bid = _bid(0.1 ether, 1, 0.1 ether);
+        assertEq(_svgOf(_json(bid)), score.svg(address(bid)));
     }
 
     // ---- helpers ----

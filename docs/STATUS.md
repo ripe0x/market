@@ -1,5 +1,35 @@
 # Status
 
+## Scores and the shared address artwork (D518), 2026-12-03
+
+Branch `claude/scores`, not pushed, not deployed. The core (`Market`, `Order`, `Actions`) is unchanged: same runtime sizes, and the deploy dry run plans the same Market address as Sepolia `0x386f…2D4D`. Architecture, notation and deployment steps: docs/SCORES.md.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Renderer parity | `forge test --match-path test/ScoreRenderer.t.sol` | 9 passed. All 605 fixture addresses × 3 treatments: SHA-256 and byte length of the raw SVG equal `test/fixtures/scores/vectors.json`. Fuzz 1,000 runs. |
+| Contract previews decode | `forge script script/ScorePreviews.s.sol`; `--sig "random()"`; `python3 scores/reference/check_contract_previews.py scores/previews/contract` | 454 contract-returned SVGs identical to the Python reference and decoded back to their addresses from the visible paths |
+| Scores | `forge test --match-path test/Scores.t.sol` | 21 passed (authorization, signatures, reservation of orders, archive lifecycle, reentrancy, metadata; list in SCORES.md) |
+| Actions metadata | `forge test --match-path test/Metadata.t.sol` | 16 passed, including the image being the order address's score through sale, execution and transfer |
+| Web modules | `node --test scores/web/test/*.test.mjs` | 10 passed (JS and contract parity, notation, MIDI, GIF) |
+| Browser | explorer on a local static server | View-only mode, playback and cleanup, ENS, five exports, no console errors |
+| Independent review | Separate agent, adversarial pass over `scores/`, `ActionsRenderer` and Deploy against the owner's requirements | No critical, high, medium or low finding. Notes: no explicit signature revocation (a signature is spent only by the mint or its deadline); the Score is not conveyed by transferring the executed Actions record, which wallets and marketplaces may find confusing. |
+| Scripts | `forge script script/Deploy.s.sol` (in-memory); `forge script script/ActionsLifecycle.s.sol` | Both ran; Deploy plans ScoreRenderer, Scores and the new ActionsRenderer |
+
+Gas (`forge test --match-path test/ScoresGas.t.sol -vv`, via-IR, 200 runs, one external call each, read gas at price 0):
+
+| Operation | Gas |
+| --- | --- |
+| `svg` neutral: zero address (sparsest), heaviest fixture, all-ones (longest SVG) | 1,270,849 / 1,852,817 / 2,175,948 |
+| `svg` neutral, 8 random | 1,650,851 to 1,945,447 |
+| `svg` black on white, same cases | 738,262 to 1,296,131 |
+| Actions `tokenURI`, live listing | 2,482,952 |
+| Scores `tokenURI`, address / archive | 1,488,887 and 1,851,359 / 2,385,503 |
+| `claim`, `claimWithSignature`, `claimExecutedAction` | 81,882 / 86,368 / 90,706 |
+
+SVG 782 to 2,598 bytes across the fixtures; tokenURI 2,149 to 4,129 bytes. Runtime sizes: ScoreRenderer 5,457, Scores 7,554, ActionsRenderer 8,535 bytes (was 10,691). Execution gas is unchanged: nothing is recorded or called at execution.
+
+Not run or unverified: claim transactions through the explorer against deployed contracts (a local Anvil broadcast was refused by this session's permission policy; the logic is covered by Foundry tests); live marketplace rendering; whole suite with `CANDIDATE_RUN=1`; listening quality on real speakers.
+
 ## An executed order keeps its Actions token (D517), 2026-12-02
 
 Merged to `main` as `a85abb4` (PR #25; CI forge and fork jobs passed). **Deployed on Sepolia 2026-12-02**, blocks 12,259,231 to 12,259,237; addresses, receipts, readbacks and Etherscan verification in DEPLOYMENT.md. Not deployed on mainnet. Requested by the owner on 2026-12-02; a listing's record goes to the buyer (owner, same day).
