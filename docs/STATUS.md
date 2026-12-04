@@ -1,6 +1,41 @@
 # Status
 
+## Approved artwork `shared-phrases-0.1.0` and Scores claims (D520), 2026-12-04
+
+Branch `claude/scores`, not deployed on any public chain. The core (`Market`, `Order`, `Actions`) is unchanged: runtime sizes 1,967 / 6,960 / 9,234 bytes, and the deploy dry run still plans Market `0x386f…2D4D`. Handoff: `docs/actions-scores-handoff/`. Details: docs/SCORES.md.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Handoff package | original folder: `node tools/verify-integrity.cjs`; `verify-reference.cjs`; `audit-numerics.cjs` | PASS: 64 files; reference outputs; 0 compatibility disagreements over 4,718,592 length and 310,013 start cases |
+| Renderer parity | `forge test --match-path test/ScoreRenderer.t.sol` | 28 passed: 986 addresses × 4 treatments (SHA-256 and length of the expected SVG from `golden.jsonl`); anchor, bridge and 40 rest windows for all 986; 13 numeric regressions present; caller, time, block and chain independence; 1,000-run fuzz bounds |
+| Contract outputs vs reference | `forge script script/ScorePreviews.s.sol` and `--sig "random()"`; `node --test scores/web/test/contract-parity.test.mjs` | 448 contract SVGs equal the reference's `render()` byte for byte and recover their address; 5 decoded tokenURIs carry the canonical image of their subject |
+| Scores | `forge test --match-path test/Scores.t.sol` | 29 passed: self, recipient, duplicate, zero recipient, stranger; signatures (relayer, replay by nonce, recipient, subject, deadline, wrong signer, malformed, expiry, chain, other collection); revocation by `cancelNonce`; rejected receiver keeps nonce and eligibility; wallet and archive signatures not interchangeable; zero subject; ERC-1271 wallet and self-call; EIP-7702 ECDSA; orders refused live, canceled and from their own activation callback; future order address; archive to the buyer, not seller or payer; bid transferred before execution with a delegated executor; partial, canceled, expired and failed executions; fake order; reentrant receiver; order as beneficiary; signed archive by relayer, bound to recipient and beneficiary, by an ERC-1271 beneficiary, rejected receiver; execution makes no Scores call; metadata traits and cross-collection image equality; unminted and out-of-range ids |
+| Actions metadata | `forge test --match-path test/Metadata.t.sol` | 10 passed |
+| Web modules | `node --test scores/web/test/*.test.mjs` | 11 passed: vendored reference hashes; handoff example SVGs; four treatments; SVG recovery; events determinism; PNG 1600 × 2240 decoded equal to `raster()`; GIF 1600 × 2240 decoded (frames, 20 cs delay, loop 0, pixel parity), defaults 100/1600/2240/200, progress and cancel; contract parity (2 tests) |
+| Scripts | `forge script script/Deploy.s.sol`; `forge script script/ActionsLifecycle.s.sol` | Both ran; Deploy plans the new ScoreRenderer, Scores and ActionsRenderer and logs version and code hashes |
+| Local rehearsal | :8545 Anvil (mainnet fork, chain 31337), impersonated senders: `Deploy.run`, `useScoreArt()`, `ScoresDemo` | Broadcast succeeded. Readback: `ScoreRenderer.svg(0xd8c4…3dd6)` equals the oracle; `Scores.market()` and `renderer()` correct; an existing Actions token's URI now carries the score image |
+| Browser | Explorer on the rehearsal with the local buyer account | Archive claim confirmed and ownership refreshed; own-address claim confirmed; revoke moved the wallet nonce 0 to 1; minted state offers no second mint; collection lists both mints after reload; SVG import recovered address and treatment; play and stop; no console errors |
+| Independent review | Separate agent, adversarial pass over `scores/`, Deploy and their core interactions against the handoff requirements | No critical, high or medium finding. Low: the archive beneficiary is whoever the committed action leaves holding the Actions token at completion (D517, by design); the `_restStart` nonnegativity is argued, not checked in code (a violation would clamp, never write out of bounds, and fail parity); the SVG byte bound is tight while the buffer bound has headroom |
+
+Gas (`forge test --match-path test/ScoresGas.t.sol -vv`; solc 0.8.30, via-IR, 200 runs, Prague; one external call each including the call into the renderer; reads at gas price 0):
+
+| Operation | Gas |
+| --- | --- |
+| `svg` canonical: zero address / all ones / first fixture | 691,813 / 1,091,129 / 954,125 |
+| `svg` canonical, 4 random | 879,299 to 1,101,196; other treatments within 1% |
+| Fixture corpus, 986 addresses, canonical | mean 1,074,475; max 1,697,971 (`0xd8c4e28b075c…`); max SVG 7,231 bytes |
+| Actions `tokenURI`, live listing | 1,430,605 |
+| Scores `tokenURI`: address / archive | 1,167,107 and 1,419,574 / 1,433,522 (5,641 to 7,197 bytes) |
+| `claim` / `claimWithSignature` / `claimExecutedAction` | 81,887 / 109,034 / 90,805 |
+| Deploy: ScoreRenderer / Scores / ActionsRenderer | 1,986,558 / 2,033,437 / 660,552 |
+
+Runtime sizes: ScoreRenderer 8,787, Scores 8,698, ActionsRenderer 2,640 bytes. Universal bound, derived from the grammar: 648 marks and 15,828 SVG bytes; the fixtures' maximum is 7,231. Rendering was 1.94 million gas for the first fixture before optimization (table lookups as `bytes32`, one word store per mark, bounded arithmetic unchecked). Execution gas is unchanged.
+
+Not run or unverified: any public deployment; marketplace ingestion; signed claims, wallet rejection and wrong network in a real browser wallet; whole suite with `CANDIDATE_RUN=1`. Migration: running `useScoreArt()` on Sepolia would replace the images of its existing Actions tokens (D515 cards today); not done.
+
 ## Scores and the shared address artwork (D518), 2026-12-03
+
+Superseded in part by D520: the art, the fixtures, the claim signatures and the web modules below are replaced. Kept for history.
 
 Branch `claude/scores`, not pushed, not deployed. The core (`Market`, `Order`, `Actions`) is unchanged: same runtime sizes, and the deploy dry run plans the same Market address as Sepolia `0x386f…2D4D`. Architecture, notation and deployment steps: docs/SCORES.md.
 

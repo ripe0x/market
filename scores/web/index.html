@@ -74,19 +74,18 @@ details summary{cursor:pointer;font-size:14px;color:var(--ink2)}
 
     <div class="row" role="group" aria-label="Listen">
       <button id="play" class="primary" aria-pressed="false">Play</button>
-      <label>Tempo <select id="bpm"><option>48</option><option selected>60</option><option>72</option><option>90</option></select></label>
       <label>Sound <select id="instrument"><option value="glass">Glass</option><option value="reed">Reed</option><option value="sine">Sine</option></select></label>
     </div>
     <p class="note" id="listen"></p>
 
-    <div class="row" role="group" aria-label="Export">
-      <label>Print <select id="treatment"><option value="neutral">Neutral</option><option value="bw">Black on white</option><option value="wb">White on black</option></select></label>
+    <div class="row" role="group" aria-label="Image">
+      <label>Treatment <select id="treatment"><option value="canonical">Canonical</option><option value="neutral">Neutral</option><option value="bw">Black on white</option><option value="wb">White on black</option></select></label>
       <button id="dlSvg">SVG</button>
       <label>PNG <select id="pngWidth"><option>1600</option><option>2400</option><option>3200</option></select></label>
       <button id="dlPng">PNG</button>
-      <button id="dlMidi">MIDI</button>
-      <button id="dlNotes">Notation</button>
+      <label class="file">Import SVG <input id="importSvg" type="file" accept=".svg,image/svg+xml"></label>
     </div>
+    <p class="note" id="importStatus" role="status" aria-live="polite"></p>
 
     <div class="claims" id="claims" aria-live="polite"></div>
     <div class="status" id="txStatus" role="status" aria-live="polite"></div>
@@ -104,10 +103,10 @@ details summary{cursor:pointer;font-size:14px;color:var(--ink2)}
     <p class="note" id="loopStatus" aria-live="off"></p>
   </div>
   <div class="controls">
-    <label>Addresses <input id="count" type="number" min="12" max="400" value="96"></label>
+    <label>Addresses <input id="count" type="number" min="12" max="512" value="100"></label>
     <label>Frame duration (ms) <input id="duration" type="number" min="20" max="2000" step="10" value="200"></label>
-    <label>GIF size <select id="gifWidth"><option value="600">600 × 840</option><option value="1200">1200 × 1680</option><option value="1600" selected>1600 × 2240</option><option value="2000">2000 × 2800</option><option value="2400">2400 × 3360</option></select></label>
-    <label>Print <select id="loopTreatment"><option value="neutral">Neutral</option><option value="bw">Black on white</option><option value="wb">White on black</option></select></label>
+    <label>GIF size <select id="gifWidth"><option value="1600" selected>1600 × 2240</option><option value="2000">2000 × 2800</option><option value="2400">2400 × 3360</option></select></label>
+    <label>Treatment <select id="loopTreatment"><option value="canonical">Canonical</option><option value="neutral">Neutral</option><option value="bw">Black on white</option><option value="wb">White on black</option></select></label>
     <div class="row"><button id="fresh">New addresses</button><button id="loopPlay" aria-pressed="true">Pause</button></div>
     <button id="gif" class="primary">Export GIF</button>
     <progress id="gifProgress" max="1" value="0" hidden></progress>
@@ -116,6 +115,11 @@ details summary{cursor:pointer;font-size:14px;color:var(--ink2)}
 </section>
 <div class="grid" id="loopGrid" style="margin-top:16px"></div>
 </main>
+<!-- Approved generator (shared-phrases-0.1.0), byte-pinned UMD. Classic scripts run before the
+     module and set globals ActionsScore, ActionsPhrases, ScoreGIF. Order matters: phrase needs score. -->
+<script src="./score-engine.js"></script>
+<script src="./phrase-engine.js"></script>
+<script src="./score-gif.js"></script>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

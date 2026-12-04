@@ -2,27 +2,28 @@
 
 Every Ethereum address has a score: a static image that encodes its 20 bytes, and a piece of music read from that image. `ScoreRenderer` draws it onchain for any address. Actions shows the score of each order's address as its token image. Scores is a separate permanent ERC721 that mints the one canonical collectible of an address. An executed order's final holder may mint that order's score as its archive.
 
-Nothing here is deployed. Decision record: DECISIONS D518. Test record: STATUS.
+Nothing here is deployed. Decision records: DECISIONS D518, D519, D520. Test record: STATUS. The approved artwork handoff, with its normative reference, specifications and oracle, is `docs/actions-scores-handoff/` (start at its `START_HERE.md`).
 
 ## Files
 
 | Path | What |
 | --- | --- |
-| `scores/ScoreRenderer.sol` | Stateless, ownerless renderer: `svg(address)` (neutral, the token image), `svg(address, treatment)` (0 neutral, 1 black on white, 2 white on black), `rows(address)` |
-| `scores/Scores.sol` | The Scores ERC721: `claim`, `claimWithSignature`, `claimExecutedAction`, `archiveClaimant`, `svg`, `tokenURI` |
+| `scores/ScoreRenderer.sol` | Stateless, ownerless renderer `shared-phrases-0.1.0`: `svg(address)` (canonical, the token image), `svg(address, treatment)` (0 canonical, 1 neutral, 2 black on white, 3 white on black), `VERSION()` |
+| `scores/Scores.sol` | The Scores ERC721: `claim`, `claimWithSignature`, `claimExecutedAction`, `claimExecutedActionWithSignature`, `cancelNonce`, `nonces`, `archiveClaimant`, `svg`, `tokenURI` |
 | `periphery/ActionsRenderer.sol` | Actions metadata from the order alone (D519); its image is `ScoreRenderer.svg(order)` |
-| `scores/reference/` | The approved Python reference (`score.py`, `render.py`, `validate_exports.py`), its corpus and design notes, and `check_contract_previews.py` |
-| `scores/web/` | Explorer (`index.html`, `app.mjs`, `chain.mjs`), shared modules `score.mjs` (art), `music.mjs` (notation), `midi.mjs`, `player.mjs`, `gif.mjs`, and tests |
-| `scores/previews/` | `index.html` contact sheet and `contract/`, the SVGs and tokenURIs returned by the contracts |
-| `test/fixtures/scores/vectors.json` | The handoff's 605-address SHA-256 fixtures, unchanged |
-| `script/ScorePreviews.s.sol` | Writes `scores/previews/contract/` from real contract calls; no broadcast |
+| `docs/actions-scores-handoff/` | The approved handoff, unchanged except that `fixtures/golden.jsonl` (18 MB) and the example PNGs and GIF are left out |
+| `test/fixtures/scores/shared-phrases.bin`, `derive.cjs` | SHA-256 and length of every expected SVG in `golden.jsonl` (986 addresses, four treatments) and its anchor, bridge and 40 rests, derived by `node test/fixtures/scores/derive.cjs <golden.jsonl>` |
+| `scores/web/` | Explorer and its tests |
+| `scores/previews/` | `contract/`, what the contracts returned (`script/ScorePreviews.s.sol`), and `index.html`, its contact sheet (`node scores/previews/build.cjs`) |
 | `script/ScoresDemo.s.sol` | Local Anvil only: a listing bought and claimed, so the explorer has an archive to claim |
 
 ## The artwork
 
-The art is the approved refined score. `scores/reference/render.py` is normative; `ScoreRenderer` copies its tables and serialization. Canvas 300 × 420, field transform `translate(30 48) scale(0.9375 1.04)`, neutral ground `#dedede`, sustained ink `#2b2b2b`, brief ink `#999999`. Ten logical rows of 64 lanes; no text, fonts, scripts or external resources. The image depends only on the 20 address bytes: never on the token id's owner, the order's action, price, state or chain.
+The art is the approved `shared-phrases-0.1.0`. `docs/actions-scores-handoff/reference/phrase-engine.js`, with its frozen `score-engine.js`, is normative; `spec/ARTWORK.md` and `spec/NUMERIC_PORT.md` describe it. Canvas 300 × 420, field transform `translate(30 48) scale(0.9375 1.04)`, ground `#dedede`, sustained ink `#2b2b2b`, brief ink `#999999`. Ten score rows of 64 lanes in five measures A B A B A; one rest window per voice and measure; every lane a separate 3.2-wide mark; a canonical accent ink (`#ba4938`, `#3756a4` or `#947025`) on the last A measure of one voice when byte 7 is under 26. No text, fonts, scripts or external resources. The image depends only on the 20 address bytes: never on the token id's owner, the order's action, price, state or chain.
 
-`ScoreRenderer` output equals the reference byte for byte for all 605 fixture addresses in all three treatments (SHA-256 of the raw UTF-8 SVG). The reference had already decoded each fixture back to its address from the visible paths alone, so the contract's output carries all 160 bits.
+How the contract draws it: the ten rows come from the frozen trace. Anchor and bridge come from voice areas; rest lengths and starts are integer arithmetic with the two binary64 corrections of `reference/corrections.json`. Each lane's occupied runs are toned by their full original length, lose the voice's rest windows, and split at the last A measure in the accent voice (in every treatment, as the reference does). Marks go into one buffer per fill, and paths are written in first-encountered fill order. There is no 64 × 300 grid. Bound: at most 5 runs per lane, 5 rest splits, 8 accent splits, so 648 marks of at most 24 bytes and an SVG of at most 15,828 bytes. The buffers are sized to that bound plus 32 bytes of slack for the one-word store per mark (the only assembly besides shrinking each buffer to its written length).
+
+`ScoreRenderer` output equals the reference byte for byte for all 986 fixture addresses in all four treatments (SHA-256 and length of the raw UTF-8 SVG), and its anchor, bridge and 40 rest windows equal the reference's for every one of them, including the 13 numeric regression addresses.
 
 ## Architecture decisions
 
@@ -38,21 +39,22 @@ The core is unchanged: `Market`, `Order` and `Actions` bytecode is identical to 
 
 Token id is `uint160(subject)`. No burn, pause, fee, royalty, owner or mutable state beyond ERC721 ownership. Transfers are ordinary ERC721 transfers and never change the subject. Ownership gives no rights over the subject address, its assets or any order. Out-of-range ids (above `2^160 - 1`) can never be minted, so `ownerOf` and `tokenURI` revert for them as for any unminted id.
 
-Metadata: name `Score 0x…` (checksummed), description, image `ScoreRenderer.svg(subject)`, traits `subject` and `origin` (`Address` or `Executed action`). Origin is derived from `Market.isOrder(subject)`, so it costs no storage.
+Metadata: name `Score 0x…` (checksummed), description, image `ScoreRenderer.svg(subject)`, traits `subject`, `renderer` (`shared-phrases-0.1.0`), `origin` (`Wallet claim` or `Action archive`) and, for an archive, `beneficiary`. Origin and beneficiary are derived from `Market.isOrder(subject)` and the order's fixed `residual()`, so they cost no storage.
 
 ### Who may mint which score
 
 | Subject | Path | Who | Recipient |
 | --- | --- | --- | --- |
 | Ordinary address | `claim(to)` | The subject itself (`msg.sender`) | Any `to` |
-| Ordinary address | `claimWithSignature(subject, recipient, deadline, sig)` | Anyone carrying the subject's EIP-712 `Claim(subject, recipient, deadline)` signature | The signed `recipient` |
-| Order of the bound Market | `claimExecutedAction(order, to)` | The order's `residual()`, once `state() == Completed` | Any `to` |
+| Ordinary address | `claimWithSignature(subject, recipient, nonce, deadline, sig)` | Anyone carrying the subject's EIP-712 `Claim(subject, recipient, nonce, deadline)` signature | The signed `recipient` |
+| Order of the bound Market | `claimExecutedAction(order, to)` | The order's beneficiary, its `residual()`, once `state() == Completed` | Any `to` |
+| Order of the bound Market | `claimExecutedActionWithSignature(order, recipient, nonce, deadline, sig)` | Anyone carrying the beneficiary's `ArchiveClaim(action, beneficiary, recipient, nonce, deadline)` signature | The signed `recipient` |
 | Zero address | none | nobody | none |
 
-- **Signatures:** EIP-712 domain `Scores`, version `1`, chain id and contract address. The subject's ECDSA signature is accepted. For a subject with code, an ERC-1271 answer is also accepted. Code length only decides whether to ask ERC-1271; it never grants anything on its own, and an EIP-7702 account can sign either way. `tx.origin` is never used.
-- **One-time use** comes from the canonical token itself: a subject's score mints once, so every signature for it is spent by the first successful claim. No nonce storage is needed.
-- **Revocation:** a signer who changes their mind before use can only mint first themselves or wait out the deadline. The explorer signs with a 7-day deadline.
-- **Minting:** all paths use `_safeMint`. State is written before the receiver hook, and every path re-checks token existence, so re-entering through `onERC721Received` or ERC-1271 cannot mint twice (tested).
+- **Signatures:** EIP-712 domain `Scores`, version `1`, chain id and contract address. The signer's ECDSA signature is accepted. For a signer with code, an ERC-1271 answer is also accepted, checked at claim time. Code length only decides whether to ask ERC-1271; it never grants anything on its own, and an EIP-7702 account can sign either way. `tx.origin` is never used. A signature from the order itself never works: orders have no key and no ERC-1271.
+- **Nonces:** `nonces(signer, purpose)`, purpose 0 for wallet claims and 1 for archive claims, so the two never share a sequence or a message type. A claim must sign the current nonce, which advances with the mint in the same call; a rejected receiver reverts both. `cancelNonce(purpose)` revokes every outstanding signature of that purpose.
+- **Order of checks:** the ordinary paths refuse the zero address and every order of `market` before reading any signature.
+- **Minting:** all paths use `_safeMint`. State is written before the receiver hook, and every path re-checks token existence, so re-entering through `onERC721Received` or ERC-1271 cannot mint twice (tested). A rejected receiver reverts the claim and leaves the score, the archive entitlement and the nonce available (tested).
 
 ### Archival claims need no new record (D517 already keeps one)
 
@@ -67,7 +69,8 @@ The handoff assumed execution burns the Action. Since D517 it does not: an execu
 
 - **Existing orders**, whether live, canceled, expired or executed, are refused on both ordinary paths by `Market.isOrder`. Registry membership is permanent.
 - **An order calling `claim()` for itself** through a custom action and `Order.call` is refused the same way (tested).
-- **Orders cannot sign.** They have no ERC-1271 function and no key.
+- **Orders cannot sign.** They have no ERC-1271 function and no key, and the reservation is checked before any signature.
+- **During activation:** `Market.create` sets `isOrder` before it calls `activate`, the only point where an action runs code for a new order, and an order cannot make calls while activating. A probe action that tries to claim its order's score from its activation callback is refused (tested).
 - **Future orders:** `Market.create` deploys each order with plain CREATE at `keccak(rlp(Market, nonce))`. Before creation that address has no code and nobody holds its key. Claiming it early needs a private key for a specific future address (2^160 work) or code at it, which only Market can place. The test `test_futureOrderAddress_cannotBePreempted` checks the next address.
 - **Address reuse:** Market cannot deploy twice at one nonce, and orders never self-destruct (no `SELFDESTRUCT` in `Order`), so one address is never two orders.
 - **One Market only:** a different Market deployment, such as an older Sepolia release or a future mainnet release, is not reserved. Its orders are ordinary addresses to this Scores. Such an order could mint its own score through a custom action, and then its own archival path would find the score taken. Ship a new Market release together with a new Scores, or accept this for orders of other releases.
@@ -80,93 +83,54 @@ Every mint is free apart from gas. There is no treasury, fee, pricing or withdra
 
 Scores binds one Market by immutable. Uniqueness and provenance are per chain: the same address renders the same everywhere, but a Sepolia mint means nothing on mainnet. There is no bridging.
 
-## Music: Scores notation v1 (`scores/web/music.mjs`)
+## Music
 
-**The score is read as a piano roll turned on its side: time runs down the field, pitch runs left to right.** The function is pure. It reads only the geometry, `rows(address)` and `toneRows(rows)`, so the same address gives the same ordered events whatever the print treatment, owner, chain or token. Version string: `scores-notation/1`. Any change to these rules is a new version.
-
-| Element | Rule |
-| --- | --- |
-| Time | 300 logical units; 12 units are one beat, so 25 beats in all. Row heights (18 to 48 units) are the durations. |
-| Voices | The 8 groups, left to right, are 8 voices, low to high. Voice 0 opens with the fixed anchor. |
-| Harmony | A measures sound the home field D E F A C; B measures sound its answer D F G A B♭. The fields share D, F and A. A B A B A is heard as statement, answer, return. B is the visual phrase shifted one group, so its motif passes to the neighbouring voice: imitation. |
-| Pitch | Each voice sits two field steps above the one to its left (held notes D2 to about G5). Where the voice's occupied lanes sit in its 8 lanes (their mean) adds 0, 1 or 2 steps: a mark further right sounds higher. |
-| Two layers | Dark (sustained) lanes form each voice's held layer. Light (brief) lanes form a short layer one octave (5 field steps) above. |
-| Notes | Rows top to bottom: a run of rows where a layer keeps the same lanes and pitch is one note. When the pitch is a common tone, the note ties across the barline. An empty layer is a rest; changed lanes re-articulate. |
-| Articulation | Held notes sound their full length. Brief notes sound half of it, at least 3 units. |
-| Dynamics | Velocity is 36 + 9 per occupied lane, minus 14 for brief notes, plus 6 on each measure's first row. Broad ribbons are loud; open motifs and interruptions are quiet. |
-| Density | A note exactly doubled for its whole length at the same pitch is dropped (unison merge). Where more than 10 notes would sound, the quietest brief notes starting there are dropped. The held layer is at most 8 notes by construction. |
-| Order | By start, then pitch, then voice. |
-
-Across the 605 fixtures a score has 23 to 77 events, 20% of them brief, and never more than 10 notes sounding at once.
-
-Example, the first 12 events of `0x5fa643273120aeba3445ef690db6222fde97a7c2` (70 events, 10 at most at once). The full sequence is `scores/web/test/golden-notation.json`, which a test holds fixed.
-
-| start | duration | sounding | voice | pitch | velocity | layer | phrase |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 60 | 60 | 0 | 40 | 78 | held | A |
-| 0 | 204 | 204 | 1 | 45 | 69 | held | A |
-| 0 | 60 | 60 | 2 | 48 | 69 | held | A |
-| 0 | 30 | 15 | 0 | 53 | 37 | brief | A |
-| 0 | 30 | 30 | 3 | 53 | 60 | held | A |
-| 0 | 30 | 15 | 1 | 57 | 46 | brief | A |
-| 0 | 60 | 60 | 4 | 60 | 87 | held | A |
-| 0 | 60 | 60 | 5 | 64 | 69 | held | A |
-| 0 | 30 | 30 | 6 | 65 | 69 | held | A |
-| 0 | 30 | 30 | 7 | 74 | 51 | held | A |
-| 30 | 30 | 30 | 3 | 53 | 63 | held | A |
-| 30 | 30 | 30 | 6 | 65 | 72 | held | A |
-
-Voice 1 holds A2 for 204 units: A is a common tone of both fields, so it ties through two barlines.
-
-**Performance settings** change only how the notation sounds, never the notation itself: tempo (default 60 BPM, 25 seconds), timbre (Glass, Reed, Sine) and MIDI program.
-
-- **Player** (`player.mjs`): Web Audio. It starts only from a click and draws a playhead synchronized to `AudioContext.currentTime`. `stop()` closes its own `AudioContext`, so nothing outlives playback.
-- **MIDI** (`midi.mjs`): format 1, 480 ticks per beat, 40 ticks per unit. Track 0 holds tempo, address and version; tracks 1 to 8 hold voices 0 to 7 on channels 0 to 7. It is built from the same event list as the player.
+Playback is the approved event mapping, `ActionsPhrases.events(address)` in the vendored `scores/web/phrase-engine.js`. It reads the same score rows and rest windows as the image, so pauses in the sound are the visible rests. Tempo is 66 to 84 BPM, fixed by byte 18. It is offchain only; the token image carries no audio or script. Playback starts only from a click, and stopping closes its `AudioContext`. The old `scores-notation/1` mapping, its MIDI export, notation JSON and tempo control are removed with the old art.
 
 ## Explorer (`scores/web/`)
 
 A static page; serve the folder with any static server and open `index.html`.
 
-- **No wallet or network needed** to view, listen, export (SVG in any treatment, PNG up to 3200 wide, MIDI, notation JSON) or make GIFs.
-- **Chain features** load viem 2.21.54 from esm.sh on first use: status, ENS (resolved on mainnet), the collection grid and claims.
-- **Settings** come from query parameters: `?chain=1&rpc=…&scores=0x…&fromBlock=…&ensRpc=…`. The default is mainnet through Tenderly's public gateway, with no Scores address.
-- **Status panel:** subject, ENS name, kind (address, or Market order and its state), Score owner, archive claimant. It offers only the actions that would succeed: claim your own score, sign a claim for a recipient, submit someone's signed claim, or claim an archive.
-- **Before the wallet opens**, every transaction is simulated, and reverts are explained in words. Nothing is sent without a click.
-- **Wallet:** the browser wallet; wrong networks are asked to switch. On a local Anvil chain (31337) without one, the explorer uses an unlocked test account: the first, or the one `&account=` names (index or address). For an order address it also shows the order's Actions token card.
-- **Collection grid:** read from `Transfer` events out of the zero address. No indexer is involved, and eligibility always comes from contract reads.
-- **Loop:** 12 to 400 fresh random addresses, play and pause, frame duration in steps of 10 ms. GIF export at 600 to 2400 wide (up to 3360 high), default 96 frames, 200 ms, 1600 × 2240, infinite loop. It encodes one frame at a time with a progress bar and can be canceled between frames. GIF and PNG stay offchain.
+- **Vendored reference:** `phrase-engine.js`, `score-engine.js` and `score-gif.js` are byte-identical copies of the handoff's `reference/`; a test checks their SHA-256 against `RELEASE.json`. `app.mjs`, `chain.mjs`, `image.mjs` (PNG), `gif.mjs` and `player.mjs` use them.
+- **No wallet or network needed** to view any address in all four treatments, listen, export SVG, PNG (1600 × 2240 by default) or GIF, or import an SVG.
+- **SVG import:** a native exported SVG is recovered to its address and treatment with the reference's `recoverSVG`; anything else is refused in words. Without an accent, canonical and neutral are the same bytes, so recovery may name canonical for a neutral export.
+- **GIF:** 100 addresses by default (the reference corpus or the loop's set), 1600 × 2240, 200 ms per frame, infinite repeat. It encodes one frame at a time from `raster()`, with a progress bar and cancel between frames.
+- **Chain features** load viem 2.21.54 from esm.sh on first use. Settings come from query parameters: `?chain=1&rpc=…&scores=0x…&fromBlock=…&ensRpc=…`.
+- **Status panel:** subject, ENS name, kind (address, or Market order and its state), Score owner, archive beneficiary, the order's Actions token card. It offers only the actions the reads say would succeed: claim your own score, sign a claim for a recipient, submit someone's signed claim, claim or sign an archive, see your nonces and revoke your signatures per purpose.
+- **Transactions:** every write is simulated before the wallet opens. The states shown are awaiting signature, pending, confirmed, rejected by the wallet, reverted (reason in words) and wrong network (offers a switch). Ownership is re-read after every write, so a claim completed elsewhere first is reported as such, never as success.
+- **Local Anvil (31337):** without a browser wallet, the explorer uses an unlocked account: the first, or the one `&account=` names.
+- **Collection grid:** read from `Transfer` events out of the zero address on page load.
 
 ## Verification
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Reference kit | `python scores/reference/score.py scores/reference/corpus.json`; handoff `node tools/check_browser.mjs` | 214 cases recovered; 1,815 JS parity checks |
-| Solidity parity | `forge test --match-path test/ScoreRenderer.t.sol` | 605 × 3 SHA-256 and byte lengths equal the fixtures; 1,000-run fuzz renders any address, rows tile 0 to 300 |
-| Contract previews | `forge script script/ScorePreviews.s.sol` and `--sig "random()"`, then `python3 scores/reference/check_contract_previews.py scores/previews/contract` | 454 contract SVGs (18 addresses × 3 treatments plus 400 random) equal the reference and decode back to their addresses |
-| Scores | `forge test --match-path test/Scores.t.sol` | 21 passed: self and recipient claims, duplicate, zero recipient, stranger, signatures (relayer, replay, recipient, subject, deadline, wrong signer, junk, expiry, chain, other contract), zero subject, ERC-1271 wallet, EIP-7702 ECDSA, live and canceled orders refused, future order address, archive to the buyer not the seller or payer, bid transferred before execution with a delegated executor, partly executed, canceled, expired and failed executions, fake order, plain address, reentrant receiver, order as residual, tokenURI and cross-collection image equality, unminted and out-of-range ids |
-| Actions metadata | `forge test --match-path test/Metadata.t.sol` | 16 passed; the image is the order address's score, unchanged by sale, execution and transfer |
-| Web modules | `node --test scores/web/test/*.test.mjs` | 10 passed: JS parity 1,815; contract parity 454; notation determinism, bounds and order for 605 fixtures; golden example; field per phrase; MIDI parse, pairing and timing; GIF frames, delay, loop, size and decoded pixel parity; validation; cancel |
-| Browser | Explorer served locally, driven in a browser | Render, playback start with a synchronized playhead, stop closes the AudioContext, ENS resolves `vitalik.eth` and explains an unknown name and invalid input, SVG, PNG 1600 × 2240, MIDI, notation and a 12-frame 600 × 840 GIF downloaded, no console errors |
-| Gas | `forge test --match-path test/ScoresGas.t.sol -vv` | See STATUS |
+| Handoff package | in the original package folder: `node tools/verify-integrity.cjs`, `node tools/verify-reference.cjs`, `node tools/audit-numerics.cjs` | All PASS: 64 pinned files; reference outputs; 4,718,592 length and 310,013 start cases with 0 compatibility disagreements. `golden.jsonl` SHA-256 `d2c756cf…4db9` |
+| Solidity parity | `forge test --match-path test/ScoreRenderer.t.sol` | 28 passed: 986 addresses × 4 treatments equal by SHA-256 and length; anchor, bridge and all 40 rest windows equal for all 986; the 13 numeric regressions are in the corpus; context independence; 1,000-run fuzz within 648 marks, 15,828 bytes, at most three paths |
+| Contract outputs | `forge script script/ScorePreviews.s.sol` and `--sig "random()"`, then `node --test scores/web/test/contract-parity.test.mjs` | 448 contract SVGs (12 fixed addresses × 4 and 400 random across the four treatments) equal `render()` and recover their address |
+| Scores | `forge test --match-path test/Scores.t.sol` | 29 passed (list in STATUS) |
+| Actions metadata | `forge test --match-path test/Metadata.t.sol` | 10 passed |
+| Web modules | `node --test scores/web/test/*.test.mjs` | 11 passed (list in STATUS) |
+| Browser | Explorer on the :8545 rehearsal | See STATUS |
+| Gas and sizes | `forge test --match-path test/ScoresGas.t.sol -vv`, `forge build --sizes` | See STATUS |
 
-**Not verified:**
-- Claim transactions against a public deployment. On a local mainnet fork (Anvil, chain id 31337) `Deploy.s.sol` and `ScoresDemo.s.sol` were broadcast and the explorer's archive claim and own-address claim succeeded; the signed claim was not driven in the browser. On a mainnet fork, Anvil's default test accounts carry mainnet EIP-7702 delegation code (a sweeper whose `onERC721Received` makes OpenZeppelin's receiver check revert); clear it with `anvil_setCode <account> 0x` before testing.
-- Rendering on a real marketplace.
-- `prefers-reduced-motion` handling of the loop.
-- Audio quality on real speakers.
+**Not verified:** a public deployment; marketplace ingestion of the SVG; the signed-claim flows in a real browser wallet (the local Anvil runs with impersonated accounts, which cannot sign); wallet rejection and wrong-network states in a browser; audio quality on real speakers.
 
-## Deployment (not executed)
+## Deployment (not executed on any public chain)
 
-`script/Deploy.s.sol` now also deploys `ScoreRenderer` (no arguments) and `Scores(market, scoreRenderer)`. `ActionsRenderer` takes `(actions, scoreRenderer)` (D519). All go through the CREATE2 deployer with the same salt. Steps, following the global chain-operations rules and only with the owner's approval:
+`script/Deploy.s.sol` deploys `ScoreRenderer` (no arguments), `Scores(market, scoreRenderer)` and `ActionsRenderer(actions, scoreRenderer)` through the CREATE2 deployer with the shared salt, after the core. Planned addresses from the dry run (same on every chain, given the same bytecode): ScoreRenderer `0xEed8BC155D56a1E78ABACfd7c4c86100996D8dD2`, Scores `0xB269B2563c14F24bEc4cb18d9914378563baEf36`, ActionsRenderer `0x0B3cF7dDc55c868BC3aa4e1dDd825E09D15f6b40`; Market stays `0x386f2362135191404232Dc871f81feEDa4ee2D4D`. The script logs `VERSION()` and the three runtime code hashes for readback.
 
-1. Dry run from the signer: `forge script script/Deploy.s.sol --rpc-url https://mainnet.gateway.tenderly.co --account ripe0x`. Check the planned addresses and that Market, Order and Actions are unchanged.
-2. Broadcast in order: ScoreRenderer, then Scores, then ActionsRenderer. Then `ActionsMetadata.setRenderer(actionsRenderer)` and `Actions.refreshMetadata()` (the script does both when the signer is the metadata admin).
-3. Read back:
-   - `Scores.market()` and `Scores.renderer()`;
-   - `ActionsRenderer.score()`;
-   - `ScoreRenderer.svg(a)` for two fixture addresses against `vectors.json`;
+`run` never repoints Actions metadata. `useScoreArt()` does, signed by the metadata admin: it calls `ActionsMetadata.setRenderer(actionsRenderer)` and `Actions.refreshMetadata()`, which **changes the image of every existing Actions token of that deployment**. Sepolia's current Actions tokens show D515 cards; running it there replaces them. That needs the owner's decision per chain.
+
+Steps, following the global chain-operations rules and only with the owner's approval:
+
+1. Dry run from the signer: `forge script script/Deploy.s.sol --rpc-url https://mainnet.gateway.tenderly.co --account ripe0x`. Check the planned addresses, that Market, Order and Actions are unchanged, and the logged version and code hashes.
+2. Broadcast the same command with `--broadcast --verify`. Read back:
+   - `Scores.market()`, `Scores.renderer()`, `ActionsRenderer.score()`, `ScoreRenderer.VERSION()`;
+   - `ScoreRenderer.svg(a)` for two fixture addresses against `node docs/actions-scores-handoff/tools/oracle.cjs <a> canonical svg`;
    - `Scores.eip712Domain()`.
+3. Only if the owner decides to: `forge script script/Deploy.s.sol --sig "useScoreArt()" --rpc-url <rpc> --account ripe0x --broadcast`, then read `ActionsMetadata.renderer()` and one Actions `tokenURI`.
 4. Decide whether to `freeze()` ActionsMetadata to make the Actions art final.
-5. Point the explorer at the deployment: `?chain=1&scores=<Scores>&fromBlock=<deploy block>`.
+5. Point the explorer at the deployment: `?chain=<id>&scores=<Scores>&fromBlock=<deploy block>`.
 
-On an existing Sepolia deployment, Market, Order and Actions bytecode is unchanged. The same run adds only ScoreRenderer, Scores and the new ActionsRenderer and repoints metadata; no new core release is needed.
+Local rehearsal: on the :8545 Anvil (mainnet fork, chain id 31337) the same `run` and `useScoreArt` were broadcast with impersonated senders, then `ScoresDemo`; see STATUS.

@@ -8,7 +8,7 @@ Market is a permissionless, execution-agnostic Ethereum protocol in which every 
 - `actions/` holds the shared implementations: `ActionBase`, `ExchangeAction` (sales and bids), `FeeConfig`, `CoveredNFTPurchase`, `ReservedAction`.
 - `reservations/` holds the proposed `IReservedActionTarget` and the `ReservedActionTarget` helper.
 - `periphery/` holds contracts Market never calls: `AcquireAndExecute`, `FillVerifier`, and the metadata source `ActionsMetadata` (mutable renderer, freezable) with `ActionsRenderer` (D515). `Actions` only reads `tokenURI` from it, with a built-in fallback.
-- `scores/` holds `ScoreRenderer` (the canonical address artwork, stateless) and `Scores` (one ERC721 per address; archives for executed orders), the Python reference, the web explorer and music modules (`scores/web`, tests: `node --test scores/web/test/*.test.mjs`) and contract-rendered previews. See `docs/SCORES.md`.
+- `scores/` holds `ScoreRenderer` (the canonical address artwork, stateless) and `Scores` (one ERC721 per address; archives for executed orders), the web explorer with the vendored approved reference (`scores/web`, tests: `node --test scores/web/test/*.test.mjs`) and contract-rendered previews. The approved artwork handoff (normative reference, specs, oracle) is `docs/actions-scores-handoff/`; never edit it. See `docs/SCORES.md`.
 - `examples/` holds `Artwork`, a palette and renderer reservation target.
 - `test/` holds Foundry tests; shared setup in `test/utils/`.
 - `script/` holds `Deploy.s.sol` (dry run by default), `ActionsLifecycle.s.sol` (local simulated lifecycles) and `rehearse.sh` (local Anvil rehearsal).

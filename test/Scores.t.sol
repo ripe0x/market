@@ -72,6 +72,39 @@ contract SelfClaimAction is ActionBase {
     }
 }
 
+/// Probes the reservation at activation: records whether Market already marks the order, and
+/// tries every claim path that names the order before it goes live.
+contract ActivationProbe is ActionBase {
+    Scores immutable scores;
+    bool public markedDuringActivation;
+    bytes4 public signedClaimError;
+
+    constructor(Market m, Scores s) ActionBase(m) {
+        scores = s;
+    }
+
+    function onActivate(address order, bytes calldata) external returns (bytes memory) {
+        _activating(order);
+        markedDuringActivation = market.isOrder(order);
+        try scores.claimWithSignature(order, address(this), 0, block.timestamp, new bytes(65)) {}
+        catch (bytes memory err) {
+            signedClaimError = bytes4(err);
+        }
+        return "";
+    }
+
+    function onExecute(address, uint256, bytes calldata, bytes calldata, bytes calldata) external pure returns (bool, bytes memory) {
+        return (false, "");
+    }
+
+    function onRelease(address, address, bytes calldata, bytes calldata, bytes calldata) external pure returns (bytes memory) {
+        return "";
+    }
+}
+
+/// Has no ERC-721 receiver hook, so a safe mint to it reverts.
+contract NoReceiver {}
+
 /// Looks like an executed order whose residual is the attacker, but Market never created it.
 contract FakeOrder {
     address immutable who;
@@ -190,6 +223,51 @@ contract ScoresTest is Base {
     // ---- signatures ----
 
     function _digest(Scores s, address subject, address recipient, uint256 deadline) internal view returns (bytes32) {
+        return _digest(s, subject, recipient, 0, deadline);
+    }
+
+    function _digest(Scores s, address subject, address recipient, uint256 nonce, uint256 deadline)
+        internal
+        view
+        returns (bytes32)
+    {
+        return _typed(
+            s,
+            keccak256(
+                abi.encode(
+                    keccak256("Claim(address subject,address recipient,uint256 nonce,uint256 deadline)"),
+                    subject,
+                    recipient,
+                    nonce,
+                    deadline
+                )
+            )
+        );
+    }
+
+    function _archiveDigest(Scores s, address order, address beneficiary, address recipient, uint256 nonce, uint256 deadline)
+        internal
+        view
+        returns (bytes32)
+    {
+        return _typed(
+            s,
+            keccak256(
+                abi.encode(
+                    keccak256(
+                        "ArchiveClaim(address action,address beneficiary,address recipient,uint256 nonce,uint256 deadline)"
+                    ),
+                    order,
+                    beneficiary,
+                    recipient,
+                    nonce,
+                    deadline
+                )
+            )
+        );
+    }
+
+    function _typed(Scores s, bytes32 structHash) internal view returns (bytes32) {
         (, string memory name, string memory version, uint256 chainId, address verifying,,) = s.eip712Domain();
         bytes32 domain = keccak256(
             abi.encode(
@@ -199,9 +277,6 @@ contract ScoresTest is Base {
                 chainId,
                 verifying
             )
-        );
-        bytes32 structHash = keccak256(
-            abi.encode(keccak256("Claim(address subject,address recipient,uint256 deadline)"), subject, recipient, deadline)
         );
         return keccak256(abi.encodePacked("\x19\x01", domain, structHash));
     }
@@ -215,29 +290,30 @@ contract ScoresTest is Base {
         uint256 deadline = block.timestamp + 1 hours;
         bytes memory sig = _sign(alicePk, _digest(scores, alice, holder, deadline));
         vm.prank(attacker); // anyone may relay
-        scores.claimWithSignature(alice, holder, deadline, sig);
+        scores.claimWithSignature(alice, holder, 0, deadline, sig);
         assertEq(scores.ownerOf(uint160(alice)), holder);
 
-        // Replay: spent with the mint.
-        vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721InvalidSender.selector, address(0)));
-        scores.claimWithSignature(alice, holder, deadline, sig);
+        // Replay: the nonce advanced with the mint.
+        assertEq(scores.nonces(alice, scores.WALLET()), 1);
+        vm.expectRevert(Scores.BadNonce.selector);
+        scores.claimWithSignature(alice, holder, 0, deadline, sig);
     }
 
     function test_signedClaim_isBoundToRecipientSubjectDeadline() public {
         uint256 deadline = block.timestamp + 1 hours;
         bytes memory sig = _sign(alicePk, _digest(scores, alice, holder, deadline));
         vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(alice, attacker, deadline, sig);
+        scores.claimWithSignature(alice, attacker, 0, deadline, sig);
         vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(attacker, holder, deadline, sig);
+        scores.claimWithSignature(attacker, holder, 0, deadline, sig);
         vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(alice, holder, deadline + 1, sig);
+        scores.claimWithSignature(alice, holder, 0, deadline + 1, sig);
         // Signed by someone else for alice.
         bytes memory wrong = _sign(0xBAD, _digest(scores, alice, holder, deadline));
         vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(alice, holder, deadline, wrong);
+        scores.claimWithSignature(alice, holder, 0, deadline, wrong);
         vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(alice, holder, deadline, hex"1234");
+        scores.claimWithSignature(alice, holder, 0, deadline, hex"1234");
     }
 
     function test_signedClaim_expires() public {
@@ -245,7 +321,7 @@ contract ScoresTest is Base {
         bytes memory sig = _sign(alicePk, _digest(scores, alice, holder, deadline));
         skip(1 hours + 1);
         vm.expectRevert(Scores.SignatureExpired.selector);
-        scores.claimWithSignature(alice, holder, deadline, sig);
+        scores.claimWithSignature(alice, holder, 0, deadline, sig);
     }
 
     function test_signedClaim_isBoundToChainAndContract() public {
@@ -253,16 +329,16 @@ contract ScoresTest is Base {
         bytes memory sig = _sign(alicePk, _digest(scores, alice, holder, deadline));
         Scores other = new Scores(market, score);
         vm.expectRevert(Scores.InvalidSignature.selector);
-        other.claimWithSignature(alice, holder, deadline, sig);
+        other.claimWithSignature(alice, holder, 0, deadline, sig);
         vm.chainId(block.chainid + 1);
         vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(alice, holder, deadline, sig);
+        scores.claimWithSignature(alice, holder, 0, deadline, sig);
     }
 
     function test_zeroSubject_neverMints() public {
         uint256 deadline = block.timestamp + 1 hours;
-        vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(address(0), holder, deadline, new bytes(65));
+        vm.expectRevert(Scores.ZeroSubject.selector);
+        scores.claimWithSignature(address(0), holder, 0, deadline, new bytes(65));
         // Still renders.
         assertGt(bytes(scores.svg(address(0))).length, 0);
     }
@@ -272,13 +348,13 @@ contract ScoresTest is Base {
         uint256 deadline = block.timestamp + 1 hours;
         // A signature from the wallet's owner, checked by the wallet itself.
         bytes memory sig = _sign(alicePk, _digest(scores, address(w), address(w), deadline));
-        scores.claimWithSignature(address(w), address(w), deadline, sig);
+        scores.claimWithSignature(address(w), address(w), 0, deadline, sig);
         assertEq(scores.ownerOf(uint160(address(w))), address(w));
 
         Wallet1271 w2 = new Wallet1271(alice);
         bytes memory bad = _sign(0xBAD, _digest(scores, address(w2), address(w2), deadline));
         vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(address(w2), address(w2), deadline, bad);
+        scores.claimWithSignature(address(w2), address(w2), 0, deadline, bad);
         // The contract may also act for itself.
         w2.claim(scores, address(w2));
         assertEq(scores.ownerOf(uint160(address(w2))), address(w2));
@@ -288,8 +364,144 @@ contract ScoresTest is Base {
     function test_delegatedEoa_ecdsaStillWorks() public {
         vm.etch(alice, abi.encodePacked(hex"ef0100", address(0xff)));
         uint256 deadline = block.timestamp + 1 hours;
-        scores.claimWithSignature(alice, holder, deadline, _sign(alicePk, _digest(scores, alice, holder, deadline)));
+        scores.claimWithSignature(alice, holder, 0, deadline, _sign(alicePk, _digest(scores, alice, holder, deadline)));
         assertEq(scores.ownerOf(uint160(alice)), holder);
+    }
+
+    // ---- nonces and purposes ----
+
+    function test_cancelNonce_revokesOutstandingSignatures() public {
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes memory sig = _sign(alicePk, _digest(scores, alice, holder, 0, deadline));
+        uint8 wallet = scores.WALLET();
+        vm.prank(alice);
+        scores.cancelNonce(wallet);
+        vm.expectRevert(Scores.BadNonce.selector);
+        scores.claimWithSignature(alice, holder, 0, deadline, sig);
+        // Only alice's own wallet sequence moved.
+        assertEq(scores.nonces(alice, scores.ARCHIVE()), 0);
+        assertEq(scores.nonces(holder, scores.WALLET()), 0);
+        scores.claimWithSignature(alice, holder, 1, deadline, _sign(alicePk, _digest(scores, alice, holder, 1, deadline)));
+        assertEq(scores.ownerOf(uint160(alice)), holder);
+        vm.expectRevert(Scores.BadNonce.selector);
+        scores.cancelNonce(2);
+    }
+
+    /// A rejected safe receiver reverts the whole claim: the nonce and the score stay available.
+    function test_rejectedReceiver_keepsNonceAndEligibility() public {
+        address sink = address(new NoReceiver());
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes memory sig = _sign(alicePk, _digest(scores, alice, sink, 0, deadline));
+        vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721InvalidReceiver.selector, sink));
+        scores.claimWithSignature(alice, sink, 0, deadline, sig);
+        assertEq(scores.nonces(alice, scores.WALLET()), 0);
+        vm.prank(alice);
+        vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721InvalidReceiver.selector, sink));
+        scores.claim(sink);
+        scores.claimWithSignature(alice, holder, 0, deadline, _sign(alicePk, _digest(scores, alice, holder, 0, deadline)));
+        assertEq(scores.ownerOf(uint160(alice)), holder);
+    }
+
+    /// A wallet claim signature is never an archive claim signature, and the reverse.
+    function test_walletAndArchiveSignaturesAreNotInterchangeable() public {
+        Order o = _listSale(seller, 1, 1 ether);
+        _buyAndClaim(o, buyer, alice, 1 ether);
+        assertEq(scores.archiveClaimant(address(o)), alice);
+        uint256 deadline = block.timestamp + 1 hours;
+        // Alice's wallet claim for herself cannot mint the order's archive.
+        bytes memory walletSig = _sign(alicePk, _digest(scores, alice, holder, 0, deadline));
+        vm.expectRevert(Scores.InvalidSignature.selector);
+        scores.claimExecutedActionWithSignature(address(o), holder, 0, deadline, walletSig);
+        // Her archive signature cannot mint her own score.
+        bytes memory archiveSig = _sign(alicePk, _archiveDigest(scores, address(o), alice, holder, 0, deadline));
+        vm.expectRevert(Scores.InvalidSignature.selector);
+        scores.claimWithSignature(alice, holder, 0, deadline, archiveSig);
+        // Both still work for their own purpose, each on its own nonce.
+        scores.claimExecutedActionWithSignature(address(o), holder, 0, deadline, archiveSig);
+        scores.claimWithSignature(alice, holder, 0, deadline, walletSig);
+        assertEq(scores.ownerOf(_id(o)), holder);
+        assertEq(scores.ownerOf(uint160(alice)), holder);
+        assertEq(scores.nonces(alice, scores.WALLET()), 1);
+        assertEq(scores.nonces(alice, scores.ARCHIVE()), 1);
+    }
+
+    // ---- signed archive claims ----
+
+    function test_signedArchive_byRelayer_boundToRecipientAndBeneficiary() public {
+        Order o = _listSale(seller, 1, 1 ether);
+        _buyAndClaim(o, attacker, alice, 1 ether); // the payer is a relayer; alice is entitled
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes memory sig = _sign(alicePk, _archiveDigest(scores, address(o), alice, holder, 0, deadline));
+        vm.startPrank(attacker);
+        vm.expectRevert(Scores.InvalidSignature.selector);
+        scores.claimExecutedActionWithSignature(address(o), attacker, 0, deadline, sig);
+        // The seller (issuer) and the payer cannot authorize it.
+        uint256 sellerPk = 0x5E11E8;
+        bytes memory other = _sign(sellerPk, _archiveDigest(scores, address(o), vm.addr(sellerPk), holder, 0, deadline));
+        vm.expectRevert(Scores.InvalidSignature.selector);
+        scores.claimExecutedActionWithSignature(address(o), holder, 0, deadline, other);
+        // Expired.
+        vm.warp(deadline + 1);
+        vm.expectRevert(Scores.SignatureExpired.selector);
+        scores.claimExecutedActionWithSignature(address(o), holder, 0, deadline, sig);
+        vm.warp(T0);
+        scores.claimExecutedActionWithSignature(address(o), holder, 0, deadline, sig);
+        vm.stopPrank();
+        assertEq(scores.ownerOf(_id(o)), holder);
+        // Claimed: no beneficiary is left, so a replay is refused before its signature is read.
+        vm.expectRevert(Scores.NotEntitled.selector);
+        scores.claimExecutedActionWithSignature(address(o), holder, 1, deadline, sig);
+    }
+
+    function test_signedArchive_contractWalletBeneficiary_andRejectedReceiver() public {
+        Wallet1271 w = new Wallet1271(alice);
+        Order o = _listSale(seller, 1, 1 ether);
+        _buyAndClaim(o, buyer, address(w), 1 ether);
+        assertEq(scores.archiveClaimant(address(o)), address(w));
+        uint256 deadline = block.timestamp + 1 hours;
+        address sink = address(new NoReceiver());
+        bytes memory toSink = _sign(alicePk, _archiveDigest(scores, address(o), address(w), sink, 0, deadline));
+        vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721InvalidReceiver.selector, sink));
+        scores.claimExecutedActionWithSignature(address(o), sink, 0, deadline, toSink);
+        assertEq(scores.archiveClaimant(address(o)), address(w), "still eligible");
+        assertEq(scores.nonces(address(w), scores.ARCHIVE()), 0);
+        scores.claimExecutedActionWithSignature(
+            address(o), address(w), 0, deadline, _sign(alicePk, _archiveDigest(scores, address(o), address(w), address(w), 0, deadline))
+        );
+        assertEq(scores.ownerOf(_id(o)), address(w));
+    }
+
+    /// Market marks an order before its action's activation callback runs, so a claim naming the
+    /// order from inside that callback is already refused.
+    function test_reservationPrecedesActivationCallback() public {
+        ActivationProbe probe = new ActivationProbe(market, scores);
+        Order o = _create(seller, _spec(address(probe), 0, ""), 0);
+        assertTrue(probe.markedDuringActivation());
+        assertEq(probe.signedClaimError(), Scores.ActionSubject.selector);
+        assertTrue(market.isOrder(address(o)));
+    }
+
+    /// Execution never calls Scores.
+    function test_executionMakesNoScoresCall() public {
+        Order o = _listSale(seller, 1, 1 ether);
+        vm.expectCall(address(scores), "", 0);
+        _buyAndClaim(o, buyer, buyer, 1 ether);
+        assertEq(uint8(o.state()), uint8(OrderState.Completed));
+    }
+
+    /// An archive mint that fails at the receiver leaves the executed order and its entitlement
+    /// as they were; the archive stays claimable to another recipient.
+    function test_rejectedArchiveReceiver_keepsEntitlement() public {
+        Order o = _listSale(seller, 1, 1 ether);
+        address sink = address(new NoReceiver());
+        _buyAndClaim(o, buyer, buyer, 1 ether);
+        vm.prank(buyer);
+        vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721InvalidReceiver.selector, sink));
+        scores.claimExecutedAction(address(o), sink);
+        assertEq(scores.archiveClaimant(address(o)), buyer);
+        vm.prank(buyer);
+        scores.claimExecutedAction(address(o), buyer);
+        assertEq(scores.ownerOf(_id(o)), buyer);
     }
 
     // ---- reservation of Action subjects ----
@@ -301,9 +513,9 @@ contract ScoresTest is Base {
         vm.prank(seller);
         vm.expectRevert(Scores.ActionSubject.selector);
         o.execute(abi.encode(false, address(0)));
-        // No signature path either: orders have no ERC-1271 and no key.
-        vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(address(o), seller, block.timestamp + 1, new bytes(65));
+        // No signature path either: the reservation is checked before any signature.
+        vm.expectRevert(Scores.ActionSubject.selector);
+        scores.claimWithSignature(address(o), seller, 0, block.timestamp + 1, new bytes(65));
     }
 
     function test_futureOrderAddress_cannotBePreempted() public {
@@ -311,7 +523,7 @@ contract ScoresTest is Base {
         address next = vm.computeCreateAddress(address(market), vm.getNonce(address(market)));
         bytes memory forged = _sign(0xBAD, _digest(scores, next, attacker, block.timestamp + 1));
         vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(next, attacker, block.timestamp + 1, forged);
+        scores.claimWithSignature(next, attacker, 0, block.timestamp + 1, forged);
         Order o = _listSale(seller, 1, 1 ether);
         assertEq(address(o), next);
         vm.expectRevert(Scores.NotExecuted.selector);
@@ -401,8 +613,8 @@ contract ScoresTest is Base {
         vm.expectRevert(Scores.NotExecuted.selector);
         scores.claimExecutedAction(address(c), seller);
         // Still reserved: the canceled order's own address cannot take the ordinary path.
-        vm.expectRevert(Scores.InvalidSignature.selector);
-        scores.claimWithSignature(address(c), seller, block.timestamp + 1, new bytes(65));
+        vm.expectRevert(Scores.ActionSubject.selector);
+        scores.claimWithSignature(address(c), seller, 0, block.timestamp + 1, new bytes(65));
 
         // Expired and finalized.
         Order e = _listToken(seller, address(nft), _mintTo(seller, 5), _fixed(1 ether), uint64(T0 + 1 days));
@@ -471,7 +683,10 @@ contract ScoresTest is Base {
         vm.prank(alice);
         scores.claim(alice);
         string memory j = _json(scores.tokenURI(uint160(alice)));
-        _has(j, '{"trait_type":"origin","value":"Address"}');
+        _has(j, '{"trait_type":"origin","value":"Wallet claim"}');
+        _has(j, '{"trait_type":"renderer","value":"shared-phrases-0.1.0"}');
+        _has(j, string.concat('{"trait_type":"subject","value":"', vm.toString(alice), '"}'));
+        _hasNot(j, "beneficiary");
         _has(j, '"name":"Score 0x');
         assertEq(_svgOf(j), score.svg(alice));
 
@@ -481,7 +696,8 @@ contract ScoresTest is Base {
         vm.prank(buyer);
         scores.claimExecutedAction(address(o), buyer);
         string memory sj = _json(scores.tokenURI(_id(o)));
-        _has(sj, '{"trait_type":"origin","value":"Executed action"}');
+        _has(sj, '{"trait_type":"origin","value":"Action archive"}');
+        _has(sj, string.concat('{"trait_type":"beneficiary","value":"', vm.toString(buyer), '"}'));
         assertEq(_svgOf(sj), actionImage, "one address, one image in both collections");
         assertEq(_svgOf(_json(actions.tokenURI(_id(o)))), actionImage);
     }
@@ -521,6 +737,10 @@ contract ScoresTest is Base {
         bytes memory b64 = new bytes(end - start);
         for (uint256 i; i < b64.length; ++i) b64[i] = j[start + i];
         return string(Base64Decode.decode(b64));
+    }
+
+    function _hasNot(string memory hay, string memory needle) internal pure {
+        assertEq(_find(bytes(hay), bytes(needle)), type(uint256).max, needle);
     }
 
     function _has(string memory hay, string memory needle) internal pure {

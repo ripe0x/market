@@ -11,7 +11,7 @@ import {console} from "forge-std/Script.sol";
 /// the explorer has an executed order whose archive the buyer may claim, plus a live listing.
 ///
 ///   forge script script/ScoresDemo.s.sol --sig "run(address,address)" <seller> <buyer> \
-///     --rpc-url http://127.0.0.1:8745 --broadcast --unlocked --sender <seller>
+///     --rpc-url http://127.0.0.1:8545 --broadcast --unlocked --sender <seller>
 contract ScoresDemo is Addresses {
     function run(address seller, address buyer) external {
         require(block.chainid == 31337, "local only");

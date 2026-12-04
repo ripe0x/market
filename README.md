@@ -57,7 +57,7 @@ src/           Market, Order (with IAction), Actions: the core
 actions/       ActionBase, ExchangeAction, FeeConfig, ReservedAction
 reservations/  IReservedActionTarget and the ReservedActionTarget helper
 periphery/     FillVerifier, ActionsMetadata, ActionsRenderer
-scores/        ScoreRenderer and Scores (contracts), reference, web explorer, previews
+scores/        ScoreRenderer and Scores (contracts), web explorer, previews
 examples/      Artwork (palette and renderer reservations)
 test/          unit, regression, invariant and gas tests; test/fork: mainnet fork
 script/        Deploy.s.sol, ActionsLifecycle.s.sol, rehearse.sh

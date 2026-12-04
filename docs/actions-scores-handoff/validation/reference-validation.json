@@ -1,0 +1,93 @@
+{
+  "status": "PASS",
+  "sourceSha256": {
+    "reference/phrase-engine.js": "4ec30c70b6f194ca6d878dc16a076fbe61d74e0653633d53714b0e8b47e1f7e2",
+    "reference/score-engine.js": "5f56162837d8d1aee2cc4e686313e81f73752e722b16d0a5ee1f5206b30d1fe9",
+    "reference/score-gif.js": "d34b0294d7ce14238ca76ae0c57526db21ef887b87a90e2666891100d4133523"
+  },
+  "checks": {
+    "goldenSVGs": 3944,
+    "goldenStructures": 986,
+    "goldenEvents": 986,
+    "strictSVGs": 3952,
+    "nativeRecoveries": 3944,
+    "exactReproductions": 3944,
+    "repeatedRenders": 3944,
+    "originalStatesPreserved": 986,
+    "anchorVoicesUncut": 986,
+    "paletteGeometryMatches": 2958,
+    "boundedRestStructures": 986,
+    "audioSchedules": 986,
+    "rasterPixelsCompared": 113928,
+    "tamperedSVGsRejected": 12,
+    "invalidInputsRejected": 9
+  },
+  "engineVersion": "shared-phrases-0.1.0",
+  "distinctAddresses": 986,
+  "fixtureGroups": {
+    "original-reference": 12,
+    "opening-byte": 256,
+    "repeated-byte": 256,
+    "single-bit": 160,
+    "single-zero-bit": 160,
+    "unselected": 100,
+    "color-boundary": 6,
+    "bridge-parity": 4,
+    "alignment-byte": 6,
+    "phase-byte": 6,
+    "accent-voice": 8,
+    "silence-pair": 8,
+    "numeric-regression": 13
+  },
+  "metrics": {
+    "coverage": {
+      "min": 0.09966666666666668,
+      "max": 0.6698333333333334
+    },
+    "retainedSourceInk": {
+      "min": 0.5301464254952627,
+      "max": 1
+    },
+    "svgBytes": {
+      "min": 1976,
+      "max": 7231
+    },
+    "rectangles": {
+      "min": 80,
+      "max": 317
+    },
+    "inkPaths": {
+      "max": 3
+    },
+    "accentedAddresses": 449
+  },
+  "invariants": {
+    "sourceLanePitch": 4,
+    "sourceMarkWidth": 3.2,
+    "canvas": [
+      300,
+      420
+    ],
+    "field": [
+      30,
+      48,
+      240,
+      312
+    ],
+    "transform": "translate(30 48) scale(0.9375 1.04)",
+    "neutralInk": [
+      "#999999",
+      "#2b2b2b"
+    ],
+    "maxSVGElements": 6
+  },
+  "limitations": [
+    "Native exported SVG grammar only; no optical raster recovery.",
+    "This validates JavaScript and SVG output, not a Solidity port or gas usage.",
+    "Collection samples are deterministic test addresses, not a measured distribution of future mints."
+  ],
+  "fixturesSha256": {
+    "addresses": "335459fd6d35f5539fab12cbb1dd0f625dd04491424641c66d507c038297e814",
+    "golden": "d2c756cf1faf5fad3948bc4e019f1e85f4a13ffdee4935a76aceaa1a2b384db9"
+  }
+}

@@ -84,13 +84,18 @@ abstract contract Addresses is Script {
 }
 
 /// @notice Deploys ActionsMetadata, Market (which deploys Actions and the Order implementation),
-/// FeeConfig, ExchangeAction, ReservedAction, FillVerifier, ScoreRenderer, Scores
-/// and ActionsRenderer, then points ActionsMetadata at the renderer when the signer is its admin.
-/// Only FeeConfig and ActionsMetadata have an admin; ScoreRenderer and Scores have none. A contract already at its address is skipped,
-/// so a partial run resumes and a repeat run sends nothing.
+/// FeeConfig, ExchangeAction, ReservedAction, FillVerifier, ScoreRenderer, Scores and
+/// ActionsRenderer. Only FeeConfig and ActionsMetadata have an admin; ScoreRenderer and Scores have
+/// none. A contract already at its address is skipped, so a partial run resumes and a repeat run
+/// sends nothing.
 ///
-///   forge script script/Deploy.s.sol --rpc-url <rpc>                      # simulate
-///   forge script script/Deploy.s.sol --sig "examples()" --rpc-url <rpc>   # Artwork example
+/// `run` never repoints ActionsMetadata. `useScoreArt` does, as its own step: it replaces the image
+/// of every existing Actions token of that deployment, so it needs the owner's decision for each
+/// chain that already has Actions tokens.
+///
+///   forge script script/Deploy.s.sol --rpc-url <rpc>                         # simulate
+///   forge script script/Deploy.s.sol --sig "useScoreArt()" --rpc-url <rpc>   # metadata admin only
+///   forge script script/Deploy.s.sol --sig "examples()" --rpc-url <rpc>      # Artwork example
 ///
 /// Broadcasting adds `--broadcast --verify` and a signer; see docs/DEPLOYMENT.md. Any public
 /// broadcast needs the owner's explicit approval.
@@ -108,14 +113,9 @@ contract Deploy is Addresses {
         if (_absent(address(renderer()))) {
             new ActionsRenderer{salt: SALT}(market().actions(), scoreRenderer());
         }
-        (, address signer,) = vm.readCallers();
-        if (address(metadata().renderer()) != address(renderer()) && signer == metadata().admin()) {
-            metadata().setRenderer(renderer());
-            market().actions().refreshMetadata();
-        }
         vm.stopBroadcast();
         if (address(metadata().renderer()) != address(renderer())) {
-            console.log("ActionsMetadata renderer not set: the admin must call setRenderer");
+            console.log("ActionsMetadata does not use ActionsRenderer yet: see useScoreArt()");
         }
 
         _log("Market", address(market()));
@@ -129,6 +129,22 @@ contract Deploy is Addresses {
         _log("ActionsRenderer", address(renderer()));
         _log("ScoreRenderer", address(scoreRenderer()));
         _log("Scores ERC721", address(scores()));
+        console.log("ScoreRenderer.VERSION", scoreRenderer().VERSION());
+        console.logBytes32(address(scoreRenderer()).codehash);
+        console.logBytes32(address(scores()).codehash);
+        console.logBytes32(address(renderer()).codehash);
+    }
+
+    /// @notice Points ActionsMetadata at ActionsRenderer and refreshes every Actions token. Changes
+    /// the image of all existing Actions tokens in this deployment. The signer must be the
+    /// metadata admin.
+    function useScoreArt() external {
+        require(address(renderer()).code.length != 0, "deploy first");
+        vm.startBroadcast();
+        metadata().setRenderer(renderer());
+        market().actions().refreshMetadata();
+        vm.stopBroadcast();
+        _log("ActionsMetadata renderer", address(metadata().renderer()));
     }
 
     function examples() external {

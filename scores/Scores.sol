@@ -19,14 +19,16 @@ import {ScoreRenderer} from "./ScoreRenderer.sol";
 ///
 /// Who may mint the score of a subject:
 /// - An ordinary subject: the subject itself, by calling `claim`, or anyone carrying the
-///   subject's EIP-712 `Claim` signature (ECDSA, or ERC-1271 for a contract) for that recipient
-///   before its deadline.
-/// - An order of `market` (an Action): only `claimExecutedAction`, only once the order executed,
-///   and only by the order's residual, the owner recorded when it executed. Orders are refused on
-///   the ordinary paths, live or ended, so no ordinary claim can take an Action's score.
+///   subject's EIP-712 `Claim` signature (ECDSA, or ERC-1271 for a contract) for that recipient,
+///   nonce and deadline.
+/// - An order of `market` (an Action): only once the order executed, and only for its
+///   beneficiary, the residual recorded when it executed: by calling `claimExecutedAction`, or
+///   by anyone carrying the beneficiary's `ArchiveClaim` signature. Orders are refused on the
+///   ordinary paths, live or ended, so no ordinary claim can take an Action's score.
 ///
-/// No admin, fee, burn, pause or mutable state beyond ERC721 ownership. A minted score never
-/// changes hands except by ordinary transfer.
+/// Signed nonces are per signer and purpose (wallet or archive) and advance only with a
+/// successful mint or `cancelNonce`. No admin, fee, burn or pause. A minted score never changes
+/// hands except by ordinary transfer.
 contract Scores is ERC721, EIP712 {
     using Strings for address;
 
@@ -35,7 +37,17 @@ contract Scores is ERC721, EIP712 {
     Market public immutable market;
     ScoreRenderer public immutable renderer;
 
-    bytes32 public constant CLAIM_TYPEHASH = keccak256("Claim(address subject,address recipient,uint256 deadline)");
+    bytes32 public constant CLAIM_TYPEHASH =
+        keccak256("Claim(address subject,address recipient,uint256 nonce,uint256 deadline)");
+    bytes32 public constant ARCHIVE_CLAIM_TYPEHASH =
+        keccak256("ArchiveClaim(address action,address beneficiary,address recipient,uint256 nonce,uint256 deadline)");
+
+    /// @notice Nonce purposes: wallet claims and archive claims never share a sequence.
+    uint8 public constant WALLET = 0;
+    uint8 public constant ARCHIVE = 1;
+
+    /// @notice The next nonce `signer` must sign for `purpose`.
+    mapping(address signer => mapping(uint8 purpose => uint256)) public nonces;
 
     error ZeroSubject();
     error ActionSubject();
@@ -44,6 +56,9 @@ contract Scores is ERC721, EIP712 {
     error NotEntitled();
     error SignatureExpired();
     error InvalidSignature();
+    error BadNonce();
+
+    event NonceCanceled(address indexed signer, uint8 indexed purpose, uint256 nonce);
 
     constructor(Market market_, ScoreRenderer renderer_) ERC721("Scores", "SCORE") EIP712("Scores", "1") {
         market = market_;
@@ -54,27 +69,59 @@ contract Scores is ERC721, EIP712 {
 
     /// @notice Mint the caller's own score to `to`.
     function claim(address to) external {
-        _claimOrdinary(msg.sender, to);
+        _requireOrdinary(msg.sender);
+        _safeMint(to, uint160(msg.sender));
     }
 
     /// @notice Mint `subject`'s score to `recipient` with the subject's signature over
-    /// `Claim(subject, recipient, deadline)`. Anyone may submit it. The score can be minted once,
-    /// so a signature is spent when any claim of that subject succeeds.
-    function claimWithSignature(address subject, address recipient, uint256 deadline, bytes calldata signature)
-        external
-    {
-        if (block.timestamp > deadline) revert SignatureExpired();
-        if (!_signed(subject, _hashTypedDataV4(keccak256(abi.encode(CLAIM_TYPEHASH, subject, recipient, deadline))), signature)) {
-            revert InvalidSignature();
-        }
-        _claimOrdinary(subject, recipient);
+    /// `Claim(subject, recipient, nonce, deadline)`. Anyone may submit it.
+    function claimWithSignature(
+        address subject,
+        address recipient,
+        uint256 nonce,
+        uint256 deadline,
+        bytes calldata signature
+    ) external {
+        _requireOrdinary(subject);
+        _useSignature(
+            subject, WALLET, nonce, deadline, keccak256(abi.encode(CLAIM_TYPEHASH, subject, recipient, nonce, deadline)), signature
+        );
+        _safeMint(recipient, uint160(subject));
     }
 
-    /// @notice Mint an executed order's score to `to`. Only the order's residual, its owner when it
-    /// executed, may call. Canceled and expired orders never qualify.
+    /// @notice Mint an executed order's score to `to`. Only the order's beneficiary, its owner
+    /// when it executed, may call. Canceled and expired orders never qualify.
     function claimExecutedAction(address order, address to) external {
         if (archiveClaimant(order) != msg.sender) revert NotEntitled();
         _safeMint(to, uint160(order));
+    }
+
+    /// @notice Mint an executed order's score to `recipient` with its beneficiary's signature over
+    /// `ArchiveClaim(action, beneficiary, recipient, nonce, deadline)`. Anyone may submit it.
+    function claimExecutedActionWithSignature(
+        address order,
+        address recipient,
+        uint256 nonce,
+        uint256 deadline,
+        bytes calldata signature
+    ) external {
+        address beneficiary = archiveClaimant(order);
+        if (beneficiary == address(0)) revert NotEntitled();
+        _useSignature(
+            beneficiary,
+            ARCHIVE,
+            nonce,
+            deadline,
+            keccak256(abi.encode(ARCHIVE_CLAIM_TYPEHASH, order, beneficiary, recipient, nonce, deadline)),
+            signature
+        );
+        _safeMint(recipient, uint160(order));
+    }
+
+    /// @notice Revoke every outstanding signature of the caller for `purpose`.
+    function cancelNonce(uint8 purpose) external {
+        if (purpose > ARCHIVE) revert BadNonce();
+        emit NonceCanceled(msg.sender, purpose, nonces[msg.sender][purpose]++);
     }
 
     // ---- views ----
@@ -94,6 +141,8 @@ contract Scores is ERC721, EIP712 {
         return renderer.svg(subject);
     }
 
+    /// @dev Provenance is derived, not stored: only an executed order of `market` can be minted
+    /// as an archive, and its beneficiary is fixed when it executes.
     function tokenURI(uint256 id) public view override returns (string memory) {
         _requireOwned(id);
         address subject = address(uint160(id));
@@ -111,8 +160,15 @@ contract Scores is ERC721, EIP712 {
             Base64.encode(bytes(renderer.svg(subject))),
             '","attributes":[{"trait_type":"subject","value":"',
             hex_,
+            '"},{"trait_type":"renderer","value":"',
+            renderer.VERSION(),
             '"},{"trait_type":"origin","value":"',
-            action ? "Executed action" : "Address",
+            action ? "Action archive" : "Wallet claim",
+            action
+                ? string.concat(
+                    '"},{"trait_type":"beneficiary","value":"', Order(payable(subject)).residual().toChecksumHexString()
+                )
+                : "",
             '"}]}'
         );
         return string.concat("data:application/json;base64,", Base64.encode(json));
@@ -120,12 +176,27 @@ contract Scores is ERC721, EIP712 {
 
     // ---- internals ----
 
-    function _claimOrdinary(address subject, address to) private {
+    /// @dev Orders are reserved for the archival path whatever their state. Market marks an order
+    /// before activating it, so no action callback runs while it is unmarked, and a CREATE
+    /// address of Market that is not yet an order has neither a key nor code.
+    function _requireOrdinary(address subject) private view {
         if (subject == address(0)) revert ZeroSubject();
-        // Reserved for the archival path whatever the order's state; a CREATE address of Market
-        // that is not yet an order has neither a key nor code, so it cannot be claimed early.
         if (market.isOrder(subject)) revert ActionSubject();
-        _safeMint(to, uint160(subject));
+    }
+
+    /// @dev Checks deadline, nonce and signature, then advances the nonce. A failed mint later in
+    /// the same call reverts the advance with it.
+    function _useSignature(
+        address signer,
+        uint8 purpose,
+        uint256 nonce,
+        uint256 deadline,
+        bytes32 structHash,
+        bytes calldata signature
+    ) private {
+        if (block.timestamp > deadline) revert SignatureExpired();
+        if (nonce != nonces[signer][purpose]++) revert BadNonce();
+        if (!_signed(signer, _hashTypedDataV4(structHash), signature)) revert InvalidSignature();
     }
 
     /// @dev An ECDSA signature by the subject's key, or for a subject with code its ERC-1271 answer.

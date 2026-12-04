@@ -10,7 +10,7 @@ optimizer = true
 optimizer_runs = 200
 via_ir = true
 # Score fixtures are read by test/ScoreRenderer.t.sol; previews are written by script/ScorePreviews.s.sol.
-fs_permissions = [{ access = "read", path = "./test/fixtures" }, { access = "read", path = "./scores/reference" }, { access = "read-write", path = "./scores/previews" }]
+fs_permissions = [{ access = "read", path = "./test/fixtures" }, { access = "read", path = "./docs/actions-scores-handoff" }, { access = "read-write", path = "./scores/previews" }]
 # Remappings are part of every contract's metadata, so they change bytecode and CREATE2
 # addresses. Auto-detection would add remappings for whatever nested submodules happen to be
 # checked out (`--recursive` adds OpenZeppelin's test dependencies), so the list is fixed here.
