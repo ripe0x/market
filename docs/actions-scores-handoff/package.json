@@ -1,0 +1,13 @@
+{
+  "name": "actions-scores-contract-handoff",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Approved shared phrase reference and implementation handoff for Actions and Scores",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node tools/verify-integrity.cjs && node tools/verify-reference.cjs",
+    "test:numerics": "node tools/audit-numerics.cjs",
+    "fixtures": "node tools/make-fixtures.cjs",
+    "gif": "node tools/export-gif.cjs"
+  }
+}

@@ -1,8 +1,73 @@
 # Status
 
+## Approved artwork `shared-phrases-0.1.0` and Scores claims (D520), 2026-12-04
+
+Branch `claude/scores`, not deployed on any public chain. The core (`Market`, `Order`, `Actions`) is unchanged: runtime sizes 1,967 / 6,960 / 9,234 bytes, and the deploy dry run still plans Market `0x386f…2D4D`. Handoff: `docs/actions-scores-handoff/`. Details: docs/SCORES.md.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Handoff package | original folder: `node tools/verify-integrity.cjs`; `verify-reference.cjs`; `audit-numerics.cjs` | PASS: 64 files; reference outputs; 0 compatibility disagreements over 4,718,592 length and 310,013 start cases |
+| Renderer parity | `forge test --match-path test/ScoreRenderer.t.sol` | 28 passed: 986 addresses × 4 treatments (SHA-256 and length of the expected SVG from `golden.jsonl`); anchor, bridge and 40 rest windows for all 986; 13 numeric regressions present; caller, time, block and chain independence; 1,000-run fuzz bounds |
+| Contract outputs vs reference | `forge script script/ScorePreviews.s.sol` and `--sig "random()"`; `node --test scores/web/test/contract-parity.test.mjs` | 448 contract SVGs equal the reference's `render()` byte for byte and recover their address; 5 decoded tokenURIs carry the canonical image of their subject |
+| Scores | `forge test --match-path test/Scores.t.sol` | 29 passed: self, recipient, duplicate, zero recipient, stranger; signatures (relayer, replay by nonce, recipient, subject, deadline, wrong signer, malformed, expiry, chain, other collection); revocation by `cancelNonce`; rejected receiver keeps nonce and eligibility; wallet and archive signatures not interchangeable; zero subject; ERC-1271 wallet and self-call; EIP-7702 ECDSA; orders refused live, canceled and from their own activation callback; future order address; archive to the buyer, not seller or payer; bid transferred before execution with a delegated executor; partial, canceled, expired and failed executions; fake order; reentrant receiver; order as beneficiary; signed archive by relayer, bound to recipient and beneficiary, by an ERC-1271 beneficiary, rejected receiver; execution makes no Scores call; metadata traits and cross-collection image equality; unminted and out-of-range ids |
+| Actions metadata | `forge test --match-path test/Metadata.t.sol` | 10 passed |
+| Web modules | `node --test scores/web/test/*.test.mjs` | 11 passed: vendored reference hashes; handoff example SVGs; four treatments; SVG recovery; events determinism; PNG 1600 × 2240 decoded equal to `raster()`; GIF 1600 × 2240 decoded (frames, 20 cs delay, loop 0, pixel parity), defaults 100/1600/2240/200, progress and cancel; contract parity (2 tests) |
+| Scripts | `forge script script/Deploy.s.sol`; `forge script script/ActionsLifecycle.s.sol` | Both ran; Deploy plans the new ScoreRenderer, Scores and ActionsRenderer and logs version and code hashes |
+| Local rehearsal | :8545 Anvil (mainnet fork, chain 31337), impersonated senders: `Deploy.run`, `useScoreArt()`, `ScoresDemo` | Broadcast succeeded. Readback: `ScoreRenderer.svg(0xd8c4…3dd6)` equals the oracle; `Scores.market()` and `renderer()` correct; an existing Actions token's URI now carries the score image |
+| Browser | Explorer on the rehearsal with the local buyer account | Archive claim confirmed and ownership refreshed; own-address claim confirmed; revoke moved the wallet nonce 0 to 1; minted state offers no second mint; collection lists both mints after reload; SVG import recovered address and treatment; play and stop; no console errors |
+| Independent review | Separate agent, adversarial pass over `scores/`, Deploy and their core interactions against the handoff requirements | No critical, high or medium finding. Low: the archive beneficiary is whoever the committed action leaves holding the Actions token at completion (D517, by design); the `_restStart` nonnegativity is argued, not checked in code (a violation would clamp, never write out of bounds, and fail parity); the SVG byte bound is tight while the buffer bound has headroom |
+
+Gas (`forge test --match-path test/ScoresGas.t.sol -vv`; solc 0.8.30, via-IR, 200 runs, Prague; one external call each including the call into the renderer; reads at gas price 0):
+
+| Operation | Gas |
+| --- | --- |
+| `svg` canonical: zero address / all ones / first fixture | 691,813 / 1,091,129 / 954,125 |
+| `svg` canonical, 4 random | 879,299 to 1,101,196; other treatments within 1% |
+| Fixture corpus, 986 addresses, canonical | mean 1,074,475; max 1,697,971 (`0xd8c4e28b075c…`); max SVG 7,231 bytes |
+| Actions `tokenURI`, live listing | 1,430,605 |
+| Scores `tokenURI`: address / archive | 1,167,107 and 1,419,574 / 1,433,522 (5,641 to 7,197 bytes) |
+| `claim` / `claimWithSignature` / `claimExecutedAction` | 81,887 / 109,034 / 90,805 |
+| Deploy: ScoreRenderer / Scores / ActionsRenderer | 1,986,558 / 2,033,437 / 660,552 |
+
+Runtime sizes: ScoreRenderer 8,787, Scores 8,698, ActionsRenderer 2,640 bytes. Universal bound, derived from the grammar: 648 marks and 15,828 SVG bytes; the fixtures' maximum is 7,231. Rendering was 1.94 million gas for the first fixture before optimization (table lookups as `bytes32`, one word store per mark, bounded arithmetic unchecked). Execution gas is unchanged.
+
+Not run or unverified: any public deployment; marketplace ingestion; signed claims, wallet rejection and wrong network in a real browser wallet; whole suite with `CANDIDATE_RUN=1`. Migration: running `useScoreArt()` on Sepolia would replace the images of its existing Actions tokens (D515 cards today); not done.
+
+## Scores and the shared address artwork (D518), 2026-12-03
+
+Superseded in part by D520: the art, the fixtures, the claim signatures and the web modules below are replaced. Kept for history.
+
+Branch `claude/scores`, not pushed, not deployed. The core (`Market`, `Order`, `Actions`) is unchanged: same runtime sizes, and the deploy dry run plans the same Market address as Sepolia `0x386f…2D4D`. Architecture, notation and deployment steps: docs/SCORES.md.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Renderer parity | `forge test --match-path test/ScoreRenderer.t.sol` | 9 passed. All 605 fixture addresses × 3 treatments: SHA-256 and byte length of the raw SVG equal `test/fixtures/scores/vectors.json`. Fuzz 1,000 runs. |
+| Contract previews decode | `forge script script/ScorePreviews.s.sol`; `--sig "random()"`; `python3 scores/reference/check_contract_previews.py scores/previews/contract` | 454 contract-returned SVGs identical to the Python reference and decoded back to their addresses from the visible paths |
+| Scores | `forge test --match-path test/Scores.t.sol` | 21 passed (authorization, signatures, reservation of orders, archive lifecycle, reentrancy, metadata; list in SCORES.md) |
+| Actions metadata | `forge test --match-path test/Metadata.t.sol` | 10 passed after D519: fallback, admin, freeze, refresh, executed and expired status, one card for a listing, an offer and an unknown action (no kind, collection or price), and the image being the order address's score through sale, execution and transfer |
+| Web modules | `node --test scores/web/test/*.test.mjs` | 10 passed (JS and contract parity, notation, MIDI, GIF) |
+| Browser | explorer on a local static server | View-only mode, playback and cleanup, ENS, five exports, no console errors |
+| Independent review | Separate agent, adversarial pass over `scores/`, `ActionsRenderer` (before D519) and Deploy against the owner's requirements | No critical, high, medium or low finding. Notes: no explicit signature revocation (a signature is spent only by the mint or its deadline); the Score is not conveyed by transferring the executed Actions record, which wallets and marketplaces may find confusing. |
+| Scripts | `forge script script/Deploy.s.sol` (in-memory); `forge script script/ActionsLifecycle.s.sol` | Both ran; Deploy plans ScoreRenderer, Scores and the new ActionsRenderer |
+
+Gas (`forge test --match-path test/ScoresGas.t.sol -vv`, via-IR, 200 runs, one external call each, read gas at price 0):
+
+| Operation | Gas |
+| --- | --- |
+| `svg` neutral: zero address (sparsest), heaviest fixture, all-ones (longest SVG) | 1,270,849 / 1,852,817 / 2,175,948 |
+| `svg` neutral, 8 random | 1,650,851 to 1,945,447 |
+| `svg` black on white, same cases | 738,262 to 1,296,131 |
+| Actions `tokenURI`, live listing | 2,419,063 |
+| Scores `tokenURI`, address / archive | 1,488,887 and 1,851,359 / 2,385,503 |
+| `claim`, `claimWithSignature`, `claimExecutedAction` | 81,882 / 86,368 / 90,706 |
+
+SVG 782 to 2,598 bytes across the fixtures; tokenURI 2,149 to 4,129 bytes. Runtime sizes: ScoreRenderer 5,457, Scores 7,554, ActionsRenderer 2,640 bytes (8,535 before D519, 10,691 before D518). Execution gas is unchanged: nothing is recorded or called at execution.
+
+Not run or unverified: claim transactions through the explorer against deployed contracts (a local Anvil broadcast was refused by this session's permission policy; the logic is covered by Foundry tests); live marketplace rendering; whole suite with `CANDIDATE_RUN=1`; listening quality on real speakers.
+
 ## An executed order keeps its Actions token (D517), 2026-12-02
 
-Branch `claude/executed-actions-kept` from `main` `b8f882a`, not pushed, not deployed. Requested by the owner on 2026-12-02; a listing's record goes to the buyer (owner, same day).
+Merged to `main` as `a85abb4` (PR #25; CI forge and fork jobs passed). **Deployed on Sepolia 2026-12-02**, blocks 12,259,231 to 12,259,237; addresses, receipts, readbacks and Etherscan verification in DEPLOYMENT.md. Not deployed on mainnet. Requested by the owner on 2026-12-02; a listing's record goes to the buyer (owner, same day).
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -12,11 +77,11 @@ Branch `claude/executed-actions-kept` from `main` `b8f882a`, not pushed, not dep
 
 Lifecycle script `forge script script/ActionsLifecycle.s.sol` ran successfully, no broadcast.
 
-Not run or unverified: whole suite with `CANDIDATE_RUN=1`; mainnet fork tests; independent review; deployment; client and indexer (both treat a burn as the end of an order and must read order state instead).
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; mainnet fork tests; independent review; a signed Sepolia walkthrough of a buy-and-claim and a transfer of the executed record; client manifest, indexer release and client port (both treat a burn as the end of an order and must read order state instead).
 
 ## A listing sells its order's Actions token (D516), 2026-12-01
 
-Branch `claude/actions-token-sales` from `main` `af33093`, not pushed, not deployed. Requested and approved by the owner on 2026-12-01 (docs/proposals/ACTIONS_TOKEN_SALES.md). `CoveredNFTPurchase` and `AcquireAndExecute` removed.
+Merged to `main` as `b8f882a` (PR #23). **Deployed on Sepolia 2026-12-01**, blocks 12,252,706 to 12,252,713; addresses, receipts and readbacks in DEPLOYMENT.md. Client and indexer port merged in market-client (`6c28d76`); the Sepolia `sales-v1` indexer reached the chain head and the web preview loaded with no console errors. Not deployed on mainnet. Requested and approved by the owner on 2026-12-01 (docs/proposals/ACTIONS_TOKEN_SALES.md). `CoveredNFTPurchase` and `AcquireAndExecute` removed.
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -30,7 +95,7 @@ Branch `claude/actions-token-sales` from `main` `af33093`, not pushed, not deplo
 
 Bug found and fixed during implementation: binding the config price to the issuer left a listing created for another owner (`create(spec, owner)`, the app case) never for sale; the price is now bound to the owner named at creation, read through a transient `Order.activationOwner()`.
 
-Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; review of the two fixes by a second reviewer; deployment; client, indexer and renderer-card port (the deployed client and indexer use the D514 sale input and the removed fixed-price purchase).
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; review of the two fixes by a second reviewer; a signed Sepolia walkthrough of list, buy, resell and claim; whether the Netlify production site selects `sales-v1`.
 
 ## Owned orders (D514), 2026-11-30
 

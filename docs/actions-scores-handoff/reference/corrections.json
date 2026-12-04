@@ -1,0 +1,50 @@
+{
+  "schema": "actions-shared-score-numeric-compatibility-1",
+  "referenceVersion": "shared-phrases-0.1.0",
+  "length": [
+    {
+      "silenceNumerator": 14450,
+      "contourIndex": 2,
+      "multiplierPercent": 100,
+      "height": 60,
+      "subtract": 1
+    }
+  ],
+  "start": [
+    {
+      "qKey": 56355,
+      "centerIndex": 2,
+      "personalByte": 210,
+      "heights": [60],
+      "byte9Bitmap": "0x0000000000000000000000000000000000000000003f7effffdfbf7ffdffdfbf"
+    },
+    {
+      "qKey": 65025,
+      "centerIndex": 2,
+      "personalByte": 170,
+      "heights": [60],
+      "byte9Bitmap": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "qKey": 86700,
+      "centerIndex": 2,
+      "personalByte": 0,
+      "heights": [60],
+      "byte9Bitmap": "0x8c611908441184844319c206110ca00110825211846529104031940963014a14"
+    },
+    {
+      "qKey": 98175,
+      "centerIndex": 1,
+      "personalByte": 153,
+      "heights": [36, 48, 60, 72, 84, 96],
+      "byte9Bitmap": "0xce86b629af224b0e7231a5ab2b4296a611296a7a8e42a220262a031e62b0a52b"
+    },
+    {
+      "qKey": 115311,
+      "centerIndex": 1,
+      "personalByte": 90,
+      "heights": [36, 48, 60, 72, 84, 96],
+      "byte9Bitmap": "0x0020000800000000000108421084000000000000000000000000000000210842"
+    }
+  ]
+}

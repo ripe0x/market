@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {Base} from "./utils/Base.sol";
 import {Market} from "../src/Market.sol";
 import {Actions, IActionsMetadata} from "../src/Actions.sol";
@@ -11,29 +10,7 @@ import {ReservedAction} from "../actions/ReservedAction.sol";
 import {ActionBase} from "../actions/ActionBase.sol";
 import {ActionsMetadata} from "../periphery/ActionsMetadata.sol";
 import {ActionsRenderer} from "../periphery/ActionsRenderer.sol";
-
-/// A collection whose name tries to break out of JSON and SVG.
-contract HostileNameNFT is ERC721 {
-    constructor() ERC721('Evil"},<script>x</script>Ape&', "EVIL") {}
-
-    function mint(address to, uint256 id) external {
-        _mint(to, id);
-    }
-}
-
-/// A collection whose name() burns all the gas it gets.
-contract GasBombNameNFT is ERC721 {
-    constructor() ERC721("", "") {}
-
-    function mint(address to, uint256 id) external {
-        _mint(to, id);
-    }
-
-    function name() public pure override returns (string memory) {
-        while (true) {}
-        return "";
-    }
-}
+import {ScoreRenderer} from "../scores/ScoreRenderer.sol";
 
 contract RevertingRenderer is IActionsMetadata {
     function tokenURI(uint256) external pure returns (string memory) {
@@ -77,6 +54,7 @@ contract MetadataTest is Base {
     address admin = makeAddr("metadataAdmin");
     ActionsMetadata meta;
     ActionsRenderer renderer;
+    ScoreRenderer score;
 
     event BatchMetadataUpdate(uint256 fromTokenId, uint256 toTokenId);
 
@@ -87,7 +65,8 @@ contract MetadataTest is Base {
         actions = market.actions();
         exchange = new ExchangeAction(market, fees);
         reserved = new ReservedAction(market);
-        renderer = new ActionsRenderer(actions, exchange, reserved);
+        score = new ScoreRenderer();
+        renderer = new ActionsRenderer(actions, score);
     }
 
     function _useRenderer() internal {
@@ -126,7 +105,7 @@ contract MetadataTest is Base {
     }
 
     /// An executed order keeps its Actions token; both metadata sources mark it with a filterable
-    /// status trait, even after its deadline, and the card stops showing its last live terms.
+    /// status trait, even after its deadline.
     function test_executedOrder_isMarkedExecuted() public {
         Order o = _listToken(seller, address(nft), _mintTo(seller, 12), _fixed(1 ether), uint64(T0 + 1 days));
         vm.prank(buyer);
@@ -135,13 +114,7 @@ contract MetadataTest is Base {
         _has(_json(o), '{"trait_type":"status","value":"executed"}');
 
         _useRenderer();
-        string memory j = _json(o);
-        _has(j, '{"trait_type":"status","value":"Executed"}');
-        _has(j, '"name":"Listing: Holds Test #12 (executed)"');
-        string memory svg = _svgOf(j);
-        _has(svg, "A record; owns nothing");
-        _hasNot(svg, "Price");
-        _hasNot(svg, "Owner may claim the NFT");
+        _has(_json(o), '{"trait_type":"status","value":"Executed"}');
     }
 
     // ---- admin ----
@@ -192,97 +165,51 @@ contract MetadataTest is Base {
 
     // ---- rendering ----
 
-    function test_listingCard() public {
+    /// Every action gets the same card from the order alone: a listing, an offer and an unknown
+    /// action differ only in their addresses. No kind, collection or price is read or shown.
+    function test_sameCardForEveryAction() public {
         _useRenderer();
-        Order o = _listSale(seller, 7, 1.25 ether);
-        string memory j = _json(o);
-        _has(j, '"name":"Listing: Holds Test #7"');
-        _has(j, '{"trait_type":"kind","value":"Listing"}');
-        _has(j, '{"trait_type":"status","value":"Live"}');
-        string memory svg = _svgOf(j);
-        _has(svg, "Price 1.25 ETH");
-        _has(svg, "Owner may claim the NFT");
-    }
-
-    function test_decliningListing_showsCurrentPrice_andTimeLeft() public {
-        _useRenderer();
-        nft.mint(seller, 8);
-        ExchangeAction.Schedule memory s = ExchangeAction.Schedule(2 ether, 1 ether, uint64(T0), uint64(T0 + 10 days));
-        Order o = _listToken(seller, address(nft), 8, s, uint64(T0 + 20 days));
-        vm.warp(T0 + 5 days);
-        string memory j = _json(o);
-        _has(j, '{"trait_type":"status","value":"Live"}');
-        string memory svg = _svgOf(j);
-        _has(svg, "Live, 15d 0h left");
-        _has(svg, "Price 1.5 ETH");
-        _has(svg, "Owner may claim the NFT");
-    }
-
-    function test_offerCard_countsExecutions() public {
-        _useRenderer();
-        Order o = _bid(0.0125 ether, 3, 1 ether);
-        nft.mint(seller, 9);
-        vm.startPrank(seller);
-        nft.approve(address(exchange), 9);
-        o.execute(abi.encode(uint256(9), uint256(0), seller));
-        vm.stopPrank();
-        string memory j = _json(o);
-        _has(j, '"name":"Offer: Test any token"');
-        string memory svg = _svgOf(j);
-        _has(svg, "Price 0.0125 ETH");
-        _has(svg, "2 of 3 left");
-    }
-
-    function test_notForSaleListing_showsNotForSale() public {
-        _useRenderer();
-        nft.mint(issuer, 10);
-        // A listing whose owner (the buyer) has no asking price reads "Not for sale".
-        Order o = _listToken(issuer, address(nft), 10, _fixed(3 ether), uint64(T0 + 2 hours));
-        vm.prank(issuer);
-        exchange.cancelAsk(o); // issuer takes it off sale
-        string memory j = _json(o);
-        _has(j, '"name":"Listing: Holds Test #10"');
-        _has(j, '{"trait_type":"status","value":"Live"}');
-        _has(_svgOf(j), "Live, 2h 0m left");
-        _has(_svgOf(j), "Not for sale");
-    }
-
-    function test_listingOfAnOrder_namesTheOrder() public {
-        _useRenderer();
-        nft.mint(issuer, 11);
-        Order und = _listToken(issuer, address(nft), 11, _fixed(1 ether), uint64(T0 + 1 days));
-        Order listing = _listToken(issuer, address(actions), _id(und), _fixed(0.2 ether), 0);
-        _has(_json(listing), '"name":"Listing: Holds Market order 0x');
-    }
-
-    function test_unknownActionIsLabelled() public {
-        _useRenderer();
+        Order listing = _listSale(seller, 7, 1.25 ether);
+        Order offer = _bid(0.0125 ether, 3, 1 ether);
         StrangerAction a = new StrangerAction(market);
-        Order o = _create(seller, _spec(address(a), 0, ""), 0);
-        string memory j = _json(o);
-        _has(j, '"name":"Unrecognized action: 0x');
-        _has(j, '{"trait_type":"kind","value":"Unrecognized action"}');
-        _has(_svgOf(j), "Check before trading");
+        Order stranger = _create(seller, _spec(address(a), 0, ""), 0);
+        Order[3] memory os = [listing, offer, stranger];
+        for (uint256 i; i < 3; ++i) {
+            string memory j = _json(os[i]);
+            _has(j, string.concat('"name":"Market Action ', _hex(address(os[i])), '"'));
+            _has(j, '"description":"Ownership of one Market order: one committed contract action in its own account."');
+            _has(j, string.concat('{"trait_type":"action","value":"', _hex(os[i].action()), '"}'));
+            _has(j, string.concat('{"trait_type":"issuer","value":"', _hex(os[i].issuer()), '"}'));
+            _has(j, '{"trait_type":"status","value":"Live"}');
+            _hasNot(j, "ETH");
+            _hasNot(j, "Test");
+            _hasNot(j, "kind");
+        }
     }
 
-    function test_hostileCollectionName_isSanitized() public {
+    function test_expiredOrder_isMarkedExpired() public {
         _useRenderer();
-        HostileNameNFT evil = new HostileNameNFT();
-        evil.mint(seller, 1);
-        Order o = _listToken(seller, address(evil), 1, _fixed(1 ether), 0);
-        string memory j = _json(o);
-        // Quotes, braces, angle brackets, slashes and ampersands are dropped; at most 24 chars kept.
-        _has(j, '"name":"Listing: Holds EvilscriptxscriptApe #1"');
-        _hasNot(j, "<script>");
+        Order o = _listToken(seller, address(nft), _mintTo(seller, 14), _fixed(1 ether), uint64(T0 + 1 hours));
+        vm.warp(T0 + 2 hours);
+        _has(_json(o), '{"trait_type":"status","value":"Expired"}');
     }
 
-    function test_gasBombName_showsAddress() public {
+    /// The image is the score of the order's address, unchanged by kind, price, owner or state, and
+    /// carries no text.
+    function test_imageIsTheOrderAddressScore() public {
         _useRenderer();
-        GasBombNameNFT bomb = new GasBombNameNFT();
-        bomb.mint(seller, 1);
-        Order o = _listToken(seller, address(bomb), 1, _fixed(1 ether), 0);
-        string memory j = _json(o);
-        _has(j, '"name":"Listing: Holds 0x');
+        Order o = _listToken(seller, address(nft), _mintTo(seller, 13), _fixed(1 ether), uint64(T0 + 1 days));
+        string memory live = _svgOf(_json(o));
+        assertEq(live, score.svg(address(o)));
+        _hasNot(live, "<text");
+        vm.prank(buyer);
+        o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
+        assertEq(_svgOf(_json(o)), live);
+        vm.prank(buyer);
+        actions.transferFrom(buyer, holder, _id(o));
+        assertEq(_svgOf(_json(o)), live);
+        Order bid = _bid(0.1 ether, 1, 0.1 ether);
+        assertEq(_svgOf(_json(bid)), score.svg(address(bid)));
     }
 
     // ---- helpers ----
@@ -350,4 +277,9 @@ contract MetadataTest is Base {
         if (c == "/") return 63;
         return 0;
     }
+
+    function _hex(address a) internal pure returns (string memory) {
+        return vm.toLowercase(vm.toString(a));
+    }
+
 }

@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "referenceVersion": "shared-phrases-0.1.0",
+  "freshExtraction": {
+    "status": "PASS",
+    "integrityFiles": 64,
+    "distinctAddresses": 986,
+    "exactSVGFixtures": 3944,
+    "referenceDependencies": "No npm installation required",
+    "numericAudit": "PASS in extracted folder"
+  },
+  "gif": {
+    "framesDecoded": 100,
+    "width": 1600,
+    "height": 2240,
+    "frameDurationMs": 200,
+    "loop": 0,
+    "matchesApprovedSampleBytes": true,
+    "sha256": "55c319a146752e5d0ced8e3289c457ef1e1462009a4bbae2ddbb40674e568ff9",
+    "bytes": 7513216
+  },
+  "png": {
+    "examplesDecoded": 6,
+    "width": 1600,
+    "height": 2240
+  },
+  "limitations": [
+    "No current Solidity implementation or protocol deployment is included.",
+    "Packaged explorer code is unchanged apart from local file paths; prior browser checks are retained."
+  ],
+  "explorer": {
+    "htmlFilesChecked": 3,
+    "inlineScriptBlocksCompiled": 5,
+    "externalScriptReferencesChecked": 8,
+    "networkScripts": 0,
+    "relativeStylesheetsExist": true
+  },
+  "approvedSourceHashesPreserved": true
+}

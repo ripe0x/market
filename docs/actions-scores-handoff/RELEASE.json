@@ -1,0 +1,28 @@
+{
+  "packageVersion": "1.0.0",
+  "approvedDate": "2026-12-04",
+  "rendererVersion": "shared-phrases-0.1.0",
+  "approvedArtworkSourceCommit": "72254b5e713e298e51b01885e37f0285c483845c",
+  "canonicalTreatment": "canonical",
+  "subjectEncoding": "Raw 20 byte address, most significant byte first, including leading zeroes",
+  "scoreTokenId": "uint256(uint160(subject))",
+  "sourceSha256": {
+    "reference/phrase-engine.js": "4ec30c70b6f194ca6d878dc16a076fbe61d74e0653633d53714b0e8b47e1f7e2",
+    "reference/score-engine.js": "5f56162837d8d1aee2cc4e686313e81f73752e722b16d0a5ee1f5206b30d1fe9",
+    "reference/score-gif.js": "d34b0294d7ce14238ca76ae0c57526db21ef887b87a90e2666891100d4133523"
+  },
+  "status": {
+    "artwork": "Approved and frozen",
+    "javascriptAndSVG": "Reference validated; see validation/reference-validation.json",
+    "integerRestCompatibility": "Audited portable reference; see spec/NUMERIC_PORT.md and npm run test:numerics",
+    "solidityRenderer": "To be implemented and compared in the target repository",
+    "actionsAndScoresIntegration": "To be implemented in the actual protocol and application",
+    "marketplaceIngestion": "Not established by local reference validation",
+    "chainDeployment": "No new contracts deployed by this handoff"
+  },
+  "integrity": {
+    "manifest": "MANIFEST.json",
+    "generatedReportExclusions": ["validation/reference-validation.json", "validation/numeric-validation.json", "validation/package-validation.json"],
+    "note": "Generated reports can be rerun. Reference source, expected fixtures, scripts and specifications are pinned in the manifest."
+  }
+}

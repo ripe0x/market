@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "referenceVersion": "shared-phrases-0.1.0",
+  "sourceSha256": {
+    "reference/phrase-engine.js": "4ec30c70b6f194ca6d878dc16a076fbe61d74e0653633d53714b0e8b47e1f7e2",
+    "reference/score-engine.js": "5f56162837d8d1aee2cc4e686313e81f73752e722b16d0a5ee1f5206b30d1fe9"
+  },
+  "restLength": {
+    "bytePairs": 65536,
+    "scalarChecks": 4718592,
+    "naiveRationalDisagreements": 2,
+    "compatibilityDisagreements": 0
+  },
+  "restStart": {
+    "attainableSilenceProducts": 17578,
+    "byte9Values": 256,
+    "candidateQValues": 20,
+    "scalarTieShapes": 579,
+    "undershootFlags": 1157,
+    "compressedBitmapRows": 5,
+    "integerLengthChecks": 310013,
+    "naiveRationalDisagreements": 18445,
+    "compatibilityDisagreements": 0
+  },
+  "wholeAddresses": 986,
+  "regressionCases": 13,
+  "nonTieSeparation": {
+    "minimum": 3.0154314705505426e-10,
+    "conservativeBinary64ErrorBound": 2e-12,
+    "method": "Analytical magnitude bound plus enumeration of every exact tie; this is not enumeration of every personal byte combination away from ties."
+  },
+  "limitations": [
+    "Rest arithmetic and approved source hashes only.",
+    "No compiled Solidity, bytecode-size or gas result is established by this audit.",
+    "The EVM port must still pass the full SVG fixtures and numeric corpus."
+  ],
+  "elapsedMs": 827
+}
