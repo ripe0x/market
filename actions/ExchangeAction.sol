@@ -7,7 +7,7 @@ import {ERC165Checker} from "@openzeppelin/contracts/utils/introspection/ERC165C
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {Market} from "../src/Market.sol";
 import {Actions, IActionRoyalty} from "../src/Actions.sol";
-import {Order} from "../src/Order.sol";
+import {Order, OrderState} from "../src/Order.sol";
 import {ActionBase} from "./ActionBase.sol";
 import {FeeConfig} from "./FeeConfig.sol";
 
@@ -28,8 +28,10 @@ import {FeeConfig} from "./FeeConfig.sol";
 /// Money terms, for both sides: `price` is all the buyer spends. `fee` is the rate the order
 /// snapshotted at activation, at most its `maxFeeBps`, rounded down, paid to the fee recipient
 /// current at execution. `royalty` is the collection's ERC2981 answer for the price, capped at
-/// `price - fee` so a large royalty cannot block trading; a reverting lookup or a royalty with no
-/// receiver reverts. `proceeds = price - fee - royalty`. Settlement, refunds and delivery are immediate and
+/// `price - fee` so a large royalty cannot block trading; a reverting lookup, a royalty with no
+/// receiver or one paid to a Market order reverts. For a live sale order's Actions token it is
+/// the answer of the NFT that order holds, at any depth of nesting. `proceeds = price - fee -
+/// royalty`. Settlement, refunds and delivery are immediate and
 /// atomic with the execution.
 ///
 /// Sale: the order holds one NFT from activation and completes when the NFT is delivered. If the
@@ -220,7 +222,8 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
 
     /// @notice Return an ended sale's escrowed token to the recipient its ending owner chooses.
     /// Only that owner may trigger it. A held Actions token returns while its order is live or
-    /// executed (a kept record); one burned by cancel or expiry reverts ERC721NonexistentToken.
+    /// executed (a kept record). If that other order expired while held here, it is finalized and
+    /// released instead: this order is its residual, so what it holds goes to the recipient.
     function onRelease(address actor, address recipient, bytes calldata config, bytes calldata terms, bytes calldata)
         external
         returns (bytes memory)
@@ -229,6 +232,14 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         if (_side(config) != Side.Sale) revert NothingToRelease();
         if (actor != o.residual()) revert NotAuthorized();
         SaleConfig memory c = abi.decode(config, (SaleConfig));
+        if (address(c.nft) == address(actions)) {
+            Order u = Order(payable(address(uint160(c.tokenId))));
+            if (u.state() == OrderState.Live && u.deadline() != 0 && u.isExpired()) u.finalizeExpiry();
+            if (u.state() == OrderState.Expired) {
+                o.call(address(u), 0, abi.encodeCall(Order.release, (recipient, "")));
+                return "";
+            }
+        }
         _sendHeld(o, c.nft, c.tokenId, recipient);
         return "";
     }
@@ -348,8 +359,18 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
     }
 
     /// @notice The collection's ERC2981 royalty for `price`. Collections that do not report
-    /// ERC2981 through ERC165 pay none.
+    /// ERC2981 through ERC165 pay none. For a live sale order of this action's Actions token, the
+    /// answer of the NFT it holds, descending through nested sale orders without the gas limit
+    /// Actions puts on its own ERC2981 answer.
     function royaltyOf(IERC721 nft, uint256 tokenId, uint256 price) public view returns (address to, uint256 amount) {
+        while (address(nft) == address(actions)) {
+            Order u = actions.orderOf(tokenId);
+            if (u.action() != address(this) || u.state() != OrderState.Live) break;
+            bytes memory config = u.config();
+            if (abi.decode(config, (Side)) != Side.Sale) break;
+            SaleConfig memory c = abi.decode(config, (SaleConfig));
+            (nft, tokenId) = (c.nft, c.tokenId);
+        }
         if (!ERC165Checker.supportsInterface(address(nft), type(IERC2981).interfaceId)) return (address(0), 0);
         (to, amount) = IERC2981(address(nft)).royaltyInfo(tokenId, price);
         if (amount != 0 && to == address(0)) revert BadRoyalty();
@@ -430,6 +451,9 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         q.feeTo = fees.recipient();
         (q.royaltyTo, q.royalty) = royaltyOf(nft, tokenId, q.price);
         if (q.royalty > q.price - q.fee) q.royalty = q.price - q.fee;
+        // Paid to an order, a royalty would rest in its balance for its residual: on a sale, the
+        // buyer, refunding part of the price.
+        if (q.royalty != 0 && market.isOrder(q.royaltyTo)) revert BadRoyalty();
         q.proceeds = q.price - q.fee - q.royalty;
     }
 

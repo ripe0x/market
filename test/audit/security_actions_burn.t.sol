@@ -71,35 +71,28 @@ contract SecurityActionsBurnTest is Test {
         assertEq(actions.balanceOf(buyer), 1);
     }
 
-    /// The action's Order.call path must not bypass the collection's terminal-only burn rule.
-    /// On the pinned revision this burns a live token while the order stays Live, then
-    /// re-derives ownership as the issuer and lets that issuer cancel and take buyer funding.
+    /// S1: the action's Order.call path cannot burn a live token while executing. The whole
+    /// execution reverts; the buyer keeps its token and its 1 ETH funding stays in the order.
     function test_actionCannotBurnLiveTokenDuringExecution() public {
         Order order = _order(true, uint64(block.timestamp + 100), 0);
         vm.deal(buyer, 1 ether);
         vm.prank(buyer);
         (bool funded,) = address(order).call{value: 1 ether}("");
         assertTrue(funded);
+        vm.expectRevert(Actions.NotOrder.selector);
         order.execute("");
 
         assertEq(uint256(order.state()), uint256(OrderState.Live));
         assertEq(address(order).balance, 1 ether);
-        assertEq(actions.ownerOf(order.tokenId()), issuer, "burned token is spuriously derived as issuer-owned");
-        assertEq(actions.balanceOf(issuer), 0, "derived owner has no token balance");
+        assertEq(actions.ownerOf(order.tokenId()), buyer);
+        assertEq(actions.balanceOf(buyer), 1);
+        assertEq(actions.balanceOf(issuer), 0);
         vm.prank(issuer);
+        vm.expectRevert();
         order.cancel();
-        assertEq(actions.balanceOf(issuer), type(uint256).max, "second burn underflows lazy owner balance");
-        assertEq(uint256(order.state()), uint256(OrderState.Canceled));
-        vm.prank(issuer);
-        order.withdrawSurplus(issuer, 1 ether);
-        assertEq(address(order).balance, 0);
-        assertEq(issuer.balance, 3 ether, "issuer took buyer's 1 ETH top-up");
-        assertEq(buyer.balance, 0);
-        assertEq(order.residual(), buyer, "buyer remains entitled to funded surplus");
     }
 
-    /// An executed record may be sold after completion. A later permissionless release must
-    /// not let its original action burn the record from the new holder.
+    /// S1: nor burn a resold executed record while releasing.
     function test_actionCannotBurnResoldCompletedRecordDuringRelease() public {
         Order order = _order(false, 0, 0);
         order.execute("");
@@ -109,15 +102,11 @@ contract SecurityActionsBurnTest is Test {
         uint256 id = order.tokenId();
         vm.prank(buyer);
         actions.transferFrom(buyer, collector, id);
-        assertEq(actions.ownerOf(id), collector);
 
+        vm.expectRevert(Actions.NotOrder.selector);
         order.release(buyer, "");
-        assertEq(uint256(order.state()), uint256(OrderState.Completed));
-        assertEq(order.residual(), buyer);
-        assertEq(actions.ownerOf(id), issuer, "record is spuriously derived as issuer-owned");
-        assertEq(actions.balanceOf(issuer), 0, "derived owner has no record balance");
-        assertEq(actions.balanceOf(collector), 0, "collector's record burned");
         assertEq(actions.ownerOf(id), collector);
         assertEq(actions.balanceOf(collector), 1);
+        assertEq(actions.balanceOf(issuer), 0);
     }
 }

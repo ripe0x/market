@@ -37,7 +37,9 @@ contract HookNFT is ERC721 {
 }
 
 contract ReceiverHookTest is Test {
-    function test_nativeSaleRespectsContractRecipientsERC721Rejection() public {
+    /// T5, accepted: native delivery uses transferFrom, so a recipient's onERC721Received is not
+    /// called (no receiver callback inside an execution). The buyer chooses its recipient.
+    function test_nativeSaleDeliversWithoutReceiverHook() public {
         address seller = makeAddr("seller");
         Market market = new Market(IActionsMetadata(address(0)));
         Actions actions = market.actions();
@@ -64,6 +66,6 @@ contract ReceiverHookTest is Test {
         assertEq(uint256(order.state()), uint256(OrderState.Completed));
         assertEq(actions.ownerOf(uint256(uint160(address(order)))), address(buyer));
         assertEq(nft.ownerOf(1), address(buyer));
-        assertTrue(buyer.hookCalled(), "recipient rejection hook must run before NFT delivery");
+        assertFalse(buyer.hookCalled());
     }
 }

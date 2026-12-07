@@ -10,15 +10,16 @@ contract ScoreRendererHarness is ScoreRenderer {
         Rests memory s = _rests(bytes20(a), _rows(bytes20(a)));
         return (s.anchor, s.bridge, s.y, s.h);
     }
+}
 
-    function rowsOnly(address a) external pure returns (uint256) {
-        return _rows(bytes20(a)).bits[0];
-    }
+/// SHA-256 and length of the production renderer's SVG outside the test frame, so thousands of
+/// renders do not accumulate in one call's memory. Kept out of the harness: with both functions
+/// the harness exceeds the via-IR stack limit.
+contract SvgHasher {
+    ScoreRenderer immutable renderer = new ScoreRenderer();
 
-    /// SHA-256 and length outside the test frame, so thousands of renders do not accumulate in
-    /// one call's memory.
     function hash(address a, uint8 t) external view returns (bytes32, uint256) {
-        bytes memory s = bytes(this.svg(a, t));
+        bytes memory s = bytes(renderer.svg(a, t));
         return (sha256(s), s.length);
     }
 }
@@ -30,12 +31,14 @@ contract ScoreRendererHarness is ScoreRenderer {
 /// includes the 13 numeric regression addresses.
 contract ScoreRendererTest is Test {
     ScoreRendererHarness renderer;
+    SvgHasher hasher;
     string constant FIXTURES = "test/fixtures/scores/shared-phrases.bin";
     uint256 constant REC = 278;
     string[4] modes = ["canonical", "neutral", "bw", "wb"];
 
     function setUp() public {
         renderer = new ScoreRendererHarness();
+        hasher = new SvgHasher();
     }
 
     function _u(bytes memory b, uint256 at, uint256 n) internal pure returns (uint256 v) {
@@ -52,7 +55,7 @@ contract ScoreRendererTest is Test {
         for (uint256 i = from; i < to; ++i) {
             address a = _addr(b, i);
             for (uint8 t; t < 4; ++t) {
-                (bytes32 h, uint256 len) = renderer.hash(a, t);
+                (bytes32 h, uint256 len) = hasher.hash(a, t);
                 uint256 at = i * REC + 20 + t * 34;
                 if (h != bytes32(_u(b, at, 32)) || len != _u(b, at + 32, 2)) {
                     revert(string.concat(vm.toString(a), " ", modes[t], " differs"));
@@ -237,7 +240,7 @@ contract ScoreRendererTest is Test {
         ];
         for (uint256 i; i < xs.length; ++i) {
             for (uint8 t; t < 4; ++t) {
-                (bytes32 h, uint256 len) = renderer.hash(xs[i], t);
+                (bytes32 h, uint256 len) = hasher.hash(xs[i], t);
                 assertTrue(h != bytes32(0) && len > 195);
             }
         }

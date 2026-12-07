@@ -811,13 +811,14 @@ contract ExchangeTest is Base {
         vm.expectRevert(ExchangeAction.ActionNotLive.selector);
         listing.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0)));
 
-        // cancel still works; release reverts while the expired token cannot move
+        // cancel still works; release finalizes the expired underlying order and returns its NFT
         vm.prank(issuer);
         listing.cancel();
         assertEq(uint8(listing.state()), uint8(OrderState.Canceled));
         vm.prank(issuer);
-        vm.expectRevert(Actions.InvalidTransfer.selector);
         listing.release(issuer, "");
+        assertEq(uint8(und.state()), uint8(OrderState.Expired));
+        assertEq(nft.ownerOf(102), issuer);
     }
 
     function test_actions_tokenSpecificBid() public {

@@ -334,7 +334,7 @@ contract Order {
     /// An executed order keeps its Actions token as a record that stays with that owner; cancel
     /// and expiry burn it while the order is still Live.
     function _end(OrderState s) private {
-        address o = s == OrderState.Completed ? actions.ownerOf(tokenId()) : actions.burn(tokenId());
+        address o = s == OrderState.Completed ? actions.executed(tokenId()) : actions.burn(tokenId());
         if (o != issuer()) endOwner = o;
         state = s;
     }

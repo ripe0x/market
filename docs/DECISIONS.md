@@ -1,5 +1,11 @@
 # Decisions
 
+## Independent audit A fixes, 2026-12-07
+
+| ID | Decision | Why and superseded boundary |
+| --- | --- | --- |
+| D521 | (1) `Actions.burn` works only for an order that is Idle and Live, which is how cancel and expiry call it; an action calling out through `Order.call` (Executing or Releasing) can never burn. (2) A completed execution calls `Actions.executed`, which emits ERC-4906 `MetadataUpdate(id)` and returns the owner. (3) `Actions.tokenURI` keeps 500,000 gas back from the metadata source so `defaultURI` (about 148,000) still answers. (4) `Actions.royaltyInfo` caps an answer at the price instead of dropping it. (5) `ExchangeAction` reads the royalty of a live sale order's Actions token from the NFT that order holds, descending through any depth of nested sale orders with no gas limit, and refuses a royalty paid to a Market order (`BadRoyalty`). (6) A sale order's release, when the Actions token it holds belongs to an order that expired, finalizes that order if needed and releases it to the recipient; this order is its residual. | Owner, 2026-12-07, accepting the recommended fixes from `docs/audits/2026-12-full-audit-A.md`: S1 (a hostile action burned a live or executed token, then the issuer took a buyer's funding), E1 (a royalty paid to the order was refunded to the buyer), E2 and E5 (nesting dropped a royalty above the price, a reverting lookup and, at eight levels, any royalty), E6 (an inner order expiring inside an outer one stranded its NFT), T2 (no ERC-4906 event at execution) and T3 (an exhausting renderer defeated the fallback). Supersedes the D516 rule that a nested sale's royalty is the Actions ERC-2981 answer; outside venues still get that gas-limited answer. Not fixed by choice: T5 (native delivery uses `transferFrom` and calls no receiver hook; the buyer names the recipient), E3 (outside venues skip optional royalty and fee, as D516 accepts), E7 (a reservation target's `Consumed` is its own claim) and E8 (an archive Score marks a completed order, not a trade). T1 was a false positive: the audit read a stale client checkout. Changes the Market, Order, Actions and ExchangeAction addresses. |
+
 ## Scores and the shared address artwork, 2026-12-03
 
 | ID | Decision | Why and superseded boundary |

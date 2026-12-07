@@ -1,5 +1,21 @@
 # Status
 
+## Independent audit A fixes (D521), 2026-12-07
+
+Branch `claude/scores`, not deployed on any public chain. Audit report: `docs/audits/2026-12-full-audit-A.md` (Codex, agent-run, 42 minutes, not a human audit). Fixed: S1, E1, E2, E5, E6, T2, T3 and the compile failure; reasons and what was left by choice are in D521.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Clean compile of the renderer test | `forge build test/ScoreRenderer.t.sol` with an empty `--cache-path` and `--out` | Failed before (`memPtr_7 is 1 too deep`, harness with both `structure` and `hash`); now succeeds. The earlier "28 passed" depended on a stale local cache. Hashing moved to `SvgHasher`, which calls the production `ScoreRenderer` |
+| Core, actions and Scores | `forge test --match-path "test/{Core,ActionsToken,ActionsTokenSales,ActivationEscrow,Exchange,Metadata,Reserved,Credits,BidApproval,ScoreRenderer,Scores,Smoke,FillVerifier,Invariant}.t.sol` | 266 passed, 1 failed: `test_actions_expiredUnderlyingUnexecutable` asserted the E6 strand; updated to assert the recovered NFT, then 49 of 49 in `Exchange.t.sol` |
+| Audit and review tests | `forge test --match-path "test/{audit,review}/*.t.sol"` | 58 passed, 1 failed: `test_actions_listing_release_after_underlying_expires` asserted the same strand; updated, then 4 of 4 |
+| Audit regressions | in `test/audit/` | S1: a hostile action's burn reverts the execution, the buyer keeps its token and the 1 ETH stays. E1: a royalty paid to the order reverts `BadRoyalty` at 1 and 100 ETH; with a real receiver the buyer spends exactly 1 ETH (seller 0.94, royalty 0.05, fee 0.01). E2: nested sale pays the capped 0.99 ETH royalty and refuses a reverting lookup. E5: eight nested orders pay the artist 0.05 ETH. E6: release recovers the NFT whether or not the inner expiry was finalized; a stranger cannot. T2: Claim emits `MetadataUpdate`. T3: `tokenURI` answers under a 1,000,000-gas cap with an exhausting, frozen renderer |
+| Mainnet fork | `forge test --match-path "test/fork/*" --isolate` | 9 passed: `NFTFork` 5 and the audit's `AuditCollections` 4 (BAYC, Azuki, Opepen, Chimpers at block 26,559,660) |
+| Gas | `forge test --match-path test/Gas.t.sol --isolate` | sale execute 248,188 to 252,075 (+3,887, the completion event and call); sale claim 102,099 to 105,889; bid execute 176,489 to 180,354 (+3,865, the royalty-to-order check); buy without claim +122; list +24 |
+| Sizes and deploy | `forge build --sizes`; `forge script script/Deploy.s.sol` | Market 1,967; Order 6,961; Actions 9,677; ExchangeAction 16,352 bytes. Dry run plans Market `0xa96a77f71287F916cf29877A7963f5b90EFb3a98`, ExchangeAction `0x1916ce4cE7C04A15B59552659525941a9d067891` (new addresses) |
+
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; independent review of these fixes; Sepolia redeploy and client addresses; `ScoresGas`; a nested sale whose inner order is not an `ExchangeAction` sale (its royalty still comes from the gas-limited Actions answer, and its expiry inside a sale order is not recovered by release).
+
 ## Approved artwork `shared-phrases-0.1.0` and Scores claims (D520), 2026-12-04
 
 Branch `claude/scores`, not deployed on any public chain. The core (`Market`, `Order`, `Actions`) is unchanged: runtime sizes 1,967 / 6,960 / 9,234 bytes, and the deploy dry run still plans Market `0x386f…2D4D`. Handoff: `docs/actions-scores-handoff/`. Details: docs/SCORES.md.

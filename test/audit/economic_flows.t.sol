@@ -491,38 +491,39 @@ contract EconomicFlowsAudit is Test {
         assertEq(nft.ownerOf(id), buyer, "buyer takes backing for no further payment");
     }
 
-    // Expected failing regression: the native sale accepts an ERC-2981 receiver equal to its
-    // own order. The internal self-payment leaves R in the order, now withdrawable by the buyer.
-    function test_royaltyPaidToOrderMustNotRebateBuyer() public {
+    // E1: a royalty paid to a Market order would rest there for its residual (here the buyer),
+    // refunding part of the price. The sale refuses it; once the collection names a real
+    // receiver, the same buyer pays exactly 1 ETH.
+    function test_royaltyPaidToOrderIsRefused() public {
         (Order order, uint256 id) = _sale(1 ether);
         nft.setRoyalty(address(order), 500);
         AuditBuyer smartBuyer = new AuditBuyer();
         vm.deal(address(smartBuyer), 1 ether);
+        vm.expectRevert(ExchangeAction.BadRoyalty.selector);
+        smartBuyer.buyAndClaim(order, 1 ether);
+        assertEq(nft.ownerOf(id), address(order));
+        assertEq(address(smartBuyer).balance, 1 ether);
+
+        nft.setRoyalty(royaltyReceiver, 500);
         uint256 sellerBefore = seller.balance;
         smartBuyer.buyAndClaim(order, 1 ether);
         assertEq(nft.ownerOf(id), address(smartBuyer));
-        assertEq(seller.balance - sellerBefore, 0.94 ether, "seller absolute proceeds");
-        assertEq(feeReceiver.totalReceived(), 0.01 ether, "fee absolute amount");
-        assertEq(address(order).balance, 0.05 ether, "royalty rests in the order");
-        smartBuyer.withdrawSurplus(order, 0.05 ether);
+        assertEq(seller.balance - sellerBefore, 0.94 ether);
+        assertEq(royaltyReceiver.balance, 0.05 ether);
+        assertEq(feeReceiver.totalReceived(), 0.01 ether);
         assertEq(address(order).balance, 0);
-        assertEq(address(smartBuyer).balance, 0, "O1 buyer must spend exactly 1 ETH");
+        assertEq(address(smartBuyer).balance, 0, "buyer spent exactly 1 ETH");
     }
 
-    function test_hundredEthSelfRoyaltyMustNotRebateFiveEth() public {
+    function test_hundredEthRoyaltyToOrderIsRefused() public {
         (Order order, uint256 id) = _sale(100 ether);
         nft.setRoyalty(address(order), 500);
         AuditBuyer smartBuyer = new AuditBuyer();
         vm.deal(address(smartBuyer), 100 ether);
-        uint256 sellerBefore = seller.balance;
+        vm.expectRevert(ExchangeAction.BadRoyalty.selector);
         smartBuyer.buyAndClaim(order, 100 ether);
-        assertEq(nft.ownerOf(id), address(smartBuyer));
-        assertEq(seller.balance - sellerBefore, 94 ether);
-        assertEq(feeReceiver.totalReceived(), 1 ether);
-        assertEq(address(order).balance, 5 ether);
-        smartBuyer.withdrawSurplus(order, 5 ether);
-        assertEq(address(order).balance, 0);
-        assertEq(address(smartBuyer).balance, 0, "O1 buyer must spend exactly 100 ETH");
+        assertEq(nft.ownerOf(id), address(order));
+        assertEq(address(smartBuyer).balance, 100 ether);
     }
 
     function test_reservedPaymentCreditAndRelease() public {

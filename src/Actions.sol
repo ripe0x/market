@@ -41,7 +41,12 @@ contract Actions is ERC721, IERC2981 {
 
     /// @dev Gas an action's royalty answer may use, so a hostile action cannot block a sale.
     uint256 private constant ROYALTY_GAS = 100_000;
+    /// @dev Gas kept back from the metadata source so `defaultURI` can still answer when the
+    /// source uses all it is given.
+    uint256 private constant FALLBACK_GAS = 500_000;
 
+    /// @notice ERC-4906.
+    event MetadataUpdate(uint256 _tokenId);
     /// @notice ERC-4906.
     event BatchMetadataUpdate(uint256 fromTokenId, uint256 toTokenId);
 
@@ -89,23 +94,36 @@ contract Actions is ERC721, IERC2981 {
         super._update(to, id, address(0));
     }
 
-    /// @notice ERC-2981, answered by the order's action while the order is Live. An executed
-    /// order's kept token, no answer, a revert, an answer above the price or one with no receiver
-    /// gives no royalty.
+    /// @notice ERC-2981, answered by the order's action while the order is Live, capped at the
+    /// price. An executed order's kept token, no answer, a revert or one with no receiver gives no
+    /// royalty.
     function royaltyInfo(uint256 id, uint256 price) external view returns (address receiver, uint256 amount) {
         Order order = orderOf(id);
         if (order.state() != OrderState.Live) return (address(0), 0);
         try IActionRoyalty(order.action()).royaltyOf{gas: ROYALTY_GAS}(address(order), price) returns (
             address r, uint256 a
         ) {
-            if (r != address(0) && a <= price) return (r, a);
+            if (r != address(0)) return (r, a < price ? a : price);
         } catch {}
     }
 
-    /// @notice Only the order, as it is canceled or expires, while still Live. Returns the owner
-    /// it burned from.
+    /// @notice Only the order, as its execution completes. The token stays with its owner as a
+    /// record; its metadata status changes to executed (ERC-4906). Returns that owner.
+    function executed(uint256 id) external returns (address) {
+        Order order = orderOf(id);
+        if (msg.sender != address(order) || order.phase() != Phase.Executing) revert NotOrder();
+        emit MetadataUpdate(id);
+        return ownerOf(id);
+    }
+
+    /// @notice Only the order, as it is canceled or expires: Idle and still Live. Its action, which
+    /// calls out as the order only while executing or releasing, can never burn it. Returns the
+    /// owner it burned from.
     function burn(uint256 id) external returns (address from) {
-        if (msg.sender != address(orderOf(id))) revert NotOrder();
+        Order order = orderOf(id);
+        if (msg.sender != address(order) || order.phase() != Phase.Idle || order.state() != OrderState.Live) {
+            revert NotOrder();
+        }
         from = _update(address(0), id, address(0));
         if (from == address(0)) revert ERC721NonexistentToken(id);
     }
@@ -130,12 +148,13 @@ contract Actions is ERC721, IERC2981 {
         return super._update(to, id, auth);
     }
 
-    /// @notice The metadata source's answer, or `defaultURI` if it has none, reverts or answers
-    /// empty, so a broken renderer never breaks the token.
+    /// @notice The metadata source's answer, or `defaultURI` if it has none, reverts, answers
+    /// empty or the call has too little gas for both, so a broken renderer never breaks the token.
     function tokenURI(uint256 id) public view override returns (string memory) {
         _requireOwned(id);
-        if (address(metadata) != address(0)) {
-            try metadata.tokenURI(id) returns (string memory uri) {
+        uint256 g = gasleft();
+        if (address(metadata) != address(0) && g > FALLBACK_GAS) {
+            try metadata.tokenURI{gas: g - FALLBACK_GAS}(id) returns (string memory uri) {
                 if (bytes(uri).length != 0) return uri;
             } catch {}
         }
