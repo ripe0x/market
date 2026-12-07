@@ -163,6 +163,7 @@ contract Order {
         return e == address(0) ? issuer() : e;
     }
 
+    /// @notice ETH held that is not credited to anyone.
     function freeBalance() public view returns (uint256) {
         return address(this).balance - totalCredits;
     }
@@ -196,6 +197,9 @@ contract Order {
         emit Activated(owner_, terms);
     }
 
+    /// @notice Run the action once for the caller. Anyone may call; the action decides who may
+    /// execute. ETH sent joins the order's balance. The order ends when the action reports
+    /// completion.
     function execute(bytes calldata input) external payable returns (bytes memory result) {
         _requireIdle();
         if (state != OrderState.Live) revert WrongState();
@@ -224,6 +228,7 @@ contract Order {
         emit Canceled(msg.sender);
     }
 
+    /// @notice Anyone ends a live order whose deadline has passed.
     function finalizeExpiry() external {
         _requireIdle();
         if (state != OrderState.Live) revert WrongState();
@@ -232,6 +237,8 @@ contract Order {
         emit Expired();
     }
 
+    /// @notice Have the action clean up an ended order's backing. Anyone may call with the residual
+    /// as `recipient`; only the residual may name another.
     function release(address recipient, bytes calldata input) external returns (bytes memory result) {
         _requireIdle();
         address r = residual();
@@ -250,6 +257,9 @@ contract Order {
 
     // ---- action authority ----
 
+    /// @notice The bound action makes a call from this order, during an execution or a release. A
+    /// release sends no ETH; an execution sends at most the free balance. A failed call reverts
+    /// with the target's revert data.
     function call(address target, uint256 value, bytes calldata data) external returns (bytes memory ret) {
         Phase p = phase;
         if (msg.sender != action() || (p != Phase.Executing && p != Phase.Releasing)) revert Unauthorized();
@@ -272,6 +282,8 @@ contract Order {
         actions.move(tokenId(), to);
     }
 
+    /// @notice The bound action sets aside `amount` of the free balance for `beneficiary`, during
+    /// an execution. A credit leaves only through `releaseCredit` or `withdrawCredit`.
     function credit(address beneficiary, uint256 amount) external {
         if (msg.sender != action() || phase != Phase.Executing) revert Unauthorized();
         if (beneficiary == address(0)) revert ZeroAddress();
@@ -283,14 +295,17 @@ contract Order {
 
     // ---- withdrawals ----
 
+    /// @notice Anyone sends `beneficiary` its whole credit.
     function releaseCredit(address beneficiary) external {
         _withdrawCredit(beneficiary, beneficiary);
     }
 
+    /// @notice The caller sends its whole credit to `recipient`.
     function withdrawCredit(address recipient) external {
         _withdrawCredit(msg.sender, recipient);
     }
 
+    /// @notice The residual of an ended order withdraws ETH that is not credited to anyone.
     function withdrawSurplus(address recipient, uint256 amount) external {
         _requireIdle();
         if (msg.sender != residual()) revert Unauthorized();

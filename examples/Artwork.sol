@@ -69,6 +69,7 @@ contract Artwork is ERC721, ReservedActionTarget {
         return keccak256(abi.encode(tokenId, kind));
     }
 
+    /// @notice Anyone sends this contract's whole ETH balance to the artist.
     function withdraw() external {
         (bool ok,) = artist.call{value: address(this).balance}("");
         if (!ok) revert NotAllowed();

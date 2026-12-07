@@ -23,6 +23,8 @@ abstract contract ReservedActionTarget is IReservedActionTarget {
     }
 
     mapping(address executor => Reservation) private _reservations;
+    /// @notice The executor that last reserved each scope. Cleared when that executor consumes or
+    /// releases, not when its deadline passes: `isScopeReserved` says whether the scope is taken.
     mapping(bytes32 scope => address) public scopeExecutor;
 
     error ExecutorUsed();

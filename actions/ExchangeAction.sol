@@ -175,6 +175,7 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         actions = market_.actions();
     }
 
+    /// @return abi.encode(uint256 feeBps), the fee rate the order keeps.
     function onActivate(address order, bytes calldata config) external returns (bytes memory) {
         Order o = _activating(order);
         uint256 bps = fees.feeBps();
@@ -345,6 +346,8 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         return _quote(b.nft, b.schedule, bps, id);
     }
 
+    /// @notice The schedule's price at time `t`: startPrice at or before startTime, endPrice at or
+    /// after endTime. Executions check the start separately.
     function priceAt(Schedule memory s, uint256 t) public pure returns (uint256) {
         if (t >= s.endTime) return s.endPrice;
         if (t <= s.startTime) return s.startPrice;

@@ -69,11 +69,13 @@ contract Actions is ERC721, IERC2981 {
         return id == bytes4(0x49064906) || id == type(IERC2981).interfaceId || super.supportsInterface(id);
     }
 
+    /// @notice The order a token id names. Reverts unless Market created it.
     function orderOf(uint256 id) public view returns (Order) {
         if (id > type(uint160).max || !market.isOrder(address(uint160(id)))) revert NotOrder();
         return Order(payable(address(uint160(id))));
     }
 
+    /// @notice Whether the token's order is Live, idle and unexpired.
     function isLive(uint256 id) external view returns (bool) {
         return orderOf(id).isLive();
     }
