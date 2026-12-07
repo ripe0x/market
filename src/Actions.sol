@@ -28,9 +28,9 @@ interface IActionRoyalty {
 /// @notice ERC721 ownership of every order. The token id is the order's address. The
 /// order mints it once while activating and burns it when canceled or expired. An executed
 /// order keeps its token as a freely transferable record that carries no authority over the
-/// order: the residual was fixed when it ended. Until the first transfer the owner is derived
-/// (the issuer of a live or executed order), so a mint to the issuer writes only the balance.
-/// A token moves only while its order is live or executed, and never to the order itself.
+/// order: the residual was fixed when it ended. A mint to the issuer writes only the balance:
+/// until that token's first transfer its owner is derived (the issuer of a live or executed
+/// order). A token moves only while its order is live or executed, and never to the order itself.
 contract Actions is ERC721, IERC2981 {
     using Strings for uint256;
     using Strings for address;
@@ -78,6 +78,7 @@ contract Actions is ERC721, IERC2981 {
         return orderOf(id).isLive();
     }
 
+    /// @notice Only the order, while it activates. A mint to the issuer stores no owner.
     function mint(address to, uint256 id) external {
         Order order = orderOf(id);
         if (msg.sender != address(order) || order.phase() != Phase.Activating) revert NotOrder();
@@ -98,7 +99,7 @@ contract Actions is ERC721, IERC2981 {
     }
 
     /// @notice ERC-2981, answered by the order's action while the order is Live, capped at the
-    /// price. An executed order's kept token, no answer, a revert or one with no receiver gives no
+    /// price. An executed order's token, no answer, a revert or one with no receiver gives no
     /// royalty.
     function royaltyInfo(uint256 id, uint256 price) external view returns (address receiver, uint256 amount) {
         Order order = orderOf(id);
@@ -140,7 +141,8 @@ contract Actions is ERC721, IERC2981 {
         }
     }
 
-    /// @dev Transfers only; mint is lazy and burn needs no gate, so neither derives the owner here.
+    /// @dev Gates transfers only. A burn has a zero `to`; a mint runs before the order is Live,
+    /// when its token has no owner.
     function _update(address to, uint256 id, address auth) internal override returns (address) {
         if (to != address(0) && _ownerOf(id) != address(0)) {
             Order order = orderOf(id);

@@ -11,8 +11,8 @@ enum OrderState {
     Expired
 }
 
-/// @notice What the order is doing within the current transaction. Every state-changing entry
-/// point requires Idle, so an order never runs two operations at once.
+/// @notice What the order is doing within the current transaction. Execution, cancel, expiry,
+/// release and withdrawals each require Idle, so an order never runs two operations at once.
 enum Phase {
     Idle,
     Activating,
@@ -49,8 +49,8 @@ interface IAction {
         bytes calldata input
     ) external returns (bool complete, bytes memory result);
 
-    /// @notice Clean up backing of an ended order. `recipient` is the ending owner unless that
-    /// owner itself called and chose another. The action decides whose asset goes where.
+    /// @notice Clean up backing of an ended order. `recipient` is the order's residual unless the
+    /// residual itself called and chose another. The action decides whose asset goes where.
     function onRelease(
         address actor,
         address recipient,
@@ -149,8 +149,9 @@ contract Order {
 
     // ---- views ----
 
-    /// @notice Current owner of a live order. After execution, the holder of its kept Actions token,
-    /// which gives no authority: the residual is fixed when the order ends.
+    /// @notice Current owner of a live order. After execution, the holder of its Actions token,
+    /// which gives no authority: the residual is fixed when the order ends. Reverts for a canceled
+    /// or expired order, whose Actions token is burned.
     function owner() public view returns (address) {
         return actions.ownerOf(tokenId());
     }
@@ -226,7 +227,7 @@ contract Order {
     function finalizeExpiry() external {
         _requireIdle();
         if (state != OrderState.Live) revert WrongState();
-        if (deadline() == 0 || !isExpired()) revert NotExpired();
+        if (!isExpired()) revert NotExpired();
         _end(OrderState.Expired);
         emit Expired();
     }
@@ -264,8 +265,8 @@ contract Order {
     }
 
     /// @notice The bound action moves this order's Actions token to `to` during an execution: a
-    /// sale action sells the order's Actions token this way. No approval is needed and the order
-    /// stays Live; `to` may not be zero or the order itself.
+    /// sale action sells the order's Actions token this way. No approval is needed and the order's
+    /// state does not change; `to` may not be zero or the order itself.
     function transferOwnership(address to) external {
         if (msg.sender != action() || phase != Phase.Executing) revert Unauthorized();
         actions.move(tokenId(), to);
@@ -344,8 +345,8 @@ contract Order {
     // ---- internals ----
 
     /// @dev Records the ending owner when it is not the issuer, then enters the terminal state.
-    /// An executed order keeps its Actions token as a record that stays with that owner; cancel
-    /// and expiry burn it while the order is still Live.
+    /// An executed order keeps its Actions token, a transferable record left with that owner;
+    /// cancel and expiry burn it while the order is still Live.
     function _end(OrderState s) private {
         address o = s == OrderState.Completed ? actions.executed(tokenId()) : actions.burn(tokenId());
         if (o != issuer()) endOwner = o;

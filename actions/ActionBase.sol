@@ -13,8 +13,8 @@ abstract contract ActionBase is IAction {
     Market public immutable market;
 
     error NotAuthorized();
-    error NothingToRelease();
     error NotEscrowed();
+    error NotOwner();
 
     constructor(Market market_) {
         market = market_;
@@ -32,7 +32,7 @@ abstract contract ActionBase is IAction {
 
     /// @dev Escrow `id` in the activating order. If the issuer still holds it, move it in with the
     /// approval the issuer granted this contract, then check custody by ownerOf. Only the issuer's
-    /// own token, only into its own order.
+    /// own NFT, only into its own order.
     function _escrow(Order o, IERC721 nft, uint256 id) internal {
         address held = nft.ownerOf(id);
         if (held == address(o)) return;
@@ -73,8 +73,6 @@ abstract contract ActionBase is IAction {
             revert NotAuthorized();
         }
     }
-
-    error NotOwner();
 
     /// @dev Owner-executed actions call this on every execution.
     function _requireOwner(Order o, address actor) internal view {

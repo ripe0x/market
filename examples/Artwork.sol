@@ -7,10 +7,11 @@ import {ReservedActionTarget} from "../reservations/ReservedActionTarget.sol";
 /// @title Artwork
 /// @notice Example reservation target. Each token has a palette color and a renderer, each
 /// chosen from 256 options. The token owner may change either directly, and the owner or an
-/// operator it approved may reserve one future change of either for an executor address: the operation fixes the allowed options as
-/// a bitmask, and the executor picks one when it performs. Reservations survive transfer. A
-/// token with a live reservation cannot be burned. Reservations do not stop the owner's own
-/// later changes. ETH paid with a reserved change accrues to the artist.
+/// operator it approved may reserve one future change of either for an executor address: the
+/// operation fixes the allowed options as a bitmask, and the executor picks one when it
+/// performs. Reservations survive transfer. A token with a live reservation cannot be burned.
+/// Reservations do not stop the owner's own later changes. ETH paid with a reserved change
+/// accrues to the artist.
 contract Artwork is ERC721, ReservedActionTarget {
     uint8 public constant PALETTE = 0;
     uint8 public constant RENDERER = 1;
