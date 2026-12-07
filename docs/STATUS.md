@@ -14,7 +14,9 @@ Branch `claude/scores`, not deployed on any public chain. Audit report: `docs/au
 | Gas | `forge test --match-path test/Gas.t.sol --isolate` | sale execute 248,188 to 252,075 (+3,887, the completion event and call); sale claim 102,099 to 105,889; bid execute 176,489 to 180,354 (+3,865, the royalty-to-order check); buy without claim +122; list +24 |
 | Sizes and deploy | `forge build --sizes`; `forge script script/Deploy.s.sol` | Market 1,967; Order 6,961; Actions 9,677; ExchangeAction 16,352 bytes. Dry run plans Market `0xa96a77f71287F916cf29877A7963f5b90EFb3a98`, ExchangeAction `0x1916ce4cE7C04A15B59552659525941a9d067891` (new addresses) |
 
-Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; independent review of these fixes; Sepolia redeploy and client addresses; `ScoresGas`; a nested sale whose inner order is not an `ExchangeAction` sale (its royalty still comes from the gas-limited Actions answer, and its expiry inside a sale order is not recovered by release).
+| Independent review | Separate agent, adversarial pass over `20d3b62` with the audit and the code | No critical, high or medium finding; no legitimate flow newly reverts. Info: a hostile action can emit a spurious `MetadataUpdate` for its own order while executing (cosmetic); the T3 fallback relies on `ActionsMetadata` absorbing a renderer's return-data bomb (comment added); a collection naming an order as royalty receiver blocks its sales, as a reverting `royaltyInfo` already can; outside venues still see no royalty for deeply nested tokens. Its 6 tests (`test/review/D521/`) pass: 1 ETH at 1% fee and 5% royalty ends 0.94 / 0.05 / 0.01 for direct, Buy then Claim, 2- and 8-level nesting and a bid on an Actions token |
+
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deep invariant campaign; Sepolia redeploy and client addresses; `ScoresGas`; a nested sale whose inner order is not an `ExchangeAction` sale (its royalty still comes from the gas-limited Actions answer, and its expiry inside a sale order is not recovered by release).
 
 ## Approved artwork `shared-phrases-0.1.0` and Scores claims (D520), 2026-12-04
 

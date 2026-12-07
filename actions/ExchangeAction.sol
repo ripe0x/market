@@ -361,7 +361,8 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
     /// @notice The collection's ERC2981 royalty for `price`. Collections that do not report
     /// ERC2981 through ERC165 pay none. For a live sale order of this action's Actions token, the
     /// answer of the NFT it holds, descending through nested sale orders without the gas limit
-    /// Actions puts on its own ERC2981 answer.
+    /// Actions puts on its own ERC2981 answer. The descent ends: a sale order escrows an Actions
+    /// token that already exists, and orders are created with CREATE, so nesting has no cycles.
     function royaltyOf(IERC721 nft, uint256 tokenId, uint256 price) public view returns (address to, uint256 amount) {
         while (address(nft) == address(actions)) {
             Order u = actions.orderOf(tokenId);

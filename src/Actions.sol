@@ -42,7 +42,8 @@ contract Actions is ERC721, IERC2981 {
     /// @dev Gas an action's royalty answer may use, so a hostile action cannot block a sale.
     uint256 private constant ROYALTY_GAS = 100_000;
     /// @dev Gas kept back from the metadata source so `defaultURI` can still answer when the
-    /// source uses all it is given.
+    /// source uses all it is given. It does not bound the cost of copying a huge answer back, so
+    /// `metadata` must be a source like ActionsMetadata that calls any untrusted renderer itself.
     uint256 private constant FALLBACK_GAS = 500_000;
 
     /// @notice ERC-4906.
