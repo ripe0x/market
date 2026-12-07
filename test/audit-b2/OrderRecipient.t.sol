@@ -129,83 +129,63 @@ contract AuditB2OrderRecipientTest is Base {
         vm.txGasPrice(2 gwei);
     }
 
-    function _childOwnedByOrder(Order parent, uint256 id) internal returns (Order child) {
-        nft.mint(seller, id);
-        vm.prank(seller);
-        nft.approve(address(exchange), id);
-        vm.prank(seller);
-        child = market.create(
-            _spec(address(exchange), END, _saleConfig(address(nft), id, _fixed(1 ether), 10_000)), address(parent)
-        );
-    }
-
-    /// D522 rejects only self ownership. A different existing order can own a newly created
-    /// sale. If the parent action holds another NFT, it has no call path to act as child owner.
-    function test_existingOrderAsInitialOwnerStrandsChildNftOnExpiry() public {
+    /// D523 refuses creating an order owned by another order. A sale naming an existing order as
+    /// its initial owner reverts before any NFT is escrowed, so nothing is stranded.
+    function test_existingOrderAsInitialOwnerIsRefused() public {
         Order parent = _listSale(seller, 1, 100 ether);
-        Order child = _childOwnedByOrder(parent, 2);
-        assertEq(actions.ownerOf(_id(child)), address(parent));
+        nft.mint(seller, 2);
+        vm.prank(seller);
+        nft.approve(address(exchange), 2);
+        vm.prank(seller);
+        vm.expectRevert(Actions.InvalidTransfer.selector);
+        market.create(
+            _spec(address(exchange), END, _saleConfig(address(nft), 2, _fixed(1 ether), 10_000)), address(parent)
+        );
+        // The child was never created; its NFT stays with the seller.
+        assertEq(nft.ownerOf(2), seller);
         assertEq(nft.ownerOf(1), address(parent));
-        assertEq(nft.ownerOf(2), address(child));
-        assertEq(address(parent).balance + address(child).balance, 0);
 
-        vm.prank(seller);
-        vm.expectRevert(Order.Unauthorized.selector);
-        child.cancel();
-        vm.warp(END);
-        child.finalizeExpiry();
-        assertEq(child.residual(), address(parent));
-        assertEq(actions.balanceOf(address(parent)), 0, "expired child token burned");
-
-        // An outsider can invoke release only by naming the residual. That destination is now
-        // refused by ExchangeAction. The seller cannot substitute an EOA recipient.
-        vm.expectRevert(ActionBase.NotAuthorized.selector);
-        child.release(address(parent), "");
-        vm.prank(seller);
-        vm.expectRevert(Order.Unauthorized.selector);
-        child.release(seller, "");
-
+        // The parent sale is untouched and the seller recovers its NFT.
         vm.startPrank(seller);
         parent.cancel();
         parent.release(seller, "");
         vm.stopPrank();
-        assertEq(nft.ownerOf(1), seller, "parent's configured NFT returned");
-        assertEq(nft.ownerOf(2), address(child), "child NFT still held");
-        assertEq(address(parent).balance + address(child).balance, 0);
+        assertEq(nft.ownerOf(1), seller);
     }
 
-    function _directDeposit(bool safe) internal {
+    /// D523 refuses moving a sale's Actions token into an unrelated order. The transfer reverts,
+    /// so the child's backing NFT is never stranded: the seller keeps control of it.
+    function _directDepositRefused(bool safe) internal {
         Order parent = _listSale(seller, 10, 100 ether);
         nft.mint(seller, 11);
         Order child = _listToken(seller, address(nft), 11, _fixed(1 ether), END);
         vm.prank(seller);
+        vm.expectRevert(Actions.InvalidTransfer.selector);
         if (safe) actions.safeTransferFrom(seller, address(parent), _id(child));
         else actions.transferFrom(seller, address(parent), _id(child));
-        assertEq(actions.ownerOf(_id(child)), address(parent));
-        assertEq(actions.balanceOf(address(parent)), 1);
-        vm.warp(END);
-        child.finalizeExpiry();
-        assertEq(child.residual(), address(parent));
+        assertEq(actions.ownerOf(_id(child)), seller);
+        assertEq(nft.ownerOf(11), address(child));
+
+        // Seller still owns the child sale and recovers its NFT; the parent is untouched.
         vm.startPrank(seller);
+        child.cancel();
+        child.release(seller, "");
         parent.cancel();
         parent.release(seller, "");
         vm.stopPrank();
         assertEq(nft.ownerOf(10), seller);
-        assertEq(nft.ownerOf(11), address(child));
-        vm.expectRevert(ActionBase.NotAuthorized.selector);
-        child.release(address(parent), "");
-        assertEq(address(parent).balance + address(child).balance, 0);
+        assertEq(nft.ownerOf(11), seller);
     }
 
-    function test_ordinaryTransferFromIntoUnrelatedOrderStrandsBacking() public {
-        _directDeposit(false);
+    function test_ordinaryTransferFromIntoUnrelatedOrderIsRefused() public {
+        _directDepositRefused(false);
     }
 
-    function test_ordinarySafeTransferFromIntoUnrelatedOrderStrandsBacking() public {
-        _directDeposit(true);
+    function test_ordinarySafeTransferFromIntoUnrelatedOrderIsRefused() public {
+        _directDepositRefused(true);
     }
 
-    function test_buyThenOrdinaryTransferIntoUnrelatedOrderStrandsBacking() public {
+    function test_buyThenTransferIntoUnrelatedOrderIsRefused() public {
         Order parent = _listSale(buyer, 20, 100 ether);
         nft.mint(seller, 21);
         Order child = _listToken(seller, address(nft), 21, _fixed(1 ether), END);
@@ -218,19 +198,16 @@ contract AuditB2OrderRecipientTest is Base {
         assertEq(treasury.balance, 0.01 ether);
         assertEq(actions.ownerOf(_id(child)), buyer);
 
+        // D523 refuses moving the bought child into an unrelated order, so the paid-for backing is
+        // not trapped: the buyer still owns the child and claims its NFT.
         vm.prank(buyer);
+        vm.expectRevert(Actions.InvalidTransfer.selector);
         actions.safeTransferFrom(buyer, address(parent), _id(child));
-        vm.warp(END);
-        child.finalizeExpiry();
-        vm.startPrank(buyer);
-        parent.cancel();
-        parent.release(buyer, "");
-        vm.stopPrank();
-        assertEq(nft.ownerOf(20), buyer);
-        assertEq(nft.ownerOf(21), address(child), "paid-for backing is trapped");
-        assertEq(address(parent).balance + address(child).balance, 0);
-        vm.expectRevert(ActionBase.NotAuthorized.selector);
-        child.release(address(parent), "");
+        assertEq(actions.ownerOf(_id(child)), buyer);
+        assertEq(nft.ownerOf(21), address(child));
+        vm.prank(buyer);
+        child.execute(abi.encode(ExchangeAction.SaleMode.Claim, buyer, uint256(0), uint64(0)));
+        assertEq(nft.ownerOf(21), buyer);
     }
 
     function test_bidOwnerCannotMoveDuringCollectionCallback() public {

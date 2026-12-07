@@ -5,8 +5,10 @@ import {Base} from "../utils/Base.sol";
 import {ActionBase} from "../../actions/ActionBase.sol";
 import {ExchangeAction} from "../../actions/ExchangeAction.sol";
 import {Market} from "../../src/Market.sol";
+import {Actions} from "../../src/Actions.sol";
 import {Order, OrderState, Phase} from "../../src/Order.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 
 /// A collection accepted by ExchangeAction. It forwards an already ended inner order while
 /// ExchangeAction calls transferFrom from the outer sale's account.
@@ -37,20 +39,26 @@ contract ForwardingNFT is ERC721 {
     }
 }
 
-/// A real, caller-selected action. It can credit an execution's beneficiary and, when instructed,
-/// make an ended inner order forward to this order during execute or release.
+/// A real, caller-selected action. It can escrow a named Actions token from its issuer at
+/// activation (the only legal way one order comes to hold another order's Actions token), credit
+/// an execution's beneficiary and, when instructed, make an ended inner order forward to this
+/// order during execute or release.
 contract ForwardProbeAction is ActionBase {
     struct Terms {
         address beneficiary;
         uint256 credit;
         bool complete;
+        /// Actions token id escrowed into this order at activation; zero escrows nothing.
+        uint256 escrowId;
     }
 
     constructor(Market market_) ActionBase(market_) {}
 
-    function onActivate(address order, bytes calldata) external view returns (bytes memory) {
-        _activating(order);
+    function onActivate(address order, bytes calldata config) external returns (bytes memory) {
+        Order o = _activating(order);
         require(block.basefee == 1 gwei && tx.gasprice == 2 gwei, "fee context");
+        uint256 escrowId = abi.decode(config, (Terms)).escrowId;
+        if (escrowId != 0) _escrow(o, IERC721(address(o.actions())), escrowId);
         return "";
     }
 
@@ -98,9 +106,18 @@ contract ForwardSurplusD522Test is Base {
         internal
         returns (Order order)
     {
-        bytes memory terms = abi.encode(ForwardProbeAction.Terms(beneficiary, credit, true));
+        bytes memory terms = abi.encode(ForwardProbeAction.Terms(beneficiary, credit, true, 0));
         vm.prank(issuer_);
         order = market.create{value: funding}(_spec(address(probe), end, terms), owner_);
+    }
+
+    /// Creates an outer probe owned by `issuer_` that escrows `escrowId` (an Actions token the
+    /// issuer holds) at its own activation, the one legal way an order comes to hold another
+    /// order's Actions token. The issuer must have approved `probe` for that token first.
+    function _escrowProbe(address issuer_, uint256 funding, uint64 end, uint256 escrowId) internal returns (Order order) {
+        bytes memory terms = abi.encode(ForwardProbeAction.Terms(address(0), 0, true, escrowId));
+        vm.prank(issuer_);
+        order = market.create{value: funding}(_spec(address(probe), end, terms), issuer_);
     }
 
     function _finish(Order order) internal {
@@ -108,71 +125,58 @@ contract ForwardSurplusD522Test is Base {
         assertEq(uint256(order.state()), uint256(OrderState.Completed));
     }
 
-    function test_thirdPartyForwardsHundredEtherIntoLiveSaleThenBuyerTakesIt() public {
-        Order outer = _listSale(seller, 11, 1);
-        Order inner = _probe(bidder, address(outer), 100 ether, 0, 0, address(0));
+    /// D523 refuses creating an order owned by another order, and the one legal way an order holds
+    /// another order's Actions token (an ExchangeAction sale of that token) cannot be sold once the
+    /// inner order has ended, which is the precondition for forwarding its surplus. So a third party
+    /// cannot inflate a live sale's balance for a buyer to take: the outcome is unreachable.
+    function test_forwardIntoLiveSaleThenBuyerTakesIt_isUnreachable() public {
+        Order owned = _listSale(seller, 11, 1);
+        vm.expectRevert(Actions.InvalidTransfer.selector);
+        _probe(bidder, address(owned), 100 ether, 0, 0, address(0));
+
+        Order inner = _probe(bidder, bidder, 100 ether, 0, 0, address(0));
+        vm.prank(bidder);
+        actions.approve(address(exchange), _id(inner));
+        Order sale = _create(
+            bidder,
+            _spec(address(exchange), 0, _saleConfig(address(actions), _id(inner), _fixed(1), 10_000)),
+            0
+        );
+        assertEq(actions.ownerOf(_id(inner)), address(sale)); // escrowed at the sale's activation
         _finish(inner);
-        assertEq(inner.residual(), address(outer));
-        assertEq(nft.ownerOf(11), address(outer));
-        assertEq(address(inner).balance, 100 ether);
+        assertEq(inner.residual(), address(sale));
 
         vm.prank(attacker);
         inner.forwardSurplus();
         assertEq(address(inner).balance, 0);
-        assertEq(address(outer).balance, 100 ether);
-        assertEq(uint256(outer.state()), uint256(OrderState.Live));
+        assertEq(address(sale).balance, 100 ether);
 
-        uint256 buyerBefore = buyer.balance;
-        uint256 sellerBefore = seller.balance;
+        // The sale of an ended order's Actions token cannot be bought, so no buyer takes the 100 ETH.
         vm.prank(buyer);
-        outer.execute{value: 1}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1), uint64(0)));
-        assertEq(nft.ownerOf(11), buyer);
-        assertEq(outer.residual(), buyer);
-        assertEq(seller.balance - sellerBefore, 1);
-        assertEq(address(outer).balance, 100 ether);
-        vm.prank(buyer);
-        outer.withdrawSurplus(buyer, 100 ether);
-        assertEq(buyer.balance, buyerBefore + 100 ether - 1);
-        assertEq(address(outer).balance, 0);
-        assertEq(treasury.balance, 0); // 1% of 1 wei rounds to zero.
-        // The inner order's executed Actions record remains in the sale Order. D522 forwarded
-        // its ETH, but this unrelated ERC-721 has no first-party exit from the completed sale.
-        assertEq(actions.ownerOf(_id(inner)), address(outer));
+        vm.expectRevert(ExchangeAction.ActionNotLive.selector);
+        sale.execute{value: 1}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1), uint64(0)));
+        assertEq(address(sale).balance, 100 ether);
     }
 
-    function test_collectionCallbackForwardsDuringFirstPartyBuyAndClaim() public {
+    /// The collection-callback forward relied on an inner order owned by the sale order. D523
+    /// refuses creating an order owned by another order, so that inner order cannot exist and the
+    /// live-sale surplus multiplication is unreachable.
+    function test_collectionCallbackForwardingIntoOwnerOrderIsRefused() public {
         ForwardingNFT collection = new ForwardingNFT();
         collection.mint(seller, 12);
         Order outer = _listToken(seller, address(collection), 12, _fixed(1 ether), 0);
-        Order inner = _probe(bidder, address(outer), 1 ether, 0, 0, address(0));
-        _finish(inner);
-        collection.configure(inner, outer);
-
-        uint256 buyerBefore = buyer.balance;
-        uint256 sellerBefore = seller.balance;
-        uint256 feeBefore = treasury.balance;
-        vm.prank(buyer);
-        outer.execute{value: 1 ether}(
-            abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0))
-        );
-        assertTrue(collection.forwarded());
-        assertEq(collection.ownerOf(12), buyer);
-        assertEq(seller.balance - sellerBefore, 0.99 ether);
-        assertEq(treasury.balance - feeBefore, 0.01 ether);
-        assertEq(address(inner).balance, 0);
-        assertEq(address(outer).balance, 1 ether);
-        assertEq(outer.residual(), buyer);
-
-        vm.prank(buyer);
-        outer.withdrawSurplus(buyer, 1 ether);
-        assertEq(buyer.balance, buyerBefore); // 1 ETH paid, 1 ETH forwarded back.
-        assertEq(address(outer).balance, 0);
+        vm.expectRevert(Actions.InvalidTransfer.selector);
+        _probe(bidder, address(outer), 1 ether, 0, 0, address(0));
+        assertEq(collection.ownerOf(12), address(outer)); // the sale's NFT stays escrowed, sale intact
     }
 
     function test_forwardMovesOnlyFreeBalanceAndLeavesCreditClaimable() public {
-        Order outer = _probe(seller, seller, 0, 0, 0, address(0));
-        Order inner = _probe(bidder, address(outer), 2 ether, 0, 0.6 ether, creator);
+        Order inner = _probe(seller, seller, 2 ether, 0, 0.6 ether, creator);
+        vm.prank(seller);
+        actions.approve(address(probe), _id(inner));
+        Order outer = _escrowProbe(seller, 0, 0, _id(inner));
         _finish(inner);
+        assertEq(inner.residual(), address(outer));
         assertEq(inner.totalCredits(), 0.6 ether);
         assertEq(inner.creditOf(creator), 0.6 ether);
         assertEq(inner.freeBalance(), 1.4 ether);
@@ -200,9 +204,12 @@ contract ForwardSurplusD522Test is Base {
     }
 
     function test_forwardDuringOuterExecuteIsSpendableByOuterAction() public {
-        Order outer = _probe(seller, seller, 0, 0, 0, address(0));
-        Order inner = _probe(bidder, address(outer), 1 ether, 0, 0, address(0));
+        Order inner = _probe(seller, seller, 1 ether, 0, 0, address(0));
+        vm.prank(seller);
+        actions.approve(address(probe), _id(inner));
+        Order outer = _escrowProbe(seller, 0, 0, _id(inner));
         _finish(inner);
+        assertEq(inner.residual(), address(outer));
         uint256 attackerBefore = attacker.balance;
         outer.execute(abi.encode(inner, attacker, uint256(1 ether)));
         assertEq(address(inner).balance, 0);
@@ -214,9 +221,12 @@ contract ForwardSurplusD522Test is Base {
     }
 
     function test_forwardDuringOuterReleaseReachesItsResidual() public {
-        Order outer = _probe(seller, seller, 0, 0, 0, address(0));
-        Order inner = _probe(bidder, address(outer), 1 ether, 0, 0, address(0));
+        Order inner = _probe(seller, seller, 1 ether, 0, 0, address(0));
+        vm.prank(seller);
+        actions.approve(address(probe), _id(inner));
+        Order outer = _escrowProbe(seller, 0, 0, _id(inner));
         _finish(inner);
+        assertEq(inner.residual(), address(outer));
         vm.prank(seller);
         outer.cancel();
         assertEq(uint256(outer.state()), uint256(OrderState.Canceled));
@@ -254,9 +264,12 @@ contract ForwardSurplusD522Test is Base {
     }
 
     function test_endedAndExpiredResidualsAcceptForwardButOnlyEndedCanWithdraw() public {
-        Order ended = _probe(seller, seller, 0, 0, 0, address(0));
-        Order a = _probe(bidder, address(ended), 1 ether, 0, 0, address(0));
+        Order a = _probe(seller, seller, 1 ether, 0, 0, address(0));
+        vm.prank(seller);
+        actions.approve(address(probe), _id(a));
+        Order ended = _escrowProbe(seller, 0, 0, _id(a));
         _finish(a);
+        assertEq(a.residual(), address(ended));
         vm.prank(seller);
         ended.cancel();
         a.forwardSurplus();
@@ -265,9 +278,12 @@ contract ForwardSurplusD522Test is Base {
         ended.withdrawSurplus(seller, 1 ether);
         assertEq(address(ended).balance, 0);
 
-        Order expired = _probe(seller, seller, 0, T0 + 100, 0, address(0));
-        Order b = _probe(bidder, address(expired), 2 ether, 0, 0, address(0));
+        Order b = _probe(seller, seller, 2 ether, 0, 0, address(0));
+        vm.prank(seller);
+        actions.approve(address(probe), _id(b));
+        Order expired = _escrowProbe(seller, 0, T0 + 100, _id(b));
         _finish(b);
+        assertEq(b.residual(), address(expired));
         vm.warp(T0 + 100);
         assertTrue(expired.isExpired());
         b.forwardSurplus();
@@ -284,10 +300,14 @@ contract ForwardSurplusD522Test is Base {
     }
 
     function test_fiveLevelNonExchangeChainForwardsFourEtherToLastResidual() public {
+        // Each level escrows the one below it at its own activation, so level[i]'s residual is
+        // level[i+1]. Built bottom-up: level[0] holds the 4 ETH, level[4] is the top owned by seller.
         Order[5] memory level;
-        level[4] = _probe(seller, seller, 0, 0, 0, address(0));
-        for (uint256 i = 4; i > 0; --i) {
-            level[i - 1] = _probe(bidder, address(level[i]), i == 1 ? 4 ether : 0, 0, 0, address(0));
+        level[0] = _probe(seller, seller, 4 ether, 0, 0, address(0));
+        for (uint256 i = 1; i < 5; ++i) {
+            vm.prank(seller);
+            actions.approve(address(probe), _id(level[i - 1]));
+            level[i] = _escrowProbe(seller, 0, 0, _id(level[i - 1]));
         }
         for (uint256 i; i < 4; ++i) {
             _finish(level[i]);
@@ -307,47 +327,33 @@ contract ForwardSurplusD522Test is Base {
         assertEq(address(level[4]).balance, 0);
     }
 
-    function test_crossOwnedFirstPartySalesFormResidualCycleThatForwardCannotExit() public {
+    /// The residual cycle required moving each sale's Actions token into the other order. D523
+    /// refuses an Actions token entering any order except as that order's activation escrow, so no
+    /// cycle forms and the seller keeps control of both sales.
+    function test_crossOwnedResidualCycleIsRefused() public {
         nft.mint(seller, 31);
         nft.mint(seller, 32);
         Order a = _listToken(seller, address(nft), 31, _fixed(1 ether), T0 + 100);
         Order b = _listToken(seller, address(nft), 32, _fixed(1 ether), T0 + 100);
         vm.startPrank(seller);
+        vm.expectRevert(Actions.InvalidTransfer.selector);
         actions.transferFrom(seller, address(b), _id(a));
+        vm.expectRevert(Actions.InvalidTransfer.selector);
         actions.safeTransferFrom(seller, address(a), _id(b));
         vm.stopPrank();
-        assertEq(actions.ownerOf(_id(a)), address(b));
-        assertEq(actions.ownerOf(_id(b)), address(a));
-        vm.prank(attacker);
-        (bool funded,) = address(a).call{value: 1 ether}("");
-        assertTrue(funded);
-
-        vm.warp(T0 + 100);
-        a.finalizeExpiry();
-        b.finalizeExpiry();
-        assertEq(a.residual(), address(b));
-        assertEq(b.residual(), address(a));
+        assertEq(actions.ownerOf(_id(a)), seller);
+        assertEq(actions.ownerOf(_id(b)), seller);
         assertEq(nft.ownerOf(31), address(a));
         assertEq(nft.ownerOf(32), address(b));
 
-        a.forwardSurplus();
-        assertEq(address(a).balance, 0);
-        assertEq(address(b).balance, 1 ether);
-        b.forwardSurplus();
-        assertEq(address(a).balance, 1 ether);
-        assertEq(address(b).balance, 0);
-
-        vm.prank(seller);
-        vm.expectRevert(Order.Unauthorized.selector);
-        a.withdrawSurplus(seller, 1 ether);
-        vm.prank(seller);
-        vm.expectRevert(ActionBase.NotAuthorized.selector);
-        a.release(address(b), "");
-        vm.prank(seller);
-        vm.expectRevert(ActionBase.NotAuthorized.selector);
-        b.release(address(a), "");
-        assertEq(nft.ownerOf(31), address(a));
-        assertEq(nft.ownerOf(32), address(b));
-        assertEq(address(a).balance, 1 ether);
+        // Seller still owns both sales and recovers both NFTs.
+        vm.startPrank(seller);
+        a.cancel();
+        a.release(seller, "");
+        b.cancel();
+        b.release(seller, "");
+        vm.stopPrank();
+        assertEq(nft.ownerOf(31), seller);
+        assertEq(nft.ownerOf(32), seller);
     }
 }

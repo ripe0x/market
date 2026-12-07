@@ -1,5 +1,20 @@
 # Status
 
+## Audit B follow-up fixes (D523), 2026-12-07
+
+Branch `claude/scores`, not deployed on any public chain. Report: `docs/audits/2026-12-full-audit-B-retest.md` (Codex, agent-run, about 20 minutes, against `a9791be`, not a human audit), with its tests cherry-picked. Fixed: S-D522-1, S-D522-2, E-D522-1 and the T-D522-1 wording. Reasons in D523. D522's "Fixed: S-B1, E-B5" held only for configured nested sales; with D523 that is the only way an order holds an Actions token.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| D523 tests | `forge test --match-path 'test/{D522,D523}.t.sol'` | 13 passed: creation owned by another order refused (NFT stays with the seller); `transferFrom` and `safeTransferFrom` into an order refused; a cycle cannot form; a buyer who paid 1 ETH (seller 0.99) cannot move the claim into an order and claims its NFT; an action cannot move its order's Actions token into an order; a nested sale still escrows, sells for 2 ETH (seller 1.98) and the buyer claims |
+| Audit B retest tests | `forge test --match-path 'test/audit-b2/*.t.sol'` | 12 passed, 16 failed with `InvalidTransfer` in setup. Rewritten: 8 now assert the refused step (unrelated owner, plain and safe transfer, buy then transfer, cycle, two live-sale forwards, a collection-callback forward); 8 forwarding and credit mechanics rebuilt on activation escrow by a real test action with the same ETH amounts. Two prove E-D522-1 unreachable: after the inner order ends and 100 ETH (or 2 ETH) is forwarded, the outer sale reverts `ActionNotLive`. Then 28 of 28 |
+| Scores | in the run below | `test_archive_orderAsResidual_canClaimThroughItsAction` now has the router escrow the inner order's Actions token at activation |
+| Whole suite | `CANDIDATE_RUN=1 forge test` from an empty cache and output | forge exit 0; 434 passed, 0 failed, 59 suites, including the three mainnet fork suites (13) |
+| Gas | `forge test --match-path test/Gas.t.sol --isolate` | creation +2,865 (list 342,409; bid create 310,291); sale execute +886 (257,122); buy without claim +886; bid execute and claim unchanged |
+| Sizes | `forge build --sizes` | Actions 10,552 (+863); Order 7,207; ExchangeAction 16,753; Market 1,967 |
+
+Not run or unverified: deploy dry run (addresses changed); independent retest of D523; Sepolia redeploy; client: the `/docs` site, indexer and stored ABI do not yet describe D522 or D523.
+
 ## Source comment and dead-code cleanup, ported, 2026-12-07
 
 Branch `claude/scores`, not deployed. Ports `claude/relaxed-torvalds-f8a1f6` (`9c6eac9`, `2f94839`, `9b44952`, cut from `main` `a85abb4` before D518) onto D522. Requested by the owner on 2026-12-07: comments in deployable sources describe only what is onchain. Not a security review.

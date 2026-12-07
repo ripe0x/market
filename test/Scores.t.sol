@@ -71,8 +71,11 @@ contract SelfClaimAction is ActionBase {
         scores = s;
     }
 
-    function onActivate(address order, bytes calldata) external view returns (bytes memory) {
-        _activating(order);
+    /// A nonempty config names another order whose Actions token the issuer escrows here: the only
+    /// way an Actions token enters an order (D523).
+    function onActivate(address order, bytes calldata config) external returns (bytes memory) {
+        Order o = _activating(order);
+        if (config.length != 0) _escrow(o, market.actions(), abi.decode(config, (uint256)));
         return "";
     }
 
@@ -685,12 +688,14 @@ contract ScoresTest is Base {
     /// that order's residual, but never its own score through the ordinary path.
     function test_archive_orderAsResidual_canClaimThroughItsAction() public {
         SelfClaimAction a = new SelfClaimAction(market, scores);
-        Order router = _create(seller, _spec(address(a), 0, ""), 0);
-        // D522: an order cannot receive an NFT from ExchangeAction, so the inner order is one that
-        // completes without delivering anything, owned by the router from creation.
+        // The inner order completes without delivering anything (an order receives no NFT from
+        // ExchangeAction, D522); the router escrows its Actions token at activation (D523).
         CompleteAction c = new CompleteAction(market);
-        vm.prank(bidder);
-        Order inner = market.create(_spec(address(c), 0, ""), address(router));
+        Order inner = _create(seller, _spec(address(c), 0, ""), 0);
+        vm.prank(seller);
+        actions.approve(address(a), _id(inner));
+        Order router = _create(seller, _spec(address(a), 0, abi.encode(_id(inner))), 0);
+        assertEq(actions.ownerOf(_id(inner)), address(router));
         inner.execute("");
         assertEq(scores.archiveClaimant(address(inner)), address(router));
         vm.prank(seller);

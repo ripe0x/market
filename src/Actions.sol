@@ -30,7 +30,8 @@ interface IActionRoyalty {
 /// order keeps its token as a freely transferable record that carries no authority over the
 /// order: the residual was fixed when it ended. A mint to the issuer writes only the balance:
 /// until that token's first transfer its owner is derived (the issuer of a live or executed
-/// order). A token moves only while its order is live or executed, and never to the order itself.
+/// order). A token moves only while its order is live or executed, never to the order itself,
+/// and into another Market order only as that order's escrow while it activates.
 contract Actions is ERC721, IERC2981 {
     using Strings for uint256;
     using Strings for address;
@@ -80,24 +81,24 @@ contract Actions is ERC721, IERC2981 {
         return orderOf(id).isLive();
     }
 
-    /// @notice Only the order, while it activates, and never to the order itself. A mint to the
+    /// @notice Only the order, while it activates, and never to a Market order. A mint to the
     /// issuer stores no owner.
     function mint(address to, uint256 id) external {
         Order order = orderOf(id);
         if (msg.sender != address(order) || order.phase() != Phase.Activating) revert NotOrder();
-        // As for transfers: an order owning itself has no one who can cancel, claim or release.
-        if (to == address(order)) revert InvalidTransfer();
+        // An order owning an order (itself included) may have no way to act for it.
+        if (market.isOrder(to)) revert InvalidTransfer();
         if (to != order.issuer()) return _mint(to, id);
         _increaseBalance(to, 1);
         emit Transfer(address(0), to, id);
     }
 
     /// @notice Only the order, while its bound action executes (`Order.transferOwnership`). Moves
-    /// the token without approval; the zero address and the order itself are refused.
+    /// the token without approval; the zero address and every Market order are refused.
     function move(uint256 id, address to) external {
         Order order = orderOf(id);
         if (msg.sender != address(order) || order.phase() != Phase.Executing) revert NotOrder();
-        if (to == address(0) || to == address(order)) revert InvalidTransfer();
+        if (to == address(0) || market.isOrder(to)) revert InvalidTransfer();
         super._update(to, id, address(0));
     }
 
@@ -145,12 +146,18 @@ contract Actions is ERC721, IERC2981 {
     }
 
     /// @dev Gates transfers only. A burn has a zero `to`; a mint runs before the order is Live,
-    /// when its token has no owner.
+    /// when its token has no owner. A token enters another Market order only as that order's
+    /// escrow: while it activates, moved by its own action, which was built to hold and release
+    /// it. Held any other way, no one might be able to act for the token's order or its backing.
     function _update(address to, uint256 id, address auth) internal override returns (address) {
         if (to != address(0) && _ownerOf(id) != address(0)) {
             Order order = orderOf(id);
             if (to == address(order) || !(order.isLive() || order.state() == OrderState.Completed)) {
                 revert InvalidTransfer();
+            }
+            if (market.isOrder(to)) {
+                Order holder = Order(payable(to));
+                if (holder.phase() != Phase.Activating || _msgSender() != holder.action()) revert InvalidTransfer();
             }
         }
         return super._update(to, id, auth);

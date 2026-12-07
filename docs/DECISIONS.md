@@ -1,5 +1,11 @@
 # Decisions
 
+## Audit B follow-up fixes, 2026-12-07
+
+| ID | Decision | Why and superseded boundary |
+| --- | --- | --- |
+| D523 | An Actions token enters a Market order only as that order's escrow: while the receiving order is Activating, moved by its own bound action. `Actions.mint` refuses every Market order as owner (D522 refused only the order itself); `transferFrom` and `safeTransferFrom` into a Market order revert `InvalidTransfer` otherwise; `Actions.move` (`Order.transferOwnership`) refuses every Market order. | Owner, 2026-12-07, accepting the recommended fix to `docs/audits/2026-12-full-audit-B-retest.md`: S-D522-1 (an order created with an existing order as owner, or receiving an Actions token by plain transfer, left its NFT where nothing could release it, including after a buyer paid 1 ETH for it), S-D522-2 (two orders holding each other's Actions tokens formed a residual cycle that forwarding could not empty) and E-D522-1 (ETH forwarded into a live sale order became its later buyer's). All three needed an order to hold an Actions token its action never escrowed; an `ExchangeAction` sale that escrowed one cannot be sold once that inner order has ended (`ActionNotLive`), so its residual stays its owner. T-D522-1: the SECURITY recovery line is narrowed to configured nested sales. Cost: a registry read at every mint, move and transfer of an Actions token: +2,865 gas per creation, +886 per sale execution in `snapshots/GasTest.json`; Actions grows to 10,552 bytes. An order can no longer acquire an Actions token after activation, even through a custom action built to hold one. Changes the Actions address and, through Market, every address after it. |
+
 ## Independent audit B fixes, 2026-12-07
 
 | ID | Decision | Why and superseded boundary |

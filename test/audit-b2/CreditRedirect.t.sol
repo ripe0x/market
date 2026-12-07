@@ -7,14 +7,19 @@ import {Order} from "../../src/Order.sol";
 import {Market} from "../../src/Market.sol";
 import {ReservedAction} from "../../actions/ReservedAction.sol";
 import {IReservedActionTarget} from "../../reservations/IReservedActionTarget.sol";
+import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 
-/// A genuine, caller-selected action for an Order that is itself a credit beneficiary.
+/// A genuine, caller-selected action for an Order that is itself a credit beneficiary. It escrows
+/// a named Actions token from its issuer at activation, the only legal way it comes to hold the
+/// inner order whose credit it later redirects.
 contract CreditRedirectAction is ActionBase {
     constructor(Market market_) ActionBase(market_) {}
 
-    function onActivate(address order, bytes calldata) external view returns (bytes memory) {
-        _activating(order);
+    function onActivate(address order, bytes calldata config) external returns (bytes memory) {
+        Order o = _activating(order);
         require(block.basefee == 1 gwei && tx.gasprice == 2 gwei, "fee context");
+        uint256 id = abi.decode(config, (uint256));
+        if (id != 0) _escrow(o, IERC721(address(o.actions())), id);
         return "";
     }
 
@@ -49,7 +54,6 @@ contract AuditB2CreditRedirectTest is Base {
 
     function test_orderBeneficiaryCanChooseCreditRecipientWhileFreeEthForwards() public {
         CreditRedirectAction router = new CreditRedirectAction(market);
-        Order outer = _create(seller, _spec(address(router), 0, ""), 0);
 
         vm.prank(artist);
         art.mint(issuer, 88);
@@ -62,8 +66,15 @@ contract AuditB2CreditRedirectTest is Base {
             targetValue: 0.4 ether,
             ownerOnly: false
         });
+        // Inner is issued by `issuer` (who authorized the reservation) but owned by `seller`, so
+        // the outer router order can escrow inner's Actions token from the seller at activation.
         vm.prank(issuer);
-        Order inner = market.create{value: 0.5 ether}(_spec(address(reserved), 0, abi.encode(c)), address(outer));
+        Order inner = market.create{value: 0.5 ether}(_spec(address(reserved), 0, abi.encode(c)), seller);
+        vm.prank(seller);
+        actions.approve(address(router), _id(inner));
+        Order outer = _create(seller, _spec(address(router), 0, abi.encode(_id(inner))), 0);
+        assertEq(inner.owner(), address(outer));
+
         vm.prank(holder);
         inner.execute{value: 1 ether}(abi.encode(uint8(3)));
         assertEq(inner.creditOf(address(outer)), 0.6 ether);

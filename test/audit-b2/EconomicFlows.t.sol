@@ -2,15 +2,49 @@
 pragma solidity ^0.8.28;
 
 import {Base} from "../utils/Base.sol";
+import {ActionBase} from "../../actions/ActionBase.sol";
 import {Order, OrderState} from "../../src/Order.sol";
+import {Market} from "../../src/Market.sol";
 import {Actions} from "../../src/Actions.sol";
 import {ExchangeAction} from "../../actions/ExchangeAction.sol";
 import {ReservedAction} from "../../actions/ReservedAction.sol";
 import {IReservedActionTarget} from "../../reservations/IReservedActionTarget.sol";
+import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+
+/// A real, caller-selected action that escrows a named Actions token from its issuer at
+/// activation: the one legal way an order comes to hold another order's Actions token, which makes
+/// that inner order's owner (and so its credit beneficiary and residual) this order.
+contract EscrowAction is ActionBase {
+    constructor(Market market_) ActionBase(market_) {}
+
+    function onActivate(address order, bytes calldata config) external returns (bytes memory) {
+        Order o = _activating(order);
+        uint256 id = abi.decode(config, (uint256));
+        if (id != 0) _escrow(o, IERC721(address(o.actions())), id);
+        return "";
+    }
+
+    function onExecute(address actor, uint256 value, bytes calldata config, bytes calldata terms, bytes calldata)
+        external
+        returns (bool, bytes memory)
+    {
+        _executing(actor, value, config, terms);
+        return (true, "");
+    }
+
+    function onRelease(address actor, address recipient, bytes calldata config, bytes calldata terms, bytes calldata)
+        external
+        returns (bytes memory)
+    {
+        _releasing(actor, recipient, config, terms);
+        return "";
+    }
+}
 
 /// D522 economic pass through the deployed Market, Order and action paths.
 contract D522EconomicFlowsTest is Base {
     uint64 constant END = T0 + 100;
+    EscrowAction escrowAct;
 
     function setUp() public override {
         super.setUp();
@@ -18,6 +52,7 @@ contract D522EconomicFlowsTest is Base {
         vm.txGasPrice(2 gwei);
         assertEq(block.basefee, 1 gwei);
         assertEq(tx.gasprice, 2 gwei);
+        escrowAct = new EscrowAction(market);
     }
 
     function _ownedBid(address who, address owner_, uint64 end, uint256 funding) private returns (Order o) {
@@ -27,39 +62,51 @@ contract D522EconomicFlowsTest is Base {
         );
     }
 
-    function test_forwardIntoLiveSale_thenBuyerTakesTwoEthSurplus() public {
-        Order outer = _listSale(seller, 3, 1 ether);
-        Order inner = _ownedBid(issuer, address(outer), END, 2 ether);
-        assertEq(address(inner).balance, 2 ether);
+    /// An outer order owned by `issuer_` that escrows `innerId` at activation, so the inner order's
+    /// owner becomes this outer order. The issuer must hold `innerId`.
+    function _escrowOrder(address issuer_, uint256 innerId) private returns (Order o) {
+        vm.prank(issuer_);
+        actions.approve(address(escrowAct), innerId);
+        vm.prank(issuer_);
+        o = market.create(_spec(address(escrowAct), 0, abi.encode(innerId)), issuer_);
+    }
+
+    /// D523 refuses creating an order owned by another order. The one legal way an order holds
+    /// another order's Actions token is an ExchangeAction sale of that token, and such a sale
+    /// cannot be bought once the inner order has ended, which is the precondition for forwarding
+    /// its surplus. So a buyer cannot take a surplus forwarded into a live sale: it is unreachable.
+    function test_forwardIntoLiveSaleThenBuyerTakesSurplus_isUnreachable() public {
+        Order owned = _listSale(seller, 3, 1 ether);
+        vm.expectRevert(Actions.InvalidTransfer.selector);
+        _ownedBid(issuer, address(owned), END, 2 ether);
+
+        Order inner = _ownedBid(issuer, issuer, END, 2 ether);
+        vm.prank(issuer);
+        actions.approve(address(exchange), _id(inner));
+        Order sale = _create(
+            issuer,
+            _spec(address(exchange), 0, _saleConfig(address(actions), _id(inner), _fixed(1 ether), 10_000)),
+            0
+        );
+        assertEq(actions.ownerOf(_id(inner)), address(sale)); // escrowed at the sale's activation
         vm.warp(END);
         inner.finalizeExpiry();
-        assertEq(inner.residual(), address(outer));
+        assertEq(inner.residual(), address(sale));
         vm.prank(attacker);
         inner.forwardSurplus();
         assertEq(address(inner).balance, 0);
-        assertEq(address(outer).balance, 2 ether);
+        assertEq(address(sale).balance, 2 ether);
 
-        uint256 sellerBefore = seller.balance;
-        uint256 feeBefore = treasury.balance;
-        uint256 buyerBefore = buyer.balance;
+        // The sale of an ended order's Actions token cannot be bought, so no buyer takes the 2 ETH.
         vm.prank(buyer);
-        outer.execute{value: 1 ether}(
+        vm.expectRevert(ExchangeAction.ActionNotLive.selector);
+        sale.execute{value: 1 ether}(
             abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0))
         );
-        assertEq(nft.ownerOf(3), buyer);
-        assertEq(actions.ownerOf(_id(outer)), buyer);
-        assertEq(outer.residual(), buyer);
-        assertEq(seller.balance - sellerBefore, 0.99 ether);
-        assertEq(treasury.balance - feeBefore, 0.01 ether);
-        assertEq(address(outer).balance, 2 ether);
-        vm.prank(buyer);
-        outer.withdrawSurplus(buyer, 2 ether);
-        assertEq(buyer.balance - buyerBefore, 1 ether); // prank does not debit transaction gas
-        assertEq(address(inner).balance + address(outer).balance, 0);
+        assertEq(address(sale).balance, 2 ether);
     }
 
     function test_forwardExcludesCredit_butCreditCanBeReleasedToOrder() public {
-        Order outer = _listSale(seller, 4, 1 ether);
         vm.prank(artist);
         art.mint(issuer, 77);
         vm.prank(issuer);
@@ -71,8 +118,13 @@ contract D522EconomicFlowsTest is Base {
             targetValue: 0.4 ether,
             ownerOnly: false
         });
+        // Inner is created owned by its issuer, then the outer order escrows inner's Actions token
+        // at its own activation, so inner's owner (its credit beneficiary) becomes outer.
         vm.prank(issuer);
-        Order inner = market.create{value: 0.5 ether}(_spec(address(reserved), 0, abi.encode(c)), address(outer));
+        Order inner = market.create{value: 0.5 ether}(_spec(address(reserved), 0, abi.encode(c)), issuer);
+        Order outer = _escrowOrder(issuer, _id(inner));
+        assertEq(inner.owner(), address(outer));
+
         vm.prank(buyer);
         inner.execute{value: 1 ether}(abi.encode(uint8(3)));
         assertEq(art.colorOf(77), 3);
@@ -93,20 +145,16 @@ contract D522EconomicFlowsTest is Base {
         uint256 artistBefore = artist.balance;
         art.withdraw();
         assertEq(artist.balance - artistBefore, 0.4 ether);
-        vm.prank(seller);
+        vm.prank(issuer);
         outer.cancel();
-        uint256 sellerBefore = seller.balance;
-        vm.prank(seller);
-        outer.withdrawSurplus(seller, 1.1 ether);
-        assertEq(seller.balance - sellerBefore, 1.1 ether);
-        vm.prank(seller);
-        outer.release(seller, "");
-        assertEq(nft.ownerOf(4), seller);
+        uint256 issuerBefore = issuer.balance;
+        vm.prank(issuer);
+        outer.withdrawSurplus(issuer, 1.1 ether);
+        assertEq(issuer.balance - issuerBefore, 1.1 ether);
         assertEq(address(outer).balance, 0);
     }
 
     function test_creditReleasedAfterOuterSale_flowsToBuyerResidual() public {
-        Order outer = _listSale(seller, 6, 1 ether);
         vm.prank(artist);
         art.mint(issuer, 78);
         vm.prank(issuer);
@@ -118,25 +166,41 @@ contract D522EconomicFlowsTest is Base {
             targetValue: 0.4 ether,
             ownerOnly: false
         });
+        // Inner owned by its issuer; outer escrows inner at activation, so inner's credit
+        // beneficiary is outer.
         vm.prank(issuer);
-        Order inner = market.create{value: 0.5 ether}(_spec(address(reserved), 0, abi.encode(c)), address(outer));
+        Order inner = market.create{value: 0.5 ether}(_spec(address(reserved), 0, abi.encode(c)), issuer);
+        Order outer = _escrowOrder(issuer, _id(inner));
         vm.prank(holder);
         inner.execute{value: 1 ether}(abi.encode(uint8(3)));
         assertEq(inner.creditOf(address(outer)), 0.6 ether);
         assertEq(inner.freeBalance(), 0.5 ether);
         inner.forwardSurplus();
         assertEq(address(outer).balance, 0.5 ether);
-        uint256 sellerBefore = seller.balance;
+
+        // Outer (the credit beneficiary) is sold: its Actions token is listed, buyer buys it, then
+        // buyer cancels outer, so outer's residual becomes buyer.
+        vm.prank(issuer);
+        actions.approve(address(exchange), _id(outer));
+        Order top = _create(
+            issuer,
+            _spec(address(exchange), 0, _saleConfig(address(actions), _id(outer), _fixed(1 ether), 10_000)),
+            0
+        );
+        uint256 issuerBefore = issuer.balance;
         uint256 feeBefore = treasury.balance;
         uint256 buyerBefore = buyer.balance;
         vm.prank(buyer);
-        outer.execute{value: 1 ether}(
+        top.execute{value: 1 ether}(
             abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, uint256(1 ether), uint64(0))
         );
-        assertEq(nft.ownerOf(6), buyer);
-        assertEq(seller.balance - sellerBefore, 0.99 ether);
+        assertEq(actions.ownerOf(_id(outer)), buyer);
+        assertEq(issuer.balance - issuerBefore, 0.99 ether);
         assertEq(treasury.balance - feeBefore, 0.01 ether);
+        vm.prank(buyer);
+        outer.cancel();
         assertEq(outer.residual(), buyer);
+
         inner.releaseCredit(address(outer));
         assertEq(address(outer).balance, 1.1 ether);
         assertEq(inner.totalCredits(), 0);
