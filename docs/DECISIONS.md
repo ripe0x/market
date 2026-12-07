@@ -1,5 +1,11 @@
 # Decisions
 
+## Independent audit B fixes, 2026-12-07
+
+| ID | Decision | Why and superseded boundary |
+| --- | --- | --- |
+| D522 | Three rules that name no action kind. (1) `Actions.mint` refuses the order itself as owner (`InvalidTransfer`), as transfers already do. (2) `Order.forwardSurplus()`: once an order has ended and its residual is a Market order, anyone may send its whole free balance to that residual; any other residual still chooses its recipient through `withdrawSurplus`. (3) `ExchangeAction` never delivers an NFT to a Market order (`OrderRecipient`): not a sale's `recipient` (Buy, BuyAndClaim, Claim), not a release recipient, and not a bid's owner, so a bid whose Actions token another order holds cannot fill until it is taken back out. ETH may still be paid to an order. | Owner, 2026-12-07, choosing "the most neutral/primitive way" over pausing or forbidding listed bids, after `docs/audits/2026-12-full-audit-B.md`: S-B2 and E-B8 (a self-owned sale let its buyer take the seller's 0.99 ETH, or expired with its NFT unreachable) and S-B1 and E-B5 (an order inside a sale order left its spare ETH, and a bid filled while inside left its purchased NFT, where no first-party call could reach them). Supersedes the SECURITY note that an inner sale expiring inside another strands its NFT (fixed by D521) and D521's partial E6 recovery, which left the inner order's ETH. Forwarding is limited to order residuals because an account residual may want the ETH elsewhere, and one that accepts ETH but cannot spend it would otherwise be forced to keep it. An NFT sent straight to an order outside any action (E-B3) still has no exit: a general rescue would give the residual a call path through the order. Open from audit B by choice: E-B1, E-B2, E-B4, E-B6, E-B7, T-B1 to T-B3 and the asking-price revival (P-B3); T-B4 and T-B5 are client fixes. Cost: about 3,300 to 4,200 gas per sale or bid execution for the registry reads. Changes the Order, Actions and ExchangeAction addresses. |
+
 ## Independent audit A fixes, 2026-12-07
 
 | ID | Decision | Why and superseded boundary |

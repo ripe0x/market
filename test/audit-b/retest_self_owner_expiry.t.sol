@@ -10,7 +10,7 @@ import {FeeConfig} from "../../actions/FeeConfig.sol";
 import {Artwork} from "../../examples/Artwork.sol";
 
 contract RetestSelfOwnerExpiry is Test {
-    function test_unsoldSelfOwnedSaleCannotReleaseNftAfterExpiry() external {
+    function test_selfOwnedUnsoldSaleIsRefusedAtCreation() external {
         vm.warp(1_800_000_000);
         vm.fee(1 gwei);
         vm.txGasPrice(2 gwei);
@@ -30,30 +30,10 @@ contract RetestSelfOwnerExpiry is Test {
         ExchangeAction.SaleConfig memory sale = ExchangeAction.SaleConfig({
             side: ExchangeAction.Side.Sale, nft: art, tokenId: 1, schedule: schedule, maxFeeBps: 100, maxRoyaltyBps: 0
         });
-        Order order = market.create(OrderSpec(address(exchange), 1_800_000_100, abi.encode(sale)), predicted);
-        assertEq(address(order), predicted);
-        assertEq(order.owner(), address(order));
-        assertEq(art.ownerOf(1), address(order));
-
-        vm.expectRevert(Order.Unauthorized.selector);
-        order.cancel();
-        vm.expectRevert();
-        order.execute(abi.encode(ExchangeAction.SaleMode.Claim, address(this), 0, uint64(0)));
-
-        vm.warp(1_800_000_100);
-        order.finalizeExpiry();
-        assertEq(uint256(order.state()), uint256(OrderState.Expired));
-        assertEq(order.residual(), address(order));
-        Actions actions = market.actions();
-        uint256 tokenId = order.tokenId();
-        vm.expectRevert();
-        actions.ownerOf(tokenId);
-        assertEq(actions.balanceOf(address(order)), 0);
-
-        vm.expectRevert(Order.Unauthorized.selector);
-        order.release(address(this), "");
-        vm.expectRevert();
-        order.release(address(order), "");
-        assertEq(art.ownerOf(1), address(order));
+        // D522: Actions.mint refuses the order itself as owner, so the creation reverts and the
+        // NFT never leaves its holder.
+        vm.expectRevert(Actions.InvalidTransfer.selector);
+        market.create(OrderSpec(address(exchange), 0, abi.encode(sale)), predicted);
+        assertEq(art.ownerOf(1), address(this));
     }
 }

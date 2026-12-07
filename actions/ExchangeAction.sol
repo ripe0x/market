@@ -164,6 +164,7 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
     error OwnerBuys();
     error NotSale();
     error ClaimRequired();
+    error OrderRecipient();
 
     event AskSet(address indexed order, address indexed seller, Schedule schedule, uint64 expiry, uint16 maxRoyaltyBps);
     event AskCanceled(address indexed order, address indexed seller);
@@ -383,7 +384,8 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
     {
         (SaleMode mode, address recipient, uint256 maxPrice, uint64 minLeft) =
             abi.decode(input, (SaleMode, address, uint256, uint64));
-        if (recipient == address(0) || recipient == address(o)) revert ZeroAddress();
+        if (recipient == address(0)) revert ZeroAddress();
+        if (market.isOrder(recipient)) revert OrderRecipient();
         address owner = o.owner();
         if (mode == SaleMode.Claim) {
             _requireOwner(o, actor);
@@ -437,6 +439,9 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         if (q.price > available) revert InsufficientFunds(q.price, available);
 
         address owner = o.owner();
+        // Delivered to an order (this bid's Actions token held by another order), the NFT would
+        // rest where nothing can release it. The bid can fill again once its owner is not an order.
+        if (market.isOrder(owner)) revert OrderRecipient();
         if (t.nft.ownerOf(id) != actor) revert NotHeld();
         t.nft.transferFrom(actor, owner, id);
         if (t.nft.ownerOf(id) != owner) revert NotDelivered();
@@ -464,8 +469,10 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         _pay(o, proceedsTo, q.proceeds);
     }
 
-    /// @dev The order transfers a token it holds and the result is checked by ownerOf.
+    /// @dev The order transfers a token it holds and the result is checked by ownerOf. Never to an
+    /// order: an NFT there has no release path unless that order's action was built for it.
     function _sendHeld(Order o, IERC721 nft, uint256 id, address to) private {
+        if (market.isOrder(to)) revert OrderRecipient();
         if (nft.ownerOf(id) != address(o)) revert NotHeld();
         o.call(address(nft), 0, abi.encodeCall(IERC721.transferFrom, (address(o), to, id)));
         if (nft.ownerOf(id) != to) revert NotDelivered();

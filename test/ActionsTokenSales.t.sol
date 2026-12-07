@@ -223,7 +223,7 @@ contract ActionsTokenSalesTest is Base {
         vm.startPrank(alice);
         vm.expectRevert(ExchangeAction.ZeroAddress.selector);
         o.execute{value: 1 ether}(_in(ExchangeAction.SaleMode.Buy, address(0), 1 ether));
-        vm.expectRevert(ExchangeAction.ZeroAddress.selector);
+        vm.expectRevert(ExchangeAction.OrderRecipient.selector);
         o.execute{value: 1 ether}(_in(ExchangeAction.SaleMode.Buy, address(o), 1 ether));
         vm.stopPrank();
     }

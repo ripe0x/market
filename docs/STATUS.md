@@ -1,5 +1,20 @@
 # Status
 
+## Independent audit B fixes (D522), 2026-12-07
+
+Branch `claude/scores`, not deployed on any public chain. Report: `docs/audits/2026-12-full-audit-B.md` (Codex, agent-run, about 50 minutes, against `20d3b62`, not a human audit), with its discovery notes and tests cherry-picked. Fixed: S-B1, S-B2, E-B5, E-B8. Reasons and what stays open are in D522.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| D522 tests | `forge test --match-path test/D522.t.sol` | 7 passed: self-owned creation refused; a listed bid refuses to fill, then fills after release (seller 0.99 ETH, NFT to the bidder); an expired listed bid's 2 ETH forwards to the outer order and returns to the bidder to the wei; three levels with a live middle order; an expired listed sale returns its NFT and 1 ETH spare; forwarding refused while live and to an account residual; no NFT to an order by Claim, Buy or release |
+| Core, actions, Scores and audit A | `forge test --match-path 'test/*.t.sol' --no-match-path test/Gas.t.sol` (with `test/audit/` and `test/review/`) | 351 passed, 1 failed: `Scores` `test_archive_orderAsResidual_canClaimThroughItsAction` filled a bid owned by an order; now an order completes with no NFT moved, owned by the router from creation; then 29 of 29. Two recipient tests now expect `OrderRecipient` |
+| Audit B tests | `forge test --match-path 'test/audit-b/*.t.sol'` | 39 passed, 4 failed as intended (they demonstrated S-B1 and S-B2); rewritten to assert the D522 outcomes, then 43 of 43 |
+| Mainnet fork | `forge test --match-path "test/fork/*" --isolate`; `test/fork/BTechnicalCollections.t.sol` | 9 passed; audit B's 4 passed (BAYC, Azuki, Opepen, Moonbirds at block 26,580,874) |
+| Gas | `forge test --match-path test/Gas.t.sol --isolate` | sale execute 252,075 to 256,258 (+4,183); sale claim 105,889 to 109,896; buy without claim 163,253 to 166,473; bid execute 180,354 to 183,628 (+3,274); list +226; bid create +160 |
+| Sizes | `forge build --sizes` | Market 1,967; Order 7,241 (+280); Actions 9,689; ExchangeAction 16,800 bytes |
+
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deploy dry run (addresses changed); deep invariant campaign; Sepolia redeploy; independent review of D522; a custom action's order holding another order's Actions token (forwarding returns its ETH, but an NFT it would release depends on that action).
+
 ## Independent audit A fixes (D521), 2026-12-07
 
 Branch `claude/scores`, not deployed on any public chain. Audit report: `docs/audits/2026-12-full-audit-A.md` (Codex, agent-run, 42 minutes, not a human audit). Fixed: S1, E1, E2, E5, E6, T2, T3 and the compile failure; reasons and what was left by choice are in D521.

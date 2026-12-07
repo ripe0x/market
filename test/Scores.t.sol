@@ -41,6 +41,29 @@ contract Wallet1271 {
 
 /// An action that makes its own order try to mint scores through `Order.call`: its own (the
 /// ordinary path) or, for an order it ended, its archive.
+/// Completes on any execution and moves nothing: an executed order whose owner is another order.
+contract CompleteAction is ActionBase {
+    constructor(Market m) ActionBase(m) {}
+
+    function onActivate(address order, bytes calldata) external view returns (bytes memory) {
+        _activating(order);
+        return "";
+    }
+
+    function onExecute(address actor, uint256 value, bytes calldata config, bytes calldata terms, bytes calldata)
+        external
+        view
+        returns (bool, bytes memory)
+    {
+        _executing(actor, value, config, terms);
+        return (true, "");
+    }
+
+    function onRelease(address, address, bytes calldata, bytes calldata, bytes calldata) external pure returns (bytes memory) {
+        return "";
+    }
+}
+
 contract SelfClaimAction is ActionBase {
     Scores immutable scores;
 
@@ -663,14 +686,12 @@ contract ScoresTest is Base {
     function test_archive_orderAsResidual_canClaimThroughItsAction() public {
         SelfClaimAction a = new SelfClaimAction(market, scores);
         Order router = _create(seller, _spec(address(a), 0, ""), 0);
-        Order inner = _bid(0.5 ether, 1, 0.5 ether);
+        // D522: an order cannot receive an NFT from ExchangeAction, so the inner order is one that
+        // completes without delivering anything, owned by the router from creation.
+        CompleteAction c = new CompleteAction(market);
         vm.prank(bidder);
-        actions.transferFrom(bidder, address(router), _id(inner));
-        nft.mint(holder, 2);
-        vm.startPrank(holder);
-        nft.approve(address(exchange), 2);
-        inner.execute(abi.encode(uint256(2), uint256(0), holder));
-        vm.stopPrank();
+        Order inner = market.create(_spec(address(c), 0, ""), address(router));
+        inner.execute("");
         assertEq(scores.archiveClaimant(address(inner)), address(router));
         vm.prank(seller);
         router.execute(abi.encode(true, address(inner)));

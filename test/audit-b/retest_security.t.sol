@@ -263,7 +263,7 @@ contract RetestSecurityTest is Test {
         assertEq(address(buyer).balance, 1.01 ether);
     }
 
-    function test_e6ExpiredInnerSaleReleasesBackingOnlyToOuterResidualChosenRecipient() external {
+    function test_e6ExpiredInnerSaleReleasesBackingAndForwardsSurplus() external {
         _environment();
         Market market = new Market(IActionsMetadata(address(0)));
         Actions actions = market.actions();
@@ -303,9 +303,17 @@ contract RetestSecurityTest is Test {
         vm.prank(gift);
         vm.expectRevert(Order.Unauthorized.selector);
         inner.withdrawSurplus(gift, 1 ether);
+
+        // D522: the inner order's free ETH forwards to its residual, the outer order, whose
+        // residual (this test) withdraws it to the same recipient.
+        inner.forwardSurplus();
+        assertEq(address(inner).balance, 0);
+        outer.withdrawSurplus(gift, 1 ether);
+        assertEq(gift.balance, 1 ether);
+        assertEq(address(outer).balance, 0);
     }
 
-    function test_e6BusyInnerCannotTransferItsActionsRecordDuringCallback() external {
+    function test_e6EscrowedBidCannotFillUntilOuterReleases() external {
         _environment();
         Market market = new Market(IActionsMetadata(address(0)));
         Actions actions = market.actions();
@@ -335,16 +343,20 @@ contract RetestSecurityTest is Test {
         nft.mint(address(this), 1);
         nft.approve(address(exchange), 1);
         address proceedsTo = address(0xB0B);
+        // D522: the canceled outer order still holds the bid's Actions token, so the bid cannot
+        // deliver an NFT to it.
+        vm.expectRevert(ExchangeAction.OrderRecipient.selector);
         inner.execute(abi.encode(uint256(1), uint256(0), proceedsTo));
-        assertEq(residual.releaseError(), Actions.InvalidTransfer.selector);
-        assertEq(residual.received(), 0.01 ether);
-        assertEq(proceedsTo.balance, 0.99 ether);
-        assertEq(nft.ownerOf(1), address(outer));
-        assertEq(address(inner).balance, 1 ether);
-        assertEq(uint256(inner.state()), uint256(OrderState.Completed));
 
         residual.releaseOuter();
         assertEq(actions.ownerOf(inner.tokenId()), address(residual));
-        assertEq(nft.ownerOf(1), address(outer));
+        // The fee callback still tries to reenter the outer release; the token has already left.
+        inner.execute(abi.encode(uint256(1), uint256(0), proceedsTo));
+        assertEq(residual.received(), 0.01 ether);
+        assertEq(proceedsTo.balance, 0.99 ether);
+        assertEq(nft.ownerOf(1), address(residual));
+        assertEq(address(inner).balance, 1 ether);
+        assertEq(inner.residual(), address(residual));
+        assertEq(uint256(inner.state()), uint256(OrderState.Completed));
     }
 }

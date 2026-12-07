@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import {Actions} from "./Actions.sol";
+import {Actions, IOrderRegistry} from "./Actions.sol";
 
 enum OrderState {
     None,
@@ -297,6 +297,19 @@ contract Order {
         if (amount > freeBalance()) revert EncumberedBalance();
         _send(recipient, amount);
         emit SurplusWithdrawn(recipient, amount);
+    }
+
+    /// @notice Anyone may send an ended order's free ETH to its residual when that residual is
+    /// itself an order: an order holding another order's Actions token cannot call
+    /// `withdrawSurplus` itself, so the ETH moves up to where that order's own residual can reach
+    /// it. Any other residual keeps choosing its recipient through `withdrawSurplus`.
+    function forwardSurplus() external {
+        _requireIdle();
+        address r = residual();
+        if (!IOrderRegistry(market).isOrder(r)) revert Unauthorized();
+        uint256 amount = freeBalance();
+        _send(r, amount);
+        emit SurplusWithdrawn(r, amount);
     }
 
     function _withdrawCredit(address beneficiary, address recipient) private {

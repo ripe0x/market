@@ -288,7 +288,7 @@ contract ExchangeTest is Base {
         o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, address(0), uint256(1 ether), uint64(0)));
 
         vm.prank(buyer);
-        vm.expectRevert(ExchangeAction.ZeroAddress.selector);
+        vm.expectRevert(ExchangeAction.OrderRecipient.selector);
         o.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, address(o), uint256(1 ether), uint64(0)));
     }
 

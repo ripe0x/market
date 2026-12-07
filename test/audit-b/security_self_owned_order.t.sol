@@ -4,7 +4,7 @@ pragma solidity ^0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {Market} from "../../src/Market.sol";
 import {Order, OrderSpec} from "../../src/Order.sol";
-import {IActionsMetadata} from "../../src/Actions.sol";
+import {Actions, IActionsMetadata} from "../../src/Actions.sol";
 import {ExchangeAction} from "../../actions/ExchangeAction.sol";
 import {FeeConfig} from "../../actions/FeeConfig.sol";
 import {Artwork} from "../../examples/Artwork.sol";
@@ -19,7 +19,7 @@ contract AuditFeeReceiver {
 }
 
 contract SecuritySelfOwnedOrderTest is Test {
-    function test_selfOwnedSaleLetsBuyerRecoverSellerProceeds() external {
+    function test_selfOwnedSaleIsRefusedAtCreation() external {
         vm.warp(1_800_000_000);
         vm.fee(1 gwei);
         vm.txGasPrice(2 gwei);
@@ -38,24 +38,10 @@ contract SecuritySelfOwnedOrderTest is Test {
         ExchangeAction.SaleConfig memory sale = ExchangeAction.SaleConfig({
             side: ExchangeAction.Side.Sale, nft: art, tokenId: 1, schedule: schedule, maxFeeBps: 100, maxRoyaltyBps: 0
         });
-        Order order = market.create(OrderSpec(address(exchange), 0, abi.encode(sale)), predicted);
-        assertEq(address(order), predicted);
-        assertEq(order.owner(), address(order));
-        assertEq(art.ownerOf(1), address(order));
-
-        address buyer = makeAddr("buyer");
-        vm.deal(buyer, 2 ether);
-        vm.prank(buyer);
-        order.execute{value: 1 ether}(abi.encode(ExchangeAction.SaleMode.BuyAndClaim, buyer, 1 ether, uint64(0)));
-
-        assertEq(art.ownerOf(1), buyer);
-        assertEq(order.residual(), buyer);
-        assertEq(address(order).balance, 0.99 ether);
-        assertEq(feeTo.received(), 0.01 ether);
-
-        vm.prank(buyer);
-        order.withdrawSurplus(buyer, 0.99 ether);
-        assertEq(address(order).balance, 0);
-        assertEq(buyer.balance, 1.99 ether);
+        // D522: Actions.mint refuses the order itself as owner, so the creation reverts and the
+        // NFT never leaves its holder.
+        vm.expectRevert(Actions.InvalidTransfer.selector);
+        market.create(OrderSpec(address(exchange), 0, abi.encode(sale)), predicted);
+        assertEq(art.ownerOf(1), address(this));
     }
 }

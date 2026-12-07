@@ -71,6 +71,8 @@ contract NestedBidIssuer {
         bid.withdrawSurplus(address(this), 1 ether);
     }
 
+    receive() external payable {}
+
     function _checkContext() private view {
         require(block.basefee == 1 gwei && tx.gasprice == 2 gwei, "fee context");
     }
@@ -86,7 +88,7 @@ contract NestedBidFeeReceiver {
 }
 
 contract SecurityNestedBidSurplusTest is Test {
-    function test_expiredBidFundsStrandedWhenItsActionsTokenIsEscrowed() external {
+    function test_expiredEscrowedBidFundsForwardToIssuer() external {
         vm.warp(1_800_000_000);
         vm.fee(1 gwei);
         vm.txGasPrice(2 gwei);
@@ -115,9 +117,19 @@ contract SecurityNestedBidSurplusTest is Test {
         issuer.releaseSale(sale);
         assertEq(address(bid).balance, 1 ether);
         assertEq(bid.totalCredits(), 0);
+
+        // D522: anyone forwards the ended bid's free ETH to its residual order, whose own residual
+        // (the issuer, after cancel) withdraws it.
+        vm.prank(address(0xA11CE));
+        bid.forwardSurplus();
+        assertEq(address(bid).balance, 0);
+        assertEq(address(sale).balance, 1 ether);
+        issuer.withdrawBid(sale);
+        assertEq(address(issuer).balance, 1 ether);
+        assertEq(address(sale).balance, 0);
     }
 
-    function test_completedBidAlsoStrandsPurchasedNftAndSurplus() external {
+    function test_escrowedBidCannotFillUntilUnwrapped() external {
         vm.warp(1_800_000_000);
         vm.fee(1 gwei);
         vm.txGasPrice(2 gwei);
@@ -135,19 +147,21 @@ contract SecurityNestedBidSurplusTest is Test {
         art.mint(address(this), 1);
         art.approve(address(exchange), 1);
         address proceedsTo = address(0xB0B);
+        // D522: while an order holds the bid's Actions token, the bid cannot fill, so the NFT never
+        // lands in the sale order.
+        vm.expectRevert(ExchangeAction.OrderRecipient.selector);
         bid.execute(abi.encode(uint256(1), uint256(0), proceedsTo));
-        assertEq(bid.residual(), address(sale));
-        assertEq(art.ownerOf(1), address(sale));
-        assertEq(address(bid).balance, 1 ether);
-        assertEq(feeTo.received(), 0.01 ether);
-        assertEq(proceedsTo.balance, 0.99 ether);
 
         issuer.cancelSale(sale);
         issuer.releaseSale(sale);
         assertEq(market.actions().ownerOf(uint160(address(bid))), address(issuer));
-        assertEq(art.ownerOf(1), address(sale));
-        vm.expectRevert(Order.Unauthorized.selector);
+        bid.execute(abi.encode(uint256(1), uint256(0), proceedsTo));
+        assertEq(art.ownerOf(1), address(issuer));
+        assertEq(bid.residual(), address(issuer));
+        assertEq(feeTo.received(), 0.01 ether);
+        assertEq(proceedsTo.balance, 0.99 ether);
         issuer.withdrawBid(bid);
-        assertEq(address(bid).balance, 1 ether);
+        assertEq(address(issuer).balance, 1 ether);
+        assertEq(address(bid).balance, 0);
     }
 }

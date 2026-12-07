@@ -81,6 +81,8 @@ contract Actions is ERC721, IERC2981 {
     function mint(address to, uint256 id) external {
         Order order = orderOf(id);
         if (msg.sender != address(order) || order.phase() != Phase.Activating) revert NotOrder();
+        // As for transfers: an order owning itself has no one who can cancel, claim or release.
+        if (to == address(order)) revert InvalidTransfer();
         if (to != order.issuer()) return _mint(to, id);
         _increaseBalance(to, 1);
         emit Transfer(address(0), to, id);
