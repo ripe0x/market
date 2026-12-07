@@ -330,11 +330,6 @@ contract ExchangeAction is ActionBase, IActionRoyalty {
         return abi.decode(order.config(), (BidConfig));
     }
 
-    /// @notice Who may execute: false, anyone (a sale's Claim is the owner's alone).
-    function ownerExecutes(Order) external pure returns (bool) {
-        return false;
-    }
-
     /// @notice Advisory price and split for executing `order` now with `input`. Does not check
     /// custody, funding, approvals, remaining executions or order liveness.
     function quote(Order order, bytes calldata input) external view returns (Quote memory) {

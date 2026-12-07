@@ -41,10 +41,6 @@ abstract contract ReservedActionTarget is IReservedActionTarget {
         return (r.operationHash, r.deadline, r.value, r.state);
     }
 
-    function scopeOfReservation(address executor) external view returns (bytes32) {
-        return _reservations[executor].scope;
-    }
-
     function isReservationLive(address executor) public view returns (bool) {
         Reservation storage r = _reservations[executor];
         return r.state == ReservationState.Reserved && (r.deadline == 0 || block.timestamp < r.deadline);

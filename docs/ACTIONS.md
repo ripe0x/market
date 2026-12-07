@@ -8,7 +8,7 @@ Every order runs one action implementation through `Order.execute(input)` and is
 | Who may execute, prices, fees, royalties, custody checks, delivery, who gets what on release | The action implementation |
 | A reserved operation stays available to its executor until used, released or expired | The target contract (for `ReservedAction`) |
 
-Every action exposes typed views of its config (`saleConfigOf`, `bidConfigOf`, `configOf`) and `ownerExecutes(order)`. `CoveredNFTPurchase` and `AcquireAndExecute` were removed by D516: a sale order's Actions token is now what a covered purchase's Actions token was, and `BuyAndClaim` replaces acquire-and-execute.
+Every action exposes typed views of its config (`saleConfigOf`, `bidConfigOf`, `configOf`); who may execute is read from the config (`ReservedAction.Config.ownerOnly`; `ExchangeAction` lets anyone execute, except a sale's Claim, which is the owner's). `CoveredNFTPurchase` and `AcquireAndExecute` were removed by D516: a sale order's Actions token is now what a covered purchase's Actions token was, and `BuyAndClaim` replaces acquire-and-execute.
 
 ## ExchangeAction: sales and bids
 

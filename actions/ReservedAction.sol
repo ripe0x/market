@@ -41,10 +41,6 @@ contract ReservedAction is ActionBase {
         return abi.decode(order.config(), (Config));
     }
 
-    function ownerExecutes(Order order) external view returns (bool) {
-        return abi.decode(order.config(), (Config)).ownerOnly;
-    }
-
     /// @return abi.encode(bytes32 targetCodehash)
     function onActivate(address order, bytes calldata config) external returns (bytes memory) {
         Order o = _activating(order);
