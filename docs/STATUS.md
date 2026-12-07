@@ -1,5 +1,20 @@
 # Status
 
+## Source comment and dead-code cleanup, ported, 2026-12-07
+
+Branch `claude/scores`, not deployed. Ports `claude/relaxed-torvalds-f8a1f6` (`9c6eac9`, `2f94839`, `9b44952`, cut from `main` `a85abb4` before D518) onto D522. Requested by the owner on 2026-12-07: comments in deployable sources describe only what is onchain. Not a security review.
+
+Changed: decision ids gone from source comments; `ExchangeAction`'s header is one Sale, one Asking price, one Sale input and one Bid description, plus the D521 royalty rules and the D522 rule that no NFT goes to a Market order; the rules of every `Order` entry point, `Actions.orderOf`, `isLive` and `mint` (now naming the self-owner refusal), `ExchangeAction.onActivate` and `priceAt`, `ReservedActionTarget.scopeExecutor` and `Artwork.withdraw` are stated. Code: views nothing calls removed (`ownerExecutes` on `ExchangeAction` and `ReservedAction`, `ReservedActionTarget.scopeOfReservation`; the client derives `ownerExecutes` from the config); unused `ExchangeAction.Unsupported` removed; `NothingToRelease` moved from `ActionBase` to `ExchangeAction`, its only user; `Order.finalizeExpiry` drops a `deadline() == 0` check `isExpired()` already makes. Conflicts resolved to D521 and D522 behavior: the branch's `royaltyInfo` ("an answer above the price gives no royalty") and `onRelease` ("a burned held token reverts") comments predated D521 and were rewritten; its `ActionsRenderer` and `Deploy` comment edits targeted code D519 and D520 replaced and were dropped.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Core, actions, Scores, audits A and B, review | `forge test --match-path 'test/*.t.sol' --no-match-path test/Gas.t.sol` | 399 passed, 0 failed (53 suites). One audit B test now names `ExchangeAction.NothingToRelease` |
+| Mainnet fork | `forge test --match-path "test/fork/*" --isolate` | 13 passed |
+| Gas | `forge test --match-path test/Gas.t.sol --isolate` | 22 less per execution (sale execute 256,236; bid execute 183,606); creation unchanged |
+| Sizes | `forge build --sizes` | Order 7,207 (-34); ExchangeAction 16,753 (-47); ReservedAction 5,150 (-160); Actions 9,689; Market 1,967 |
+
+Not run or unverified: whole suite with `CANDIDATE_RUN=1`; deploy dry run; client: the `/docs` reference and the stored ABI in `packages/protocol` still list `ownerExecutes` and `Unsupported`.
+
 ## Independent audit B fixes (D522), 2026-12-07
 
 Branch `claude/scores`, not deployed on any public chain. Report: `docs/audits/2026-12-full-audit-B.md` (Codex, agent-run, about 50 minutes, against `20d3b62`, not a human audit), with its discovery notes and tests cherry-picked. Fixed: S-B1, S-B2, E-B5, E-B8. Reasons and what stays open are in D522.

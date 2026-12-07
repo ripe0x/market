@@ -80,7 +80,8 @@ contract Actions is ERC721, IERC2981 {
         return orderOf(id).isLive();
     }
 
-    /// @notice Only the order, while it activates. A mint to the issuer stores no owner.
+    /// @notice Only the order, while it activates, and never to the order itself. A mint to the
+    /// issuer stores no owner.
     function mint(address to, uint256 id) external {
         Order order = orderOf(id);
         if (msg.sender != address(order) || order.phase() != Phase.Activating) revert NotOrder();

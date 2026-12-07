@@ -113,7 +113,7 @@ contract SecurityNestedBidSurplusTest is Test {
         vm.expectRevert(Order.Unauthorized.selector);
         issuer.withdrawBid(bid);
         issuer.cancelSale(sale);
-        vm.expectRevert(ActionBase.NothingToRelease.selector);
+        vm.expectRevert(ExchangeAction.NothingToRelease.selector);
         issuer.releaseSale(sale);
         assertEq(address(bid).balance, 1 ether);
         assertEq(bid.totalCredits(), 0);
