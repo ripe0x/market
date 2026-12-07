@@ -147,8 +147,8 @@ contract Actions is ERC721, IERC2981 {
 
     /// @dev Gates transfers only. A burn has a zero `to`; a mint runs before the order is Live,
     /// when its token has no owner. A token enters another Market order only as that order's
-    /// escrow: while it activates, moved by its own action, which was built to hold and release
-    /// it. Held any other way, no one might be able to act for the token's order or its backing.
+    /// escrow: while it activates, moved by its own action with the holder's approval. Whether
+    /// that action ever releases it is the action's own behavior, not checked here.
     function _update(address to, uint256 id, address auth) internal override returns (address) {
         if (to != address(0) && _ownerOf(id) != address(0)) {
             Order order = orderOf(id);

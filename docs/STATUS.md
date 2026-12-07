@@ -1,8 +1,16 @@
 # Status
 
+## D523 retest (D524), 2026-12-07
+
+Report: `docs/audits/2026-12-full-audit-B-retest-2.md` (Codex, agent-run, about 30 minutes, against `3ac91f0`, not a human audit), with its tests (`test/audit-b3/`) cherry-picked. No new security finding in its tested domain. E-D523-1 (a later buyer of a wrapper order's Actions token gets ETH forwarded into it) is accepted as the ownership rule (D524), not fixed; D523's "E-D522-1 fixed" below is withdrawn. T-D523-2 (wording) fixed in `ACTIONS.md` and the `Actions._update` comment. T-D523-1 (removed views `ownerExecutes`, `scopeOfReservation`) kept removed; the client ABI and `/docs` still list them.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Retest and D523 tests | `forge test --match-path 'test/{D522,D523,audit-b3/*}.t.sol'` | forge exit 0; 26 passed, 6 suites. The three E-D523-1 tests now assert the accepted D524 outcome (buyer +1 ETH; 100 ETH at a 1 wei price). Whole suite not rerun: only a comment in `Actions.sol` changed in deployable code, which changes its metadata hash and so the deploy addresses, not its behavior. |
+
 ## Audit B follow-up fixes (D523), 2026-12-07
 
-Branch `claude/scores`, not deployed on any public chain. Report: `docs/audits/2026-12-full-audit-B-retest.md` (Codex, agent-run, about 20 minutes, against `a9791be`, not a human audit), with its tests cherry-picked. Fixed: S-D522-1, S-D522-2, E-D522-1 and the T-D522-1 wording. Reasons in D523. D522's "Fixed: S-B1, E-B5" held only for configured nested sales; with D523 that is the only way an order holds an Actions token.
+Branch `claude/scores`, not deployed on any public chain. Report: `docs/audits/2026-12-full-audit-B-retest.md` (Codex, agent-run, about 20 minutes, against `a9791be`, not a human audit), with its tests cherry-picked. Fixed: S-D522-1, S-D522-2 and the T-D522-1 wording. E-D522-1 was claimed fixed here; the next retest showed it is not (see D524). Reasons in D523. D522's "Fixed: S-B1, E-B5" held only for configured nested sales; with D523 that is the only way an order holds an Actions token.
 
 | Check | Command | Result |
 | --- | --- | --- |
