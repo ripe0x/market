@@ -2,7 +2,7 @@
 
 Date: 2026-12-08. Branch: `codex/immutable-market-v2`. Baseline: `c10daa7db68b8c4a9fa30fb02b052ed11141e0c6`.
 
-This is the implementation candidate for the approved V2 design. No V2 public deployment, funded signing or real asset operation has occurred. The previous generation's core contracts, deployed addresses and original artwork sources remain intact. The initial V2 implementation was verified at commit `a7d3c26e0f94d727c90d208f1346bc7e3817d4d8`. The current candidate incorporates PR #30's Reprise renderer and the V2 integration recorded below. Initial candidate evidence is retained separately.
+This is the implementation candidate for the approved V2 design. No V2 public deployment, funded signing or real asset operation has occurred. The previous generation's core contracts, deployed addresses and original artwork sources remain intact. The initial V2 implementation was verified at commit `a7d3c26e0f94d727c90d208f1346bc7e3817d4d8`. The current source candidate is `a96d222797aef107594dd97e744b83b8be23a21c`, which merges PR #30 and the V2 Reprise integration recorded below. Subsequent evidence and audit prompt changes are documentation only. Initial candidate evidence is retained separately.
 
 ## Environment
 
@@ -37,7 +37,7 @@ Incorporated source: `045d318ca3280d828008d2c676b0738c9619f150`. `RepriseRendere
 | Existing render limits | **8,000,000** child gas, **1,000,000** processing/fallback reserve, **196,608** ABI response bytes; unchanged |
 | Production size build | All required runtime and initcode sizes fit; current Reprise runtime **18,292 bytes**, adapter runtime **2,967 bytes** |
 | V2 formatting | `forge fmt --check` passes across all V2 source, script and test paths |
-| Clean committed deployment simulation | Pending recording for the integrated Reprise deployment graph |
+| Clean committed deployment simulation | Passed from `a96d222797aef107594dd97e744b83b8be23a21c`; all core, module, fee, artwork, interface and schema bindings passed readback |
 
 The complete local command was:
 
@@ -50,6 +50,10 @@ The Reprise fuzz test and existing schedule fuzz test each ran 1,000 cases. The 
 The strengthened comparison tool requires the complete expected labels and addresses and rejects truncated, duplicate, unexpected or incorrectly addressed stress cohorts. Byte, raster and original fixture regeneration checks must all pass. Four in memory validation methods exercised the accepted and rejected input paths and each comparison failure category. The regenerated report changes only verification fields and the Python version; all distribution figures and sample records are unchanged. Python 3.12.16 used the existing CairoSVG user installation; isolated `python3 -I` excluded that dependency, so the successful full comparison command omitted `-I` as documented in `reprise/MAPPING.md`.
 
 Review found no blocking renderer defect. Its fixed 120 by 104 field permits at most 960 rectangles; the 21,504 byte SVG buffer includes the required serialization bound. With the current V2 JSON template, that SVG bound expands to at most 39,104 ABI response bytes, below the existing cap. The exact parity claim applies to `reprise-neutral-solidity-v1` and its matching reference. None of the original handoff's 200 A/B address images is reproduced, because the original Python uses a different random stream and sampling implementation. The Beta quantile table is an approximation; similar observed frequencies do not establish identical distributions. Mapping wording and comparison tooling are reviewed with those boundaries explicit.
+
+The [current local deployment manifest](verification/local-deployment.json) records source `a96d222797aef107594dd97e744b83b8be23a21c`, chain ID 31337, the Reprise mapping version, runtime hashes and binding readbacks. It used test fee recipient `0x0000000000000000000000000000000000000fee`, no RPC, no signer account and no broadcast flag. The simulation consumed **21,165,850 gas**. Its addresses are local simulation results, and explorer verification remains not submitted. The prior Score binding is preserved in the separate initial manifest below.
+
+Independent economic and security audit prompts are in [audit-prompts/README.md](audit-prompts/README.md). Both pin the same source candidate and require separate fresh Daybreak Blue sessions. The prompts do not constitute completed independent audits.
 
 ## Initial V2 candidate tests
 
