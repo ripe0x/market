@@ -50,7 +50,7 @@ After a mainnet deploy, rerun `script/SepoliaLifecycle.s.sol` on mainnet from th
 ## Gaps
 
 - No launch-scale amounts measured (for example a 100 ETH sale or a 1,000-item collection bid).
-- No independent human audit. Audits A and B and their retests were run by AI agents (`docs/audits/`).
+- No independent human audit. Audits A and B and their retests were run by AI agents (`docs/audits/`). The owner accepted launching without one on 2026-12-07 ("1-3 is fine", in answer to the open items: these reasons, launching without a human audit, the mainnet dry run).
 - Sepolia contracts are not verified on Etherscan.
 - The web client has not run a real wallet flow against Sepolia; its hosting still selects an older release.
 - Sepolia prices contract creation about 5 times Forge's model; mainnet deploy gas comes from the mainnet dry run.
