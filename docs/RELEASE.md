@@ -1,6 +1,6 @@
 # Release outcomes and scorecard (protocol `a8d925b`)
 
-**Status: draft for owner approval, rewritten 2026-12-07.** Nothing here is approved until the owner says so. It covers the code deployed on Sepolia on 2026-12-07 (`main` `f5ccdcd`, source identical to `a8d925b`): sales that sell the order's Actions token (D516), executed records (D517), Scores (D518 to D520) and the audit fixes (D521 to D524). The 2026-11-25 draft described covered purchases, which D516 removed. Amounts in the Sepolia column are test amounts, not launch settings.
+**Status: outcomes O1 to O9 and the 0.05 ETH canary cap approved by the owner on 2026-12-07 ("Approve as written"). The reasons for the values that only increase are still open.** It covers the code deployed on Sepolia on 2026-12-07 (`main` `f5ccdcd`, source identical to `a8d925b`): sales that sell the order's Actions token (D516), executed records (D517), Scores (D518 to D520) and the audit fixes (D521 to D524). The 2026-11-25 draft described covered purchases, which D516 removed. Amounts in the Sepolia column are test amounts, not launch settings.
 
 ## Proposed outcomes
 
@@ -18,19 +18,19 @@
 
 ## Scorecard
 
-| # | Tests on this code | Deep invariant (1,000 × 128) | Mainnet fork | Sepolia, real transactions (2026-12-07) | Mainnet canary |
+| # | Tests on this code | Deep invariant (1,000 × 128, 2026-12-07) | Mainnet fork | Sepolia, real transactions (2026-12-07) | Mainnet canary |
 | --- | --- | --- | --- | --- | --- |
-| O1 | Pass (`Exchange`, `ActionsTokenSales`) | Pending | Pass | 0.01 ETH sale with 5% royalty: buyer sent 0.011, refunded 0.001; fee 0.0001, royalty 0.0005, seller 0.0094. Ask at 0.004: fee 0.00004, seller 0.00396 | Pending |
-| O2 | Pass, incl. royalty capped at `price - fee` and nested royalty (D521) | Pending | Pass (BAYC, Azuki, Opepen, Moonbirds, Chimpers) | Actions token resold at 0.002: royalty 0.0001 (5% of 0.002), fee 0.00002, seller 0.00188 | Pending |
-| O3 | Pass (`Exchange`, `BidApproval`) | Pending | Pass | Bid of 0.004 filled twice at 0.002: seller 0.00198 each, fee 0.00002 each, bid left with 0 | Pending |
-| O4 | Pass (`ActionsTokenSales`, `D522`, `D523`) | Pending | n/a | Claim after Buy delivered TestNFT #3; cancel and release returned #4; expiry release returned #5; nested release returned #6 | Pending |
-| O5 | Pass (`Reserved`) | Pending | n/a | 0.003 paid: 0.001 to Artwork, 0.002 credited and withdrawn, 0 fee | Pending |
-| O6 | Pass (`D523`, `audit-b3`) | Pending | n/a | 0.001 sent to an inner order went to the outer order and was withdrawn by its owner | Pending |
-| O7 | Pass (`Core`, `Exchange`, `Metadata`, review PoCs) | Pending | n/a | FeeConfig 100 bps, admin `0xCB43…17F9`; metadata admin set the renderer | Pending |
-| O8 | Pass (`Credits`) | Pending | n/a | All 10 orders hold 0 ETH at the end | Pending |
-| O9 | Pass | Pending | n/a | Market, Actions, ExchangeAction, ReservedAction hold 0; fee recipient +0.0002 exactly | Pending |
+| O1 | Pass (`Exchange`, `ActionsTokenSales`) | Pass | Pass | 0.01 ETH sale with 5% royalty: buyer sent 0.011, refunded 0.001; fee 0.0001, royalty 0.0005, seller 0.0094. Ask at 0.004: fee 0.00004, seller 0.00396 | Pending |
+| O2 | Pass, incl. royalty capped at `price - fee` and nested royalty (D521) | Pass | Pass (BAYC, Azuki, Opepen, Moonbirds, Chimpers) | Actions token resold at 0.002: royalty 0.0001 (5% of 0.002), fee 0.00002, seller 0.00188 | Pending |
+| O3 | Pass (`Exchange`, `BidApproval`) | Pass | Pass | Bid of 0.004 filled twice at 0.002: seller 0.00198 each, fee 0.00002 each, bid left with 0 | Pending |
+| O4 | Pass (`ActionsTokenSales`, `D522`, `D523`) | Pass | n/a | Claim after Buy delivered TestNFT #3; cancel and release returned #4; expiry release returned #5; nested release returned #6 | Pending |
+| O5 | Pass (`Reserved`) | Pass | n/a | 0.003 paid: 0.001 to Artwork, 0.002 credited and withdrawn, 0 fee | Pending |
+| O6 | Pass (`D523`, `audit-b3`) | Pass | n/a | 0.001 sent to an inner order went to the outer order and was withdrawn by its owner | Pending |
+| O7 | Pass (`Core`, `Exchange`, `Metadata`, review PoCs) | Pass | n/a | FeeConfig 100 bps, admin `0xCB43…17F9`; metadata admin set the renderer | Pending |
+| O8 | Pass (`Credits`) | Pass | n/a | All 10 orders hold 0 ETH at the end | Pending |
+| O9 | Pass | Pass | n/a | Market, Actions, ExchangeAction, ReservedAction hold 0; fee recipient +0.0002 exactly | Pending |
 
-"Tests on this code": `CANDIDATE_RUN=1 forge test` passed on D523 (434 passed, 0 failed, including 13 mainnet fork tests); D524 changed only a comment. The deep invariant campaign last ran on 2026-11-19 against an earlier design, so it is pending here.
+"Tests on this code": `CANDIDATE_RUN=1 forge test` passed on D523 (434 passed, 0 failed, including 13 mainnet fork tests); D524 changed only a comment. Deep invariant: `FOUNDRY_PROFILE=invariant CANDIDATE_RUN=1 forge test --match-path test/Invariant.t.sol` at `bcd787c` (contract source identical to `a8d925b`): exit 0, 1,000 runs × 128 calls with `fail_on_revert = true`, 0 reverts, 140 s. Its handler creates sales, bids, reserved orders and listings and drives BuyAndClaim, Claim, bid fills, transfers, cancel, expiry, release, credits, surplus and fee changes; it does not drive `Buy` alone, `setAsk`, nested sales or `forwardSurplus`, which the focused tests cover.
 
 ## Values that only increase
 
@@ -51,7 +51,6 @@ After a mainnet deploy, rerun `script/SepoliaLifecycle.s.sol` on mainnet from th
 
 - No launch-scale amounts measured (for example a 100 ETH sale or a 1,000-item collection bid).
 - No independent human audit. Audits A and B and their retests were run by AI agents (`docs/audits/`).
-- Deep invariant campaign not run on this code.
 - Sepolia contracts are not verified on Etherscan.
 - The web client has not run a real wallet flow against Sepolia; its hosting still selects an older release.
 - Sepolia prices contract creation about 5 times Forge's model; mainnet deploy gas comes from the mainnet dry run.
