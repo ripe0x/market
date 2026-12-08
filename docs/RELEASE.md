@@ -1,6 +1,6 @@
 # Release outcomes and scorecard (protocol `a8d925b`)
 
-**Status: outcomes O1 to O9 and the 0.05 ETH canary cap approved by the owner on 2026-12-07 ("Approve as written"). The reasons for the values that only increase are still open.** It covers the code deployed on Sepolia on 2026-12-07 (`main` `f5ccdcd`, source identical to `a8d925b`): sales that sell the order's Actions token (D516), executed records (D517), Scores (D518 to D520) and the audit fixes (D521 to D524). The 2026-11-25 draft described covered purchases, which D516 removed. Amounts in the Sepolia column are test amounts, not launch settings.
+**Status: outcomes O1 to O9 and the 0.05 ETH canary cap approved by the owner on 2026-12-07 ("Approve as written"). The owner accepted the stated reasons for the values that only increase the same day ("Accept those reasons").** It covers the code deployed on Sepolia on 2026-12-07 (`main` `f5ccdcd`, source identical to `a8d925b`): sales that sell the order's Actions token (D516), executed records (D517), Scores (D518 to D520) and the audit fixes (D521 to D524). The 2026-11-25 draft described covered purchases, which D516 removed. Amounts in the Sepolia column are test amounts, not launch settings.
 
 ## Proposed outcomes
 
@@ -34,11 +34,11 @@
 
 ## Values that only increase
 
-Each needs the owner's reason before launch:
+Owner, 2026-12-07, accepted these reasons:
 
 1. `Market.isOrder` entries are permanent (provenance; Scores refuses orders by it).
 2. `ExchangeAction` bid execution counts only increase (no fill past `maxExecutions`).
-3. Reservation records are permanent per executor address (single use).
+3. Reservation records are permanent per executor address (each reservation is used once).
 4. Burned Actions token ids are never reused (each order address is created once).
 5. Scores tokens are never burned, and each executed order's archive Score mints once.
 6. `ActionsMetadata.freeze()` is permanent.
