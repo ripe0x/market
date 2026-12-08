@@ -58,7 +58,7 @@ contract MetadataTest is Base {
 
     event BatchMetadataUpdate(uint256 fromTokenId, uint256 toTokenId);
 
-    function setUp() public override {
+    function setUp() public virtual override {
         super.setUp();
         meta = new ActionsMetadata(admin);
         market = new Market(IActionsMetadata(address(meta)));

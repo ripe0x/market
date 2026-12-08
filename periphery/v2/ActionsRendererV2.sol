@@ -6,20 +6,20 @@ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {ActionAccountV2} from "../../src/v2/ActionAccountV2.sol";
 import {IActionRendererV2} from "../../src/v2/IActionModule.sol";
 import {AccountState, AccountPhase} from "../../src/v2/MarketTypes.sol";
-import {ScoreRenderer} from "../../scores/ScoreRenderer.sol";
+import {IAddressArtworkV2} from "./IAddressArtworkV2.sol";
 
-/// @notice Stateless generation-independent adapter for the unchanged canonical score renderer.
+/// @notice Stateless metadata adapter with immutable address-derived artwork.
 /// Market passes its authenticated account; rendering carries no account authority.
 contract ActionsRendererV2 is IActionRendererV2 {
     using Strings for address;
     using Strings for uint256;
 
-    ScoreRenderer public immutable score;
-    error InvalidScoreRenderer();
+    IAddressArtworkV2 public immutable artwork;
+    error InvalidArtworkRenderer();
 
-    constructor(ScoreRenderer score_) {
-        if (address(score_).code.length == 0) revert InvalidScoreRenderer();
-        score = score_;
+    constructor(address artwork_) {
+        if (artwork_.code.length == 0) revert InvalidArtworkRenderer();
+        artwork = IAddressArtworkV2(artwork_);
     }
 
     function tokenURI(address account_) external view returns (string memory) {
@@ -29,7 +29,7 @@ contract ActionsRendererV2 is IActionRendererV2 {
             account_.toHexString(),
             '","description":"A transferable position with committed onchain execution rules.",',
             '"image":"data:image/svg+xml;base64,',
-            Base64.encode(bytes(score.svg(account_))),
+            Base64.encode(bytes(artwork.svg(account_))),
             '","attributes":[{"trait_type":"core","value":"',
             account.market().toHexString(),
             '"},{"trait_type":"issuer","value":"',

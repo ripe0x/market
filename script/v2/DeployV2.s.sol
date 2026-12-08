@@ -11,7 +11,7 @@ import {NFTDeliveryAction} from "../../actions/v2/NFTDeliveryAction.sol";
 import {NFTBidAction} from "../../actions/v2/NFTBidAction.sol";
 import {ReservedActionV2} from "../../actions/v2/ReservedActionV2.sol";
 import {ActionsRendererV2} from "../../periphery/v2/ActionsRendererV2.sol";
-import {ScoreRenderer} from "../../scores/ScoreRenderer.sol";
+import {RepriseRenderer} from "../../periphery/RepriseRenderer.sol";
 
 /// @notice Fresh immutable generation. No mutable fee source, metadata bootstrap, or Scores
 /// collection is deployed. run() reads only the explicit public release configuration:
@@ -26,7 +26,7 @@ contract DeployV2 is Script {
     uint16 public constant NFT_FEE_BPS = 100;
 
     struct Release {
-        ScoreRenderer score;
+        RepriseRenderer artwork;
         ActionsRendererV2 renderer;
         MarketV2 market;
         NFTDeliveryAction delivery;
@@ -47,8 +47,10 @@ contract DeployV2 is Script {
 
     function addresses(address feeRecipient) public pure returns (Release memory r) {
         require(feeRecipient != address(0), "zero fee recipient");
-        r.score = ScoreRenderer(_at(type(ScoreRenderer).creationCode));
-        r.renderer = ActionsRendererV2(_at(abi.encodePacked(type(ActionsRendererV2).creationCode, abi.encode(r.score))));
+        r.artwork = RepriseRenderer(_at(type(RepriseRenderer).creationCode));
+        r.renderer = ActionsRendererV2(
+            _at(abi.encodePacked(type(ActionsRendererV2).creationCode, abi.encode(address(r.artwork))))
+        );
         r.market = MarketV2(_at(abi.encodePacked(type(MarketV2).creationCode, abi.encode(address(r.renderer)))));
         r.delivery = NFTDeliveryAction(
             _at(
@@ -74,8 +76,8 @@ contract DeployV2 is Script {
         _requireRevision(sourceRevision);
         r = addresses(feeRecipient);
         vm.startBroadcast();
-        if (address(r.score).code.length == 0) new ScoreRenderer{salt: SALT}();
-        if (address(r.renderer).code.length == 0) new ActionsRendererV2{salt: SALT}(r.score);
+        if (address(r.artwork).code.length == 0) new RepriseRenderer{salt: SALT}();
+        if (address(r.renderer).code.length == 0) new ActionsRendererV2{salt: SALT}(address(r.artwork));
         if (address(r.market).code.length == 0) new MarketV2{salt: SALT}(address(r.renderer));
         if (address(r.delivery).code.length == 0) {
             new NFTDeliveryAction{salt: SALT}(IMarketV2(address(r.market)), NFT_FEE_BPS, feeRecipient);
@@ -87,7 +89,7 @@ contract DeployV2 is Script {
         vm.stopBroadcast();
         require(address(r.market).code.length != 0 && address(r.renderer).code.length != 0, "missing core");
         require(address(r.delivery).code.length != 0 && address(r.bids).code.length != 0, "missing NFT modules");
-        require(address(r.reserved).code.length != 0 && address(r.score).code.length != 0, "missing dependency");
+        require(address(r.reserved).code.length != 0 && address(r.artwork).code.length != 0, "missing dependency");
         require(r.market.renderer() == address(r.renderer), "renderer binding");
         require(r.market.implementation().code.length != 0, "missing implementation");
         require(address(r.market.payoutRelay()).code.length != 0, "missing relay");
@@ -103,7 +105,7 @@ contract DeployV2 is Script {
         require(implementation.market() == address(r.market), "implementation Market binding");
         require(implementation.payoutRelay() == r.market.payoutRelay(), "implementation relay binding");
         require(implementation.implementation() == address(implementation), "implementation identity");
-        require(r.renderer.score() == r.score, "score renderer binding");
+        require(address(r.renderer.artwork()) == address(r.artwork), "artwork renderer binding");
         require(address(r.delivery.market()) == address(r.market), "delivery Market binding");
         require(address(r.bids.market()) == address(r.market), "bid Market binding");
         require(address(r.reserved.market()) == address(r.market), "reservation Market binding");
@@ -143,8 +145,8 @@ contract DeployV2 is Script {
             address(r.market.payoutRelay()).toHexString(),
             '","renderer":"',
             address(r.renderer).toHexString(),
-            '","scoreRenderer":"',
-            address(r.score).toHexString()
+            '","artworkRenderer":"',
+            address(r.artwork).toHexString()
         );
         data = abi.encodePacked(
             data,
@@ -170,8 +172,10 @@ contract DeployV2 is Script {
             uint256(address(r.reserved).codehash).toHexString(32),
             '","rendererCodehash":"',
             uint256(address(r.renderer).codehash).toHexString(32),
-            '","scoreCodehash":"',
-            uint256(address(r.score).codehash).toHexString(32),
+            '","artworkCodehash":"',
+            uint256(address(r.artwork).codehash).toHexString(32),
+            '","artworkVersion":"',
+            r.artwork.VERSION(),
             '","accountInterfaceVersion":"2.0.0","moduleInterfaceVersion":"2.0.0",',
             '"coreInterfaceId":"',
             uint256(uint32(type(IMarketV2).interfaceId)).toHexString(4),
@@ -198,7 +202,7 @@ contract DeployV2 is Script {
             'module runtime hashes do not freeze those systems.",',
             '"economicCore":["market","implementation","payoutRelay"],',
             '"firstPartyModules":["delivery","bid","reserved"],',
-            '"presentation":["renderer","scoreRenderer"],"optionalPeriphery":[]}'
+            '"presentation":["renderer","artworkRenderer"],"optionalPeriphery":[]}'
         );
         return string(data);
     }

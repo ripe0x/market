@@ -107,6 +107,8 @@ The code hash check detects changes to the bound module's runtime code. It does 
 
 ## Metadata
 
-The immutable renderer uses the existing approved `ScoreRenderer`. The core bounds rendering gas and return bytes and supplies structural fallback metadata. Required economics and structural reads never depend on rendering. The original completed ownership token is the default receipt; the old optional `Scores` collection is not part of V2 deployment.
+The metadata adapter binds one artwork contract immutably through `svg(address)`. The V2 deployment uses `RepriseRenderer`, whose `reprise-neutral-solidity-v1` mapping depends only on the account address. It matches its separately versioned reference; it deliberately differs from the original Python handoff's address mapping. The original `ScoreRenderer` remains compatible, and both original artwork handoffs remain unchanged. See [MAPPING.md](../../reprise/MAPPING.md).
+
+The core bounds rendering gas and return bytes and supplies structural fallback metadata. Required economics and structural reads never depend on rendering. There is no artwork setter. The original completed ownership token is the default receipt; the old optional `Scores` collection is not part of V2 deployment.
 
 The full [specification](SPEC.md), [security boundaries](SECURITY.md), [deployment instructions](DEPLOYMENT.md) and [verification record](STATUS.md) complete this reference.

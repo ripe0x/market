@@ -2,7 +2,7 @@
 
 Date: 2026-12-08. Branch: `codex/immutable-market-v2`. Baseline: `c10daa7db68b8c4a9fa30fb02b052ed11141e0c6`.
 
-This is the implementation candidate for the approved V2 design. No V2 public deployment, funded signing or real asset operation has occurred. The previous generation's contract source, deployed addresses and artwork source remain intact. The verified implementation is commit `a7d3c26e0f94d727c90d208f1346bc7e3817d4d8`. This documentation update records its local deployment simulation; no Solidity or test source changed afterward.
+This is the implementation candidate for the approved V2 design. No V2 public deployment, funded signing or real asset operation has occurred. The previous generation's core contracts, deployed addresses and original artwork sources remain intact. The initial V2 implementation was verified at commit `a7d3c26e0f94d727c90d208f1346bc7e3817d4d8`. The current candidate incorporates PR #30's Reprise renderer and the V2 integration recorded below. Initial candidate evidence is retained separately.
 
 ## Environment
 
@@ -18,7 +18,40 @@ This is the implementation candidate for the approved V2 design. No V2 public de
 
 CI is pinned to the same Foundry release. The Solidity compiler and dependencies remain pinned in the existing project configuration. Local commands used the native compiler with `--use /workspace/scratch/246ae0077e80/toolchain/solc-0.8.30 --offline`; the `forge` executable was `/workspace/scratch/246ae0077e80/toolchain/bin/forge`.
 
-## Final candidate tests
+## Reprise integration from PR #30
+
+Incorporated source: `045d318ca3280d828008d2c676b0738c9619f150`. `RepriseRenderer.sol`, `reference_v1.py`, the binary contract fixtures, the original Reprise handoff and the original Score renderer/handoff remain byte for byte unchanged. The V2 adapter now accepts the narrow `svg(address)` interface and binds its artwork immutably. `DeployV2` deploys Reprise, verifies that binding and records `artworkRenderer`, `artworkCodehash` and `artworkVersion` in its manifest. Economic core and module source and the native rendering limits are unchanged.
+
+| Check | Result |
+| --- | --- |
+| Complete local nonfork suite | **561 passed, 0 failed, 0 skipped across 68 suites** |
+| V2 tests | **100 passed**, including five new Reprise integration tests |
+| Contract/reference parity | All **1,202** supplied v1 fixture hashes and lengths match fresh Solidity execution |
+| Fresh preview export | `ReprisePreviews` writes **202 cohort SVGs and 1,000 stress SVGs**; all tracked SVGs remain unchanged |
+| Full offchain comparison | `python3 reprise/tools/compare.py`: **1,202/1,202** SVG byte matches, **202/202** raster matches, **200/200** original A/B fixtures and **2/2** original edge fixtures regenerate; all failure lists empty |
+| Numeric geometry and development checks | **4,502,449** checked rounding, partition and development cases pass |
+| Metadata lifecycle | Real `NFTDeliveryAction` creation, ownership transfer, execution, completion receipt transfer and expiry preserve the account-address image; all nonimage JSON bytes equal the Score adapter's output for the same account |
+| Bounded V2 rendering | All **24 real accounts** return the exact adapter response through Market's bounded call, so structural fallback cannot pass the comparison |
+| Maximum measured adapter call in that cohort | **3,146,526 gas** |
+| Maximum measured Market token URI call in that cohort | **3,170,115 gas**, with **5,696** maximum ABI response bytes |
+| Existing render limits | **8,000,000** child gas, **1,000,000** processing/fallback reserve, **196,608** ABI response bytes; unchanged |
+| Production size build | All required runtime and initcode sizes fit; current Reprise runtime **18,292 bytes**, adapter runtime **2,967 bytes** |
+| V2 formatting | `forge fmt --check` passes across all V2 source, script and test paths |
+| Clean committed deployment simulation | Pending recording for the integrated Reprise deployment graph |
+
+The complete local command was:
+
+```bash
+CANDIDATE_RUN=1 forge test --use /path/to/solc-0.8.30 --offline --no-match-path 'test/fork/*' --summary
+```
+
+The Reprise fuzz test and existing schedule fuzz test each ran 1,000 cases. The V2 invariant again passed 128 runs and 8,192 handler calls with zero reverts. Gas maxima above are measurements of the stated cohort, not a proof for all addresses or all public RPC limits.
+
+The strengthened comparison tool requires the complete expected labels and addresses and rejects truncated, duplicate, unexpected or incorrectly addressed stress cohorts. Byte, raster and original fixture regeneration checks must all pass. Four in memory validation methods exercised the accepted and rejected input paths and each comparison failure category. The regenerated report changes only verification fields and the Python version; all distribution figures and sample records are unchanged. Python 3.12.16 used the existing CairoSVG user installation; isolated `python3 -I` excluded that dependency, so the successful full comparison command omitted `-I` as documented in `reprise/MAPPING.md`.
+
+Review found no blocking renderer defect. Its fixed 120 by 104 field permits at most 960 rectangles; the 21,504 byte SVG buffer includes the required serialization bound. With the current V2 JSON template, that SVG bound expands to at most 39,104 ABI response bytes, below the existing cap. The exact parity claim applies to `reprise-neutral-solidity-v1` and its matching reference. None of the original handoff's 200 A/B address images is reproduced, because the original Python uses a different random stream and sampling implementation. The Beta quantile table is an approximation; similar observed frequencies do not establish identical distributions. Mapping wording and comparison tooling are reviewed with those boundaries explicit.
+
+## Initial V2 candidate tests
 
 ```bash
 CANDIDATE_RUN=1 forge test --use /path/to/solc-0.8.30 --offline --no-match-path 'test/fork/*' --summary
@@ -39,7 +72,7 @@ The V2 invariant completed **128 runs and 8,192 handler calls with zero reverts*
 
 Schedule fuzz coverage ran 1,000 cases. No larger V2 invariant campaign or formal proof is claimed.
 
-## Simulations and measurements
+## Initial V2 simulations and measurements
 
 | Check | Command or target | Result |
 | --- | --- | --- |
@@ -50,7 +83,7 @@ Schedule fuzz coverage ran 1,000 cases. No larger V2 invariant campaign or forma
 | Formatting | `forge fmt --check src/v2 actions/v2 periphery/v2 reservations/v2 examples/v2 script/v2 test/v2` | Passed |
 | Patch whitespace | `git diff --check` | Passed |
 
-The [emitted local manifest](verification/local-deployment.json) records source revision `a7d3c26e0f94d727c90d208f1346bc7e3817d4d8`, chain ID 31337, runtime hashes and binding readbacks. The simulation used the test fee recipient `0x0000000000000000000000000000000000000fee`, no RPC, no signer account and no broadcast flag. Its addresses are local simulation results and are not a public release configuration. The deployment script used 19101195 total simulated gas. Explorer source verification remains explicitly not submitted.
+The [initial Score-based local manifest](verification/local-deployment-score.json) records source revision `a7d3c26e0f94d727c90d208f1346bc7e3817d4d8`, chain ID 31337, runtime hashes and binding readbacks. The simulation used the test fee recipient `0x0000000000000000000000000000000000000fee`, no RPC, no signer account and no broadcast flag. Its addresses are local simulation results and are not a public release configuration. The deployment script used 19101195 total simulated gas. Explorer source verification remains explicitly not submitted.
 
 See [MEASUREMENTS.md](MEASUREMENTS.md) for exact contract sizes, operation gas and measurement limits. The existing approved ScoreRenderer and its handoff were not edited. Existing ScoreRenderer tests passed in the full local suite.
 

@@ -4,7 +4,9 @@ This implementation has no V2 public deployment. The repository work and local v
 
 ## Deployment graph
 
-`DeployV2.s.sol` creates the existing stateless `ScoreRenderer`, `ActionsRendererV2`, `MarketV2`, NFT delivery, funded bids and reserved operations. The Market constructor creates its fixed account implementation and payout relay. The renderer is deployed before Market and needs no Market-specific mutable bootstrap. The default NFT fee is 100 basis points with an explicitly supplied immutable recipient. There is no FeeConfig admin, metadata setter, required Scores collection or migration authority in this graph.
+`DeployV2.s.sol` creates the stateless `RepriseRenderer`, `ActionsRendererV2`, `MarketV2`, NFT delivery, funded bids and reserved operations. The Market constructor creates its fixed account implementation and payout relay. The renderer is deployed before Market and needs no Market-specific mutable bootstrap. The default NFT fee is 100 basis points with an explicitly supplied immutable recipient. There is no FeeConfig admin, metadata setter, required Scores collection or migration authority in this graph.
+
+The metadata adapter takes an immutable artwork address implementing `svg(address)`. The release binds `reprise-neutral-solidity-v1`; `ScoreRenderer` remains ABI compatible, and both original artwork handoffs remain unchanged. The Reprise Solidity mapping matches its own reference and intentionally produces different images than the original Python handoff for the same addresses. See [MAPPING.md](../../reprise/MAPPING.md). Neither the adapter nor Market permits replacing an existing artwork binding.
 
 The script uses salt `keccak256("market.actions.v2.0.0")` through Foundry's standard CREATE2 path. Constructor arguments, compiler metadata, dependencies and source changes affect addresses. `addresses(feeRecipient)` derives the expected graph. Existing code is reused only at its corresponding derived address, and the script verifies bindings after deployment simulation or execution.
 
@@ -34,7 +36,7 @@ Without `--broadcast`, Foundry simulates. A local simulation may need the standa
 
 ## Required readbacks
 
-The script checks code exists for each deployed component; Market's renderer, implementation and relay; implementation identity and its core/relay bindings; renderer's ScoreRenderer; all module Market bindings; NFT fee rate and recipient; module schemas and supported common interfaces. The emitted manifest records code hashes and reports binding readback success separately from explorer source verification.
+The script checks code exists for each deployed component; Market's renderer, implementation and relay; implementation identity and its core/relay bindings; renderer's Reprise artwork binding; all module Market bindings; NFT fee rate and recipient; module schemas and supported common interfaces. The emitted manifest records the artwork mapping version and code hashes and reports binding readback success separately from explorer source verification.
 
 A public release additionally records the actual chain, transaction receipts and explorer source verification references for every required component. Compare runtime hashes and constructor/configuration readbacks to the reviewed candidate. Existing deployments and stateful bindings must never be repointed to a new version.
 
@@ -47,7 +49,8 @@ Follow the unchanged repository deployment policy: deploy only from up-to-date `
 | Group | Fields |
 | --- | --- |
 | Identity and build | `version`, `chainId`, `sourceRevision`, `sourceReference`, `compiler`, `evmVersion`, `optimizerRuns`, `viaIR` |
-| Contracts | `market`, `collection`, `implementation`, `payoutRelay`, `renderer`, `scoreRenderer`, `delivery`, `bid`, `reserved` |
+| Contracts | `market`, `collection`, `implementation`, `payoutRelay`, `renderer`, `artworkRenderer`, `delivery`, `bid`, `reserved` |
+| Artwork | `artworkVersion`; the immutable `artworkRenderer` is included in runtime commitments as `artworkCodehash` |
 | Economics | `nftFeeBps`, `feeRecipient` |
 | Runtime commitments | One code hash for every listed deployed implementation |
 | ABI and schemas | Account/module interface versions, core/module/royalty interface IDs and all three module schema hashes |

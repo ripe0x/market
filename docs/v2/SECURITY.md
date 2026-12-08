@@ -38,4 +38,4 @@ Modules can still perform expensive operations selected by the account's committ
 
 The candidate needs its exact source revision, test results, bytecode and gas measurements, intended addresses and runtime hashes, verified dependency bindings, and independent review of permanent authority and accounting. Local tests and simulations do not establish compatibility with every token or reservation target. Historical V1 test results do not become V2 fork coverage.
 
-The standard deployment also preserves the existing artwork source. Rendering failure is outside the economic authority path, and the approved artwork handoff must remain unchanged.
+The standard deployment binds the pure, address-derived `RepriseRenderer` through an immutable metadata adapter. Rendering failure is outside the economic authority path. The separately named Solidity mapping, both original artwork handoffs and the existing Score renderer must remain distinguishable; neither original handoff is edited by this integration.

@@ -25,7 +25,7 @@ An action can deliver an NFT, purchase an NFT with committed capital, or exercis
 | `NFTDeliveryAction` | Escrows and delivers one issuer owned NFT; native sale policy applies NFT fees and royalties |
 | `NFTBidAction` | Purchases matching NFTs from authenticated executing sellers using available capital |
 | `ReservedActionV2` | Exercises a committed operation through a target enforced reservation |
-| `ActionsRendererV2` | Immutable canonical metadata using the existing approved `ScoreRenderer` artwork |
+| `ActionsRendererV2` | Immutable canonical metadata with address-derived artwork; the V2 deployment binds Reprise |
 
 The core charges **no protocol fee**. The default NFT modules have an immutable **100 basis point trading fee**, capped at 100 basis points by their constructors. NFT delivery charges that fee on native ownership purchase; an NFT bid charges it on a fill. Ownership resale of a bid or reserved action has no module deduction. Required NFT royalties use strict bounded queries, capped by the amount remaining after the NFT fee. These are module terms, not a generic charge on every action.
 
@@ -53,6 +53,7 @@ The final command simulates locally. Public deployment requires a separate decis
 | `script/v2`, `docs/v2` | V2 deployment and lifecycle scripts, specification and verification evidence |
 | Existing unversioned contract paths | Previous generation, preserved for existing deployments and regression tests |
 | `scores/`, `docs/actions-scores-handoff/` | Existing approved artwork; the source handoff is unchanged |
+| `reprise/`, `periphery/RepriseRenderer.sol` | Neutral Reprise mapping, matching reference and previews; the original handoff is unchanged |
 
 Completed ownership tokens remain transferable receipts. Their new owners gain no live execution authority, old credits or frozen recovery entitlement. Cancellation and finalized expiry burn the token while keeping account commitments and withdrawals inspectable.
 

@@ -9,11 +9,13 @@ V2 is implemented in explicit versioned paths. The existing unversioned contract
 * `src/v2/`: `MarketV2`, `ActionAccountV2`, fixed `PayoutRelay`, bounded static calls, shared types and interfaces.
 * `actions/v2/`: shared callback authentication and immutable NFT economics; NFT delivery, funded bids and reserved operations.
 * `reservations/v2/`: optional reservation discovery interface. The existing generic reservation target helper remains reusable.
-* `periphery/v2/`: immutable canonical metadata, using the existing approved `ScoreRenderer`.
+* `periphery/v2/`: immutable canonical metadata with the narrow `IAddressArtworkV2.svg(address)` interface. The V2 deployment binds `periphery/RepriseRenderer.sol`; the original `ScoreRenderer` remains compatible.
 * `examples/v2/`: a non-NFT resource with target enforced reservations and an independent onchain consumer.
 * `test/v2/`: V2 kernel, module, integration, accounting and authority tests.
 * `script/v2/`, `docs/v2/`: V2 deployment, local lifecycle, specification and verification evidence.
 * Existing unversioned paths remain V1. `scores/` retains its approved renderer and existing optional collection. The approved source handoff under `docs/actions-scores-handoff/` must never be edited.
+* `reprise/` holds the separately versioned `reprise-neutral-solidity-v1` mapping, matching reference, tools and previews. Its original approved handoff under `reprise/handoff/` must never be edited. Read `reprise/MAPPING.md` before making artwork changes; the original Python and Solidity v1 produce different images for the same addresses.
+* V1's `script/Deploy.s.sol` offers an explicit metadata admin switch to Reprise (D525). V2 has no such switch: its artwork and metadata bindings are immutable at deployment.
 
 ## Rules for changes
 

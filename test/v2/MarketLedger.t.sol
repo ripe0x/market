@@ -413,10 +413,11 @@ contract MarketLedgerV2Test is Test {
         }
     }
 
-    function testCanonicalRendererPreservesApprovedAddressArtworkAndReceiptState() public {
+    function testRendererRemainsCompatibleWithOriginalScoreArtworkAndReceiptState() public {
         ScoreRenderer score = new ScoreRenderer();
-        ActionsRendererV2 canonical = new ActionsRendererV2(score);
-        _useRenderer(address(canonical));
+        ActionsRendererV2 adapter = new ActionsRendererV2(address(score));
+        assertEq(address(adapter.artwork()), address(score));
+        _useRenderer(address(adapter));
         ActionAccountV2 account = _create(0);
         string memory json = _json(market.tokenURI(account.tokenId()));
         assertEq(vm.parseJsonString(json, ".attributes[0].value"), address(market).toHexString());

@@ -4,6 +4,21 @@
 
 The new implementation and its current verification are recorded in [v2/STATUS.md](v2/STATUS.md). V2 uses versioned source paths and has not been publicly deployed. The entries below remain the historical verification record for the previous generation.
 
+## Neutral Reprise renderer (D525), 2026-12-08
+
+Original PR #30 verification on branch `claude/mystifying-mirzakhani-a547ff`, commit `045d318ca3280d828008d2c676b0738c9619f150`; not deployed on any chain. These are that PR's recorded results. Current V2 integration measurements and verification are in [v2/STATUS.md](v2/STATUS.md). Details and distribution tables are in `reprise/MAPPING.md`.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Batched pass | `forge test --match-path "test/{RepriseRenderer,Metadata,ActionsToken,ActionsTokenSales,ScoreRenderer,Smoke}.t.sol"` | forge exit 0; 98 passed, 6 suites. `RepriseRenderer.t.sol`: 1,202 fixture addresses equal `reference_v1.py` by SHA-256 and length; ZERO and MAX; 1,000-run fuzz (fixed head, three fills, geometry only, within 21,504 bytes); caller, block, time, chain and fee independence; and every `MetadataTest` test rerun with the Reprise card, plus: only the image changes; same order address under a different issuer and action gives the same image; image stable across transfer, execution, expiry and callers; non-orders and canceled orders revert |
+| Mainnet fork | `forge test --match-path test/fork/RepriseMainnet.t.sol -vv` | 2 passed at block 26,585,426: the script's CREATE2 addresses equal the live ActionsMetadata, Market, Actions, ExchangeAction and card; both deploys through the CREATE2 deployer (4.15M and 0.68M gas); admin repoint; a new funded bid's `tokenURI` image equals `svg(order)` and the rest of the JSON equals the live card's |
+| Offchain parity and visual | `forge script script/ReprisePreviews.s.sol …`, `python3 -I reprise/tools/compare.py` | 1,202 of 1,202 contract SVGs byte-identical to `reference_v1.py`; 202 of 202 raster-identical; 0 of 200 equal to the supplied Python fixtures (different mapping, expected) |
+| Numerics | `python3 -I reprise/tools/numeric_check.py` | All reachable rounding (2,145), partition (3,726,396) and development (773,908) cases equal the Python float results |
+| Sizes and gas | `forge inspect RepriseRenderer deployedBytecode`, profiling over the fixtures | Runtime 18,860 bytes; `svg()` mean 1.35M, worst 3.24M gas; `Actions.tokenURI` 2.0M on a mainnet fork |
+| Deploy dry run | `forge script script/Deploy.s.sol --sig "neutralArt()" --rpc-url https://mainnet.gateway.tenderly.co --sender 0xCB43…17F9` | 2 transactions planned, 6,583,541 gas; no broadcast |
+
+Not verified: a public deployment; marketplace ingestion of the new image; RPC `eth_call` caps beyond the fork run; the switch of the live renderer (owner's decision).
+
 ## Mainnet deployment, 2026-12-07
 
 Deployed from `main` `f5ccdcd` at the Sepolia addresses, blocks 26,583,073 to 26,583,182: nine creations and the renderer step, all succeeded, read back as in `DEPLOYMENT.md`. The owner approved RELEASE.md's outcomes, accepted launching without a human audit and skipped the canary, so the canary column stays empty. All eleven contracts verified on Etherscan on 2026-12-08 (exact match). The client manifest lists all eleven; no mainnet indexer.

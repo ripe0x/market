@@ -14,12 +14,31 @@ Creation bytecode excludes appended constructor arguments. The last column inclu
 | NFTDeliveryAction | 12,114 | 12,466 | 12,562 |
 | NFTBidAction | 14,648 | 15,014 | 15,110 |
 | ReservedActionV2 | 10,603 | 10,770 | 10,802 |
-| ActionsRendererV2 | 3,029 | 3,182 | 3,214 |
-| ScoreRenderer, unchanged | 8,787 | 8,813 | 8,813 |
+| ActionsRendererV2 | 2,967 | 3,122 | 3,154 |
+| RepriseRenderer | 18,292 | 18,318 | 18,318 |
+| ScoreRenderer, unchanged and optional | 8,787 | 8,813 | 8,813 |
 
 Every production runtime fits the 24,576 byte limit, and every listed initcode fits the 49,152 byte limit. The combined factory and ledger therefore fit without a separate ownership contract. This is a size feasibility result; it does not claim a gas saving against a separately implemented V2 ledger.
 
+These sizes were rebuilt after integrating PR #30. Its historical report gives Reprise sizes of 18,860 runtime bytes and 18,886 creation bytes. The current pinned build produces the table above from the unchanged renderer source; the historical artifact is unavailable, so no cause for that difference is asserted.
+
+## Reprise metadata measurements
+
+`RepriseMetadataV2Test.testRealAccountTokenURIsFitTheExistingMarketBudget` creates 24 actual NFT delivery accounts and cools the metadata dependency accounts before each measurement. It compares the exact ABI response returned through Market with the adapter's direct response and decodes the image against `RepriseRenderer.svg(account)`. Returning structural fallback cannot satisfy that comparison.
+
+| Measurement across 24 accounts | Maximum |
+| --- | ---: |
+| Adapter call, including caller overhead | 3,146,526 gas |
+| Market token URI call, including caller overhead | 3,170,115 gas |
+| ABI response length | 5,696 bytes |
+
+Direct rendering is limited to 8,000,000 gas in the test, and the Market call has a 9,200,000 gas outer allowance. The production limits remain 8,000,000 child gas, a 1,000,000 gas reserve and 196,608 response bytes. These sample maxima do not establish a worst case for every address or compatibility with every RPC call limit.
+
+The grammar bounds Reprise SVG output to 21,504 bytes. For the current V2 metadata template and longest status string, two Base64 encodings and ABI padding expand that to at most 39,104 response bytes, below the existing cap.
+
 ## Operation execution gas
+
+The following measurements are retained from the initial V2 candidate. The Reprise integration does not change the economic core or module source, and those operations do not invoke the artwork renderer.
 
 Run `forge script script/v2/MeasureV2.s.sol:MeasureV2`. The harness cools relevant accesses, uses actual NFT modules with a 100 bps fee and 500 bps collection royalty, and checks resulting balances, ownership and liabilities. Values include harness dispatch overhead, exclude transaction intrinsic and calldata gas, and are before gas refunds. They are reproducible local execution measurements, not wallet transaction cost estimates.
 

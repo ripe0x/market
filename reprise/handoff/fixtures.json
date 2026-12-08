@@ -1,0 +1,3248 @@
+{
+  "version": "reprise-02.6-neutral",
+  "role": "Python visual reference",
+  "python_version": "3.12.16",
+  "identity_input": "raw 20 byte action address",
+  "mapping_note": "A Solidity port with a different PRNG requires a separately named mapping and its own exact parity fixtures.",
+  "representative_ids": {
+    "quiet": "B081",
+    "dense": "A067",
+    "ordinary": "A042",
+    "developed": "A019",
+    "sustained": "A023",
+    "gray_accent": "A003"
+  },
+  "samples": [
+    {
+      "id": "A001",
+      "address": "0xb4f24393d1192171072593f27782dc5b68b6c83e",
+      "svg": "svg/A001.svg",
+      "sha256": "56a373de451ad567d08765b6404f4db74f900faea0767737a446a59e4a01641a",
+      "bytes": 2443,
+      "coverage": 0.4795673076923077,
+      "runs": 148,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A002",
+      "address": "0xb3709856becbe875c47d647d73e41b2ef9429a20",
+      "svg": "svg/A002.svg",
+      "sha256": "bf469478f86af4f22b420a0dba06994801d109a358a9ecfe9225506b16d5d137",
+      "bytes": 1884,
+      "coverage": 0.6682692307692307,
+      "runs": 109,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A003",
+      "address": "0x0bacd4c2e06db4f71e53bf700a998e15248d0733",
+      "svg": "svg/A003.svg",
+      "sha256": "9f709dba44f087708f1c71cf9cc2c33d4ca5a1561496bb6bd4844b3c2546e3d5",
+      "bytes": 2494,
+      "coverage": 0.5037660256410257,
+      "runs": 150,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "A004",
+      "address": "0x8f96c4e1c052518741ac63320e9ca14eca39d6e4",
+      "svg": "svg/A004.svg",
+      "sha256": "45d80b555906d74e1095a824129a992af5440447f5977efba4097b515a7e14c4",
+      "bytes": 2369,
+      "coverage": 0.49551282051282053,
+      "runs": 142,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "A005",
+      "address": "0x9b4c59660728878f8a24d8c2f10bee8db699152c",
+      "svg": "svg/A005.svg",
+      "sha256": "bca256cfd31ab95c90551b614edb6275b29787524407787daaa30c79bf78d93e",
+      "bytes": 1667,
+      "coverage": 0.6930288461538462,
+      "runs": 94,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A006",
+      "address": "0xe91dd1940bec2655086533510c38053372ce8ac9",
+      "svg": "svg/A006.svg",
+      "sha256": "84e26f283a30d545d6b441f3911197d4067cba24a6a5fb167a2eece54898ac51",
+      "bytes": 1699,
+      "coverage": 0.5689102564102564,
+      "runs": 99,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A007",
+      "address": "0x931a848db111a7b5d1e28c21965498c308f252c6",
+      "svg": "svg/A007.svg",
+      "sha256": "23529ecef78e95b86356196fa49a60e74ace9a413e13716f1dc36a3029efef0c",
+      "bytes": 1589,
+      "coverage": 0.5147435897435897,
+      "runs": 91,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A008",
+      "address": "0xf723e77bc2e7462c9eb32e085e2712cc26e0daf0",
+      "svg": "svg/A008.svg",
+      "sha256": "752fcd91ac4d6bab616ebd191b640252b2f7548f04af744ee92168b5b3c1c8b5",
+      "bytes": 2353,
+      "coverage": 0.4860576923076923,
+      "runs": 143,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A009",
+      "address": "0x5a17a8fadbc33839cd88402bd9c4c138ef8e9f94",
+      "svg": "svg/A009.svg",
+      "sha256": "ca42fadf988a138ad0dab24ed432179d0cc72ccf30eafd15980f431b11f0cab3",
+      "bytes": 1237,
+      "coverage": 0.7065705128205129,
+      "runs": 66,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A010",
+      "address": "0x34d03a908b9538e06b00acda06c0243a53f02b36",
+      "svg": "svg/A010.svg",
+      "sha256": "7b36140fc6863665d538f2a1f97ac1f5d9088bab865df87e08581c87c3deede6",
+      "bytes": 1924,
+      "coverage": 0.7336538461538461,
+      "runs": 113,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A011",
+      "address": "0x9ea2cc71b2094d11bd3cf0fba83fff6a872bf47b",
+      "svg": "svg/A011.svg",
+      "sha256": "45eece5bded2ad0a66cb9c911b95fd763feac9bf95a2510717fbfe39711ec49e",
+      "bytes": 1229,
+      "coverage": 0.5919871794871795,
+      "runs": 68,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A012",
+      "address": "0xdd664ae6fdcbe03dcfc90112a86d01ced2ab74e8",
+      "svg": "svg/A012.svg",
+      "sha256": "722af18a4b87659e1c723d4683fb643c196d2cb7921ac29ae1aef1a065a9263e",
+      "bytes": 1722,
+      "coverage": 0.6725961538461539,
+      "runs": 100,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A013",
+      "address": "0x85199d89e437d81b22aaf91d935ef65f580cd7bf",
+      "svg": "svg/A013.svg",
+      "sha256": "93a6085f1205ad0561000af30f50e02f87005f98f9d7a7b2baf338beaf231448",
+      "bytes": 2165,
+      "coverage": 0.45208333333333334,
+      "runs": 129,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A014",
+      "address": "0xb2d8d74ea5d6506e9e7a8ebf37495ae0fbee0422",
+      "svg": "svg/A014.svg",
+      "sha256": "d83e848d03c77b75713d29979b9600549d699c50d52f5cdbebe1ccff428e3c8c",
+      "bytes": 1059,
+      "coverage": 0.5128205128205128,
+      "runs": 55,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A015",
+      "address": "0xf5a54ae0e04d84819f06b882bb71a0ad00acb875",
+      "svg": "svg/A015.svg",
+      "sha256": "eb1924858db238e6eec4ac0969e31aba65f4c30c101810ccf635dbb7ce5dfefd",
+      "bytes": 2051,
+      "coverage": 0.5227564102564103,
+      "runs": 122,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A016",
+      "address": "0x74755feca0b65daab24ebb40215375f22cd99578",
+      "svg": "svg/A016.svg",
+      "sha256": "3887577f687822b8da358d24c24d2a11f3b1c15500a21bc87475d0763573faa1",
+      "bytes": 1124,
+      "coverage": 0.1983974358974359,
+      "runs": 62,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A017",
+      "address": "0x799563fdae1433e06ef23c03042ef86562b732cc",
+      "svg": "svg/A017.svg",
+      "sha256": "823a591da2d81f81e84b644dc99d47d10057e5290f15a8d5d19416155eddfb8f",
+      "bytes": 1866,
+      "coverage": 0.48525641025641025,
+      "runs": 112,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A018",
+      "address": "0xe7c78ac4934615b29dbe647db2ac0e000e9168b5",
+      "svg": "svg/A018.svg",
+      "sha256": "6e08fc88df2193c80cfc1a18ffc68ac1f768a2ce83ebbb2b2096fd78eaf78e00",
+      "bytes": 1475,
+      "coverage": 0.7122596153846154,
+      "runs": 85,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A019",
+      "address": "0x19aaa9c30c77f7bbd293047c48fddae6b2168291",
+      "svg": "svg/A019.svg",
+      "sha256": "ae9cdb529a19089eaddf9f4ff2669d53819e195a48167b5fe02294dc964f997e",
+      "bytes": 1704,
+      "coverage": 0.6245993589743589,
+      "runs": 99,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A020",
+      "address": "0x474e3e4667f4cac1e3bfba726558216e6dfabbaa",
+      "svg": "svg/A020.svg",
+      "sha256": "a52253e5c02a020eb2e754e2acd7e5dd6f14cd00b1277198936346e060b44d94",
+      "bytes": 1450,
+      "coverage": 0.5242788461538461,
+      "runs": 81,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A021",
+      "address": "0x79988e243c9f28d633127769b1a3ce673266f53e",
+      "svg": "svg/A021.svg",
+      "sha256": "8d1ccfe900260975aa37a67d24e0cfa10c4434372ddc92a6f421a6f51cb2cf17",
+      "bytes": 1833,
+      "coverage": 0.6582532051282052,
+      "runs": 107,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A022",
+      "address": "0x63fd7cdbfe7ee33d183afd44eb7866bbb8628df7",
+      "svg": "svg/A022.svg",
+      "sha256": "78bcb17ea81ded8a9d3b21960b8565805a4157a16d708cc7af1d685b445e281e",
+      "bytes": 1673,
+      "coverage": 0.5022435897435897,
+      "runs": 95,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A023",
+      "address": "0xf61d9dcf65d41351cc21e759f45795e90f9d11be",
+      "svg": "svg/A023.svg",
+      "sha256": "f101069f0f1f6e65ea3b151b082292c58c147dadeb4d00ed113e8968ec017dc7",
+      "bytes": 1144,
+      "coverage": 0.8165865384615385,
+      "runs": 59,
+      "developed": false,
+      "sustained": true,
+      "gray_accent": true
+    },
+    {
+      "id": "A024",
+      "address": "0xa2c25ab587ff1948ce71da6b27f44df15121dd09",
+      "svg": "svg/A024.svg",
+      "sha256": "8e41f58137704235d26cea4996bb496accd43ec6aa68b8e43f277f5c04712bfe",
+      "bytes": 1358,
+      "coverage": 0.46634615384615385,
+      "runs": 75,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A025",
+      "address": "0x917d82df21b67c2addbe589ab95b094de599af5a",
+      "svg": "svg/A025.svg",
+      "sha256": "4786a838a0242867c7027318ce35343d2ff888a0998856e0577e24148687f3ce",
+      "bytes": 2317,
+      "coverage": 0.588701923076923,
+      "runs": 140,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A026",
+      "address": "0x6f25886547c94246f66363a799e93b33a5230721",
+      "svg": "svg/A026.svg",
+      "sha256": "0b4ac3900dcc0bfdcb8595a9f61276a64dc156df590a98162ff477373409e596",
+      "bytes": 1117,
+      "coverage": 0.684375,
+      "runs": 59,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A027",
+      "address": "0x186e2ee88b33ca300d44ee6b87b18cb8d4cab6b2",
+      "svg": "svg/A027.svg",
+      "sha256": "68797d5ee3bfdc989242261a86be69ff87b148b27eb4348695f46d4c3fb53347",
+      "bytes": 1202,
+      "coverage": 0.45889423076923075,
+      "runs": 66,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A028",
+      "address": "0x8873ee1285c1ee91c13efe4ac7ccbb3caad3c900",
+      "svg": "svg/A028.svg",
+      "sha256": "93de57fbd6927647a6dd053614792ba1f86677a126cd2924804178b1fa05396b",
+      "bytes": 1718,
+      "coverage": 0.4421474358974359,
+      "runs": 98,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "A029",
+      "address": "0x0def537f04c51c9c5a6641190dff2875f30003f2",
+      "svg": "svg/A029.svg",
+      "sha256": "db5bff24a68596f71c0d994c42f2b2db3d3f59563af5ca9cb9be363be0a6b8d9",
+      "bytes": 1623,
+      "coverage": 0.41378205128205126,
+      "runs": 94,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A030",
+      "address": "0xdcb9bd533744b9d749394c32963c2ef9b6ae2fe5",
+      "svg": "svg/A030.svg",
+      "sha256": "be23eeb5fcb332a8a839f585cf39c4f6865c0e233121ebad9db440d020360e56",
+      "bytes": 1525,
+      "coverage": 0.48333333333333334,
+      "runs": 88,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A031",
+      "address": "0xda9dac9b28da6de7874dcff953c6ebf9bee457ac",
+      "svg": "svg/A031.svg",
+      "sha256": "aa2f127945b9a08128c2288a6dfc496f2e21c51db73f79423d3a000ed134de26",
+      "bytes": 883,
+      "coverage": 0.41017628205128204,
+      "runs": 44,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A032",
+      "address": "0xc1508da01bf0a8642c78ace8989cec0338b3202e",
+      "svg": "svg/A032.svg",
+      "sha256": "961a3a9a7aeb3a3bde62b18714f1540a4067b003729449c4af0aee85ff7aeb0a",
+      "bytes": 2533,
+      "coverage": 0.6870993589743589,
+      "runs": 152,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "A033",
+      "address": "0xff0bef216074d0b4101ae60f2cf5a271735c8397",
+      "svg": "svg/A033.svg",
+      "sha256": "093663225cdfba924bf8d6f847c86ca03f4f9296168ea012324c460061295a6b",
+      "bytes": 1893,
+      "coverage": 0.29238782051282053,
+      "runs": 115,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A034",
+      "address": "0xa43c13c0f595bf56e3fabe09913c501e26cf71bd",
+      "svg": "svg/A034.svg",
+      "sha256": "5f9d2b32ab98227c225c0048542170589ae298099fcce3c0d1a2fc6dac44b5c3",
+      "bytes": 1123,
+      "coverage": 0.6467948717948718,
+      "runs": 60,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A035",
+      "address": "0x623f0f2542ce4a173e1d061ed6b38118cb8e7256",
+      "svg": "svg/A035.svg",
+      "sha256": "57748bd1a2100f4647bffab5d2f4b913e6d9e5c268211a902df3f759c8f17b0b",
+      "bytes": 955,
+      "coverage": 0.38461538461538464,
+      "runs": 50,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A036",
+      "address": "0x878bd4d54919073472165bafae4589a57318992b",
+      "svg": "svg/A036.svg",
+      "sha256": "016cd953cd3b3ebf87daba3dbfae371d8ed9b889929caf1819470a7d5ddbe16a",
+      "bytes": 1563,
+      "coverage": 0.6688301282051282,
+      "runs": 88,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A037",
+      "address": "0x9cfdd6c177e2ad4cf81e21403a701fbaa7581a1a",
+      "svg": "svg/A037.svg",
+      "sha256": "bcf736cb2a6ddd0391c31c9775a51b98bad3424a86695583f3011dce4ff8a154",
+      "bytes": 1502,
+      "coverage": 0.5341346153846154,
+      "runs": 85,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A038",
+      "address": "0x9290f2676aefa6d247b83b9be4227da0ad341d09",
+      "svg": "svg/A038.svg",
+      "sha256": "8258c8642cf79b0b04f7d8c35a122dd8d295b5739c5040acfbe365e1709ac72a",
+      "bytes": 1113,
+      "coverage": 0.20953525641025642,
+      "runs": 61,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A039",
+      "address": "0xaba81419ccf465d7b43b0272765c27e857988384",
+      "svg": "svg/A039.svg",
+      "sha256": "558c3a52893c44f6f4da033bfd454e51eab2d2d8ebe42bd268cce3034826d4da",
+      "bytes": 1317,
+      "coverage": 0.6233974358974359,
+      "runs": 70,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "A040",
+      "address": "0xa70f9a1cf1dd69af0a0838c7e54db3aa4b6efbd7",
+      "svg": "svg/A040.svg",
+      "sha256": "10cb2b88454ec49b45403c9ac6083f65f32e6a994a7bc773451df4edf5d93168",
+      "bytes": 1573,
+      "coverage": 0.783974358974359,
+      "runs": 86,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A041",
+      "address": "0xc77aeea089c9fbfefd383166c53a824c1ef9adfe",
+      "svg": "svg/A041.svg",
+      "sha256": "38ea7b4aa055b5ed0e20c534ec184fc83a2ac4350daade0b2de67caa26725d50",
+      "bytes": 1937,
+      "coverage": 0.4395032051282051,
+      "runs": 115,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A042",
+      "address": "0xc6b61357998ba8a8c7aa987ca9fdae6e17b821d2",
+      "svg": "svg/A042.svg",
+      "sha256": "41de4c0d3a5e56d95735dd95f88966f5d06e5458d9a009d55c3d90578f0880d3",
+      "bytes": 1099,
+      "coverage": 0.5496794871794872,
+      "runs": 60,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A043",
+      "address": "0x79abf46354b8f4ff4a4eb358903217c4c6401ffb",
+      "svg": "svg/A043.svg",
+      "sha256": "4477f269efcc5fbd38f39c87be9bc0ebe5ae9abca4dd485104baaaa79389683a",
+      "bytes": 1343,
+      "coverage": 0.38790064102564104,
+      "runs": 76,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A044",
+      "address": "0x7af3b7c4092462f1273806a9bf7c008cc3f398dc",
+      "svg": "svg/A044.svg",
+      "sha256": "5df697b55595339ed8bd590c7cc92f0141cf38ac251cdcc3d8039578b07f58e4",
+      "bytes": 1805,
+      "coverage": 0.5825320512820513,
+      "runs": 107,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A045",
+      "address": "0xe6cc1d5f09d8d5f14ea555f0e2ee6fe7b8afd41d",
+      "svg": "svg/A045.svg",
+      "sha256": "7ed55261269bb1aa4f272e65981b385eee86bfed98abac800398fb7f45b80d2e",
+      "bytes": 1230,
+      "coverage": 0.1313301282051282,
+      "runs": 68,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A046",
+      "address": "0xaa72c5bdb46ea6aa5e2d3432d6221dcbb2d6bf23",
+      "svg": "svg/A046.svg",
+      "sha256": "fd5a5451bbe820998d0b756927f1deaa677bf23a06839bbdfe0263b839489564",
+      "bytes": 1751,
+      "coverage": 0.6189102564102564,
+      "runs": 103,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A047",
+      "address": "0xba68b02d72e1c1ce63936ac36242b488baa5759c",
+      "svg": "svg/A047.svg",
+      "sha256": "99723c572a50e10917238d2f094a3c021350855e77c67fe02cbc27258975fc2e",
+      "bytes": 2452,
+      "coverage": 0.6016826923076923,
+      "runs": 147,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A048",
+      "address": "0xf7ce22c55e7e789cfcd46def5e82823f9c9ab751",
+      "svg": "svg/A048.svg",
+      "sha256": "c4534300bb0580f8c9934817597b05ffaba49f6ee6ce153636c100e3d450a297",
+      "bytes": 1766,
+      "coverage": 0.6563301282051283,
+      "runs": 103,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A049",
+      "address": "0xf9e09bff95249b9638edacd2890c0caf73dc22d0",
+      "svg": "svg/A049.svg",
+      "sha256": "ae1734728fa6ecd9cab64a71b52ae63c78f93455984072e469f70c352b54afcf",
+      "bytes": 2353,
+      "coverage": 0.5588942307692307,
+      "runs": 143,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A050",
+      "address": "0x14a3f8fc87147e948abb91a976e81dcd83eacb36",
+      "svg": "svg/A050.svg",
+      "sha256": "89b44866c947f8855d2b5ef4d97e8bcb77d0d04e690c629a10617acf44090b11",
+      "bytes": 1373,
+      "coverage": 0.8353365384615384,
+      "runs": 72,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "A051",
+      "address": "0x7e83ef8f96ef343388aacedecbe76b5db5eabfc3",
+      "svg": "svg/A051.svg",
+      "sha256": "3381574ab9d05556006d7014e1d8bfe85076f0d3d9b6dacf7fc7d350a04fb856",
+      "bytes": 2402,
+      "coverage": 0.4534455128205128,
+      "runs": 144,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A052",
+      "address": "0x8a0a420ca4bf2cd6818fdb4be84d0974f18a7a93",
+      "svg": "svg/A052.svg",
+      "sha256": "466a5b0ec7793ab27d947c2a968e2f4ed1f8c757bde174d41866c97ae248f2cf",
+      "bytes": 2106,
+      "coverage": 0.49038461538461536,
+      "runs": 125,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A053",
+      "address": "0x6fa3a717efb71f3f1c6cd857afb95bfe08c6af23",
+      "svg": "svg/A053.svg",
+      "sha256": "ab32bfe168fce5cd31d6bb0055ffc50b5843397e495a4c0af65eb392fba96949",
+      "bytes": 1274,
+      "coverage": 0.8418269230769231,
+      "runs": 67,
+      "developed": false,
+      "sustained": true,
+      "gray_accent": false
+    },
+    {
+      "id": "A054",
+      "address": "0x9e33412b6e7761eb894dbd2f1159a24edc6f8be0",
+      "svg": "svg/A054.svg",
+      "sha256": "55d73f7c5199a96d847f1fa98c57607759895ea80ad07347c0469c59e139b86d",
+      "bytes": 2110,
+      "coverage": 0.35160256410256413,
+      "runs": 129,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A055",
+      "address": "0xb83b45cb0c5bb126a19c4265029a9c59b0af543c",
+      "svg": "svg/A055.svg",
+      "sha256": "48d9bebb841c741cbd6b4435401102bf96169df6a468fcaca193fa69d0a5d0e9",
+      "bytes": 1405,
+      "coverage": 0.28669871794871793,
+      "runs": 81,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A056",
+      "address": "0x2e38dc35d1a6cba64db0a5b239d3b09b394639e5",
+      "svg": "svg/A056.svg",
+      "sha256": "2750b670e5ce9e69b260005c2b1182ed74bf339c0cc58619a46806e6bc53d13c",
+      "bytes": 1282,
+      "coverage": 0.2637820512820513,
+      "runs": 71,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A057",
+      "address": "0xe910b550cf7c25340a29403d526ab03eaa18c719",
+      "svg": "svg/A057.svg",
+      "sha256": "c6348145eacc95ee4fb92ae83637844e9aa9836f14828735cc8d06eff2792358",
+      "bytes": 1754,
+      "coverage": 0.4669871794871795,
+      "runs": 103,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A058",
+      "address": "0x8494edc8cb6e58c734595fa27afcb0697354b493",
+      "svg": "svg/A058.svg",
+      "sha256": "0d8ff756c0632b8127b903ff76e569e53086a5daa3e592ff9060ab8dd3be545c",
+      "bytes": 1119,
+      "coverage": 0.1686698717948718,
+      "runs": 61,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A059",
+      "address": "0x6f02199efb47391451f0779fec4ef5322ae71836",
+      "svg": "svg/A059.svg",
+      "sha256": "3070a3dfd9ada3d6120ace4865430a7ec84eb16bf6cfecce1a1b262e6caf518e",
+      "bytes": 1676,
+      "coverage": 0.6896634615384616,
+      "runs": 97,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A060",
+      "address": "0xa3dac3deb61a7294dcc74dc6d4d4d636b12a8a62",
+      "svg": "svg/A060.svg",
+      "sha256": "4d13db7f8466cac06d0718d8ccbdb54d05d92dae7b658f332cf3d949ce2fef27",
+      "bytes": 1048,
+      "coverage": 0.36001602564102564,
+      "runs": 56,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A061",
+      "address": "0xdfec6c49ad9d600e2c38ac2911e042d7efc16013",
+      "svg": "svg/A061.svg",
+      "sha256": "1930222e8ff5e12344bda05327167d14b5b6b63d06823ba8453b523b5875098d",
+      "bytes": 1980,
+      "coverage": 0.4932692307692308,
+      "runs": 119,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A062",
+      "address": "0x9996e8ba2fc42bfe3c09f6c0366229b22d8e0ca6",
+      "svg": "svg/A062.svg",
+      "sha256": "6e9b33749d0939bb6337ec6edec0a75ac75bdea75db7b2f2e9eff84a75e52f0c",
+      "bytes": 1007,
+      "coverage": 0.6996794871794871,
+      "runs": 51,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A063",
+      "address": "0x74396d9d27a472ed9dfea14c97ff0ceca61190cc",
+      "svg": "svg/A063.svg",
+      "sha256": "cb99577b11f45aa36e5df8eafc3d9eb497b28b6f256c1f8e2c52734b33da43c3",
+      "bytes": 1178,
+      "coverage": 0.7174679487179487,
+      "runs": 62,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A064",
+      "address": "0xa1b4beb3af06de1364b0fd61dd6926bcde13a20c",
+      "svg": "svg/A064.svg",
+      "sha256": "38b4a2c7902674c8b95e9ca99722ee433464388ac963e24c890925ed897b1365",
+      "bytes": 1186,
+      "coverage": 0.5973557692307693,
+      "runs": 63,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A065",
+      "address": "0x2d8cd906c818ababe4110e00e9c7d380b6104292",
+      "svg": "svg/A065.svg",
+      "sha256": "ea3b7ce1c936ef27aab5fcd6da649118afe4f153c35142161b851f7dd63325fa",
+      "bytes": 1240,
+      "coverage": 0.7198717948717949,
+      "runs": 68,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A066",
+      "address": "0x42905411a14e47d11f1316fb0b93845f60a93792",
+      "svg": "svg/A066.svg",
+      "sha256": "dbcc4fd020f74038196c09636975f114650850642ed2944a11f6a00d40ceaf49",
+      "bytes": 1650,
+      "coverage": 0.8155448717948718,
+      "runs": 93,
+      "developed": false,
+      "sustained": true,
+      "gray_accent": false
+    },
+    {
+      "id": "A067",
+      "address": "0x41c71463056741e357d8eb4afd233eae5c52b6e1",
+      "svg": "svg/A067.svg",
+      "sha256": "1c177eb00fd230dea4beab05a81b5a601cbcd668a4f1e813725eb649cf1d653c",
+      "bytes": 1261,
+      "coverage": 0.864423076923077,
+      "runs": 66,
+      "developed": false,
+      "sustained": true,
+      "gray_accent": true
+    },
+    {
+      "id": "A068",
+      "address": "0xf6ceef8460ba6a280b1991f70441740223a235e8",
+      "svg": "svg/A068.svg",
+      "sha256": "e61dd205bce92ad9842359f94c68e46c0a7e140bc1ec5cd26082e8820dc2b676",
+      "bytes": 890,
+      "coverage": 0.2248397435897436,
+      "runs": 45,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A069",
+      "address": "0xd6fc7137ad18fb7a310bfc0c98e09f90eeeef8a0",
+      "svg": "svg/A069.svg",
+      "sha256": "0931a2311d1bbfbefb996afcdefd50988c1ce98b74ff69688b601e4f192b62e8",
+      "bytes": 1597,
+      "coverage": 0.692548076923077,
+      "runs": 91,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A070",
+      "address": "0x3f08c307935917dbb240887b095c07e8d37d8633",
+      "svg": "svg/A070.svg",
+      "sha256": "7da977e452f946af451bf88bf26f98c11c92893e32ff59f57ae67f223b94251f",
+      "bytes": 2707,
+      "coverage": 0.6725961538461539,
+      "runs": 165,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A071",
+      "address": "0x34bc59ca073c71881dfaf0c58f7377cf125a21ca",
+      "svg": "svg/A071.svg",
+      "sha256": "12ca601768c55f2374c78f1277578b7b484f03d44ad8ef34a6b13c8b7b1d5e15",
+      "bytes": 1777,
+      "coverage": 0.37059294871794873,
+      "runs": 104,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A072",
+      "address": "0xadec6462b05969c4b77d339f9835ca74ac9b6e99",
+      "svg": "svg/A072.svg",
+      "sha256": "06749bb1b1f908a95713d76b930ba1a7b44e27d6d619822bf113e3d695f32353",
+      "bytes": 1733,
+      "coverage": 0.7750801282051282,
+      "runs": 98,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "A073",
+      "address": "0x602749f9e25ee8246e2c90b16b20153005afa229",
+      "svg": "svg/A073.svg",
+      "sha256": "fb4d8fa0a4e22b99e47bb189d0b7fe08cdbe8da22bda84356fa74d7147d95d41",
+      "bytes": 1299,
+      "coverage": 0.6772435897435898,
+      "runs": 71,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A074",
+      "address": "0xe3ed7cee28965b20a34f99f74348e3eed4a224da",
+      "svg": "svg/A074.svg",
+      "sha256": "a10e5249f9d4927513107d088467bba704067e2b7476efb2fb8141a598a4b733",
+      "bytes": 1161,
+      "coverage": 0.6884615384615385,
+      "runs": 60,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A075",
+      "address": "0xa674c0c810205e5867b1711569dbba40e0dd2c9b",
+      "svg": "svg/A075.svg",
+      "sha256": "50fb5559bd6d38c725fdf8d7908af63ea93bcdf89176016b4fbf3621fde3494c",
+      "bytes": 2775,
+      "coverage": 0.4598557692307692,
+      "runs": 172,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A076",
+      "address": "0x9a01a720d75a2b47692da39d611d8ec2748d7b5b",
+      "svg": "svg/A076.svg",
+      "sha256": "feaa7db30c6e4afecede2705e7f0f69121ce53cb48de57fcb062a66f7cdf062a",
+      "bytes": 1579,
+      "coverage": 0.6393429487179487,
+      "runs": 92,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A077",
+      "address": "0xcd3626eca9795037fa8814afcf14ed2083e4b02f",
+      "svg": "svg/A077.svg",
+      "sha256": "9f1b1f717c2385f60580c3b1e308c808981381b3d95537f49222b6169305f611",
+      "bytes": 1482,
+      "coverage": 0.5461538461538461,
+      "runs": 83,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A078",
+      "address": "0x08a3bdf7a3171890303f42dc5ccf823c9811d44f",
+      "svg": "svg/A078.svg",
+      "sha256": "5b354b7cf0cdd8df96ecf814de023575b5d68b7ac6035af9d4759ad9da487fda",
+      "bytes": 1524,
+      "coverage": 0.5942307692307692,
+      "runs": 87,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A079",
+      "address": "0x33e5000a2bb72dda3ceed460afce6f943b47f2ca",
+      "svg": "svg/A079.svg",
+      "sha256": "c8ad20c41fa518296c243ceac480421e339d451908ec7e712049d36cc405d60e",
+      "bytes": 2348,
+      "coverage": 0.5332532051282052,
+      "runs": 141,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A080",
+      "address": "0x3563f4e5f9087c03e5d8d85fc6d616bea83c3339",
+      "svg": "svg/A080.svg",
+      "sha256": "c069d3ab292b98a0e69544654d07a6911909efd15ce23f6e847bdd151fe3e12e",
+      "bytes": 1105,
+      "coverage": 0.6105769230769231,
+      "runs": 58,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A081",
+      "address": "0xf789e8f25fbceea0ff855b8411d69ceddd036f24",
+      "svg": "svg/A081.svg",
+      "sha256": "0e4e779ac02794f87e34a41a73da08f5f9fd4df5db9aaff4f4bd791d22421c75",
+      "bytes": 1914,
+      "coverage": 0.4846153846153846,
+      "runs": 113,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A082",
+      "address": "0xf99565fce941b9b6df4d094ee8e78839d44d65c0",
+      "svg": "svg/A082.svg",
+      "sha256": "f0a8c4a048c5ca6bbfed1458ed5166baf15e3b86ae41c5e1cbeae7ab1cc637df",
+      "bytes": 1900,
+      "coverage": 0.28213141025641025,
+      "runs": 114,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A083",
+      "address": "0x832709b2b587d51a1a9968a64cad11a5fcb607ed",
+      "svg": "svg/A083.svg",
+      "sha256": "085bbcd72b708d060109a833109cae094e06428e72e7f7d14ec8bc68239b40d2",
+      "bytes": 1812,
+      "coverage": 0.4266025641025641,
+      "runs": 107,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A084",
+      "address": "0x3571d25c4f1353913e681fcc74cbfd0585fd85bf",
+      "svg": "svg/A084.svg",
+      "sha256": "717322fb200d774785aa061aeaabae5456f4bb1fe284f0a486214120afd7cddb",
+      "bytes": 2215,
+      "coverage": 0.5486378205128205,
+      "runs": 134,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A085",
+      "address": "0xdf18084aef6dcd076ea765ae2ec1995680db75e3",
+      "svg": "svg/A085.svg",
+      "sha256": "af4e52ff141f69c75bbdfd634fafce7b2da79df40812f7a66e97d5091b4ba124",
+      "bytes": 1341,
+      "coverage": 0.6030448717948718,
+      "runs": 73,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A086",
+      "address": "0x041d122e4d423477f00022a0b49d8292f8591c6a",
+      "svg": "svg/A086.svg",
+      "sha256": "3b722948775615ac947d9717b44e51e9e5550748dd451f3873ae95daa719528d",
+      "bytes": 1218,
+      "coverage": 0.3778846153846154,
+      "runs": 68,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A087",
+      "address": "0xe41a858ee9e759488f3a1b6deeeff85eb53349ad",
+      "svg": "svg/A087.svg",
+      "sha256": "8d4f25415e0b4e3533cbe207b86c311c72154415eda0618b254e61134742f49b",
+      "bytes": 2058,
+      "coverage": 0.8401442307692307,
+      "runs": 121,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A088",
+      "address": "0xded2ba82452e4b6590f45048cec28113c510c1f1",
+      "svg": "svg/A088.svg",
+      "sha256": "57f07e0e253d0e62e9c662f9833aca3292ad3558298ba1747f9ac1270b7319fe",
+      "bytes": 2165,
+      "coverage": 0.5471955128205128,
+      "runs": 130,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A089",
+      "address": "0x85d666b3a5507a12657d7a314be1e6a7d8b13953",
+      "svg": "svg/A089.svg",
+      "sha256": "9eb6a442351341f5e83cfb201c47b52056b31036ddfde50b0caaee838560ba2d",
+      "bytes": 2000,
+      "coverage": 0.6653846153846154,
+      "runs": 120,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A090",
+      "address": "0x585c4f1b5fae9fd7318452da4e61ce7777ac67c1",
+      "svg": "svg/A090.svg",
+      "sha256": "ac8264d20b6af5a1aa4dab19cef17750f9d64c834577f0061d9daa59ee4402d4",
+      "bytes": 1546,
+      "coverage": 0.5821314102564102,
+      "runs": 88,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A091",
+      "address": "0x9aa9aa3ef6665a6346c222002567a7f5a48794c3",
+      "svg": "svg/A091.svg",
+      "sha256": "1ca9c7992caae97a16ac0fdd39963ef686e3841214d6f345d430158cb2e2cd1a",
+      "bytes": 1332,
+      "coverage": 0.771474358974359,
+      "runs": 73,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A092",
+      "address": "0xde5401d87a47ee7418672aaa07af79aa8486af24",
+      "svg": "svg/A092.svg",
+      "sha256": "c08d705a45217a946472a4d43b4b36c61cd56dfd9d0c418a8f9486c5e9615957",
+      "bytes": 1566,
+      "coverage": 0.5793269230769231,
+      "runs": 92,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A093",
+      "address": "0x38e4f486889cdb7d4f6463a0f4b972f7e7b45acf",
+      "svg": "svg/A093.svg",
+      "sha256": "d86c1c9178165858ecc7d694e8ec0825471ccfe91d05752d4b879f7f5e14f14b",
+      "bytes": 1354,
+      "coverage": 0.5881410256410257,
+      "runs": 73,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "A094",
+      "address": "0x4852cd93e83d53f22b775c0815a69f8406168d09",
+      "svg": "svg/A094.svg",
+      "sha256": "78abdd31f865dc6bbfd681bc450db74493852470dbecc31d8cbd4695affbe589",
+      "bytes": 1299,
+      "coverage": 0.28838141025641023,
+      "runs": 71,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "A095",
+      "address": "0x15664062144f70d82819b685f32872148f44a7e2",
+      "svg": "svg/A095.svg",
+      "sha256": "cdb1fb79c4068dbe7dd2d0608a557fba71b861e42ea8f5033166446cd892a44f",
+      "bytes": 2022,
+      "coverage": 0.7077724358974359,
+      "runs": 119,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A096",
+      "address": "0x0a57084dcba2705943bcddb5d5474ee9f28cd396",
+      "svg": "svg/A096.svg",
+      "sha256": "bfafe2812ffa0def3a600eb91afda5518c03b139080054d455d71cf102f5f266",
+      "bytes": 1508,
+      "coverage": 0.4533653846153846,
+      "runs": 88,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A097",
+      "address": "0xa5f75461211ebf94be9d14dc5fd4137a73114bc1",
+      "svg": "svg/A097.svg",
+      "sha256": "f5ee1aa8fdf9bb735d6f1252f2e82cd2638df4ff52aaa23201db0e06e0a046cb",
+      "bytes": 998,
+      "coverage": 0.49278846153846156,
+      "runs": 50,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A098",
+      "address": "0xe17e20f43215e69133bfebf1553992b84532f961",
+      "svg": "svg/A098.svg",
+      "sha256": "14c453ae0d7ef22c3670ad364ecd61ad0b88448d8bd3190edcbd034149761d8e",
+      "bytes": 1650,
+      "coverage": 0.33830128205128207,
+      "runs": 95,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A099",
+      "address": "0x8424624006545d2ba0229164bedbd9092d736aa1",
+      "svg": "svg/A099.svg",
+      "sha256": "9bc641add8b8329d693c63fea871531a20f403eeba7287586c9ea7874cbd8cc8",
+      "bytes": 1385,
+      "coverage": 0.33645833333333336,
+      "runs": 79,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "A100",
+      "address": "0x6ee1789f1bb1e3193e7cca909f53f34a63594be6",
+      "svg": "svg/A100.svg",
+      "sha256": "f4dc2e42d9a54e2b70faae17f58233dcc6a111f6c76cc5bfb9f8ca5bcfab1ad2",
+      "bytes": 1762,
+      "coverage": 0.7032852564102564,
+      "runs": 101,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B001",
+      "address": "0xbcce8a5d0045042ed86c58e9fda71417cf21a1e3",
+      "svg": "svg/B001.svg",
+      "sha256": "da70981c7abac85b1eba789ec78062b6b0c58f20f26e9bd1d217b37553afe56e",
+      "bytes": 1363,
+      "coverage": 0.5728365384615385,
+      "runs": 75,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B002",
+      "address": "0xf2a28940194ecf273a995b4751e0ed4f734afd0f",
+      "svg": "svg/B002.svg",
+      "sha256": "cc94faac90a06f69f7bd522358d85383cf9f1013b3cc51d4c65f2c7d93c0b587",
+      "bytes": 1451,
+      "coverage": 0.7326923076923076,
+      "runs": 82,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B003",
+      "address": "0x62400d2fa0aacf5e861f7d2161788493d1e347df",
+      "svg": "svg/B003.svg",
+      "sha256": "793826e6d0f655c9d1c1c0132de0a086ee217cd98673d418916e9895ae20f71e",
+      "bytes": 2423,
+      "coverage": 0.5509615384615385,
+      "runs": 144,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "B004",
+      "address": "0xdbc1ca10aff24874f369ddaa0b5ed4a54f399b02",
+      "svg": "svg/B004.svg",
+      "sha256": "4b254a900c9f6347b2c4a09010cac63a7c9247178b05c94fa37f90c52c5bec8c",
+      "bytes": 1421,
+      "coverage": 0.7803685897435897,
+      "runs": 77,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B005",
+      "address": "0x69beb23af6a635457acb6fef84c4e32a59b27158",
+      "svg": "svg/B005.svg",
+      "sha256": "c9007296485448fd30348aa467f367156e21508b699845c44a6ad795f67bbc4f",
+      "bytes": 1919,
+      "coverage": 0.3262019230769231,
+      "runs": 115,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B006",
+      "address": "0xdc27f2e50d4a31a7c0ca4d668b4aa8057560c172",
+      "svg": "svg/B006.svg",
+      "sha256": "a335417a97f7c4c1448e482076a01998a6aff2c4b1f63f8de7a31df9000467bf",
+      "bytes": 2200,
+      "coverage": 0.6,
+      "runs": 132,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B007",
+      "address": "0x83f148071aa92a2c95f4dfb38de38e5e13c94056",
+      "svg": "svg/B007.svg",
+      "sha256": "aa95a10da81fd329564de91692d224e03a7530a205953c8422c129329b5dc967",
+      "bytes": 1109,
+      "coverage": 0.5487179487179488,
+      "runs": 58,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B008",
+      "address": "0x9b5410d20540f6f0bc03d01133e14688cdf9fb41",
+      "svg": "svg/B008.svg",
+      "sha256": "5f24f6f9f9b65f135664b35138835c9600d0cc123b9ea01a2c311d2134a65116",
+      "bytes": 1810,
+      "coverage": 0.6940705128205128,
+      "runs": 105,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B009",
+      "address": "0x4479834116dd6e95ab5ae43208383bfff142ee22",
+      "svg": "svg/B009.svg",
+      "sha256": "75431b0fec29345a9e034ffe87bb352280084817686519b7fd36163d327fc9f4",
+      "bytes": 1065,
+      "coverage": 0.5907852564102564,
+      "runs": 57,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B010",
+      "address": "0x2c217c4749d6e0d5a1249b5f27e77e1596284446",
+      "svg": "svg/B010.svg",
+      "sha256": "b7aaebf274dfa3b173e05cdf22a8c25d80aabd3447ee578bbd814eb0829b21da",
+      "bytes": 976,
+      "coverage": 0.48854166666666665,
+      "runs": 50,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B011",
+      "address": "0xc1d1b5fde6fc7423bf766345035465148c5a71b5",
+      "svg": "svg/B011.svg",
+      "sha256": "1f9e448ad23affc96bb3b5786abb4d9852cc998a1437db10441166a7bc7f5928",
+      "bytes": 2083,
+      "coverage": 0.3730769230769231,
+      "runs": 123,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B012",
+      "address": "0xdeacac7c05307221d9ef67c4c95ed45eb5631c65",
+      "svg": "svg/B012.svg",
+      "sha256": "11f8def3bb8272ddf177379a5231128598eb886b31550feb948b940c9ee48c95",
+      "bytes": 1490,
+      "coverage": 0.5794871794871795,
+      "runs": 85,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B013",
+      "address": "0x512a00afde80028649154b6fd8d6928586dcf615",
+      "svg": "svg/B013.svg",
+      "sha256": "13849df8808d647540cadea8fbaea6bc10a841795ea71686481c2b7deed7dfb8",
+      "bytes": 1903,
+      "coverage": 0.3770032051282051,
+      "runs": 112,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B014",
+      "address": "0x769e34f7a9130294fa3b5a68f5d5db14d2cae3ee",
+      "svg": "svg/B014.svg",
+      "sha256": "59aeb50decb1108925741d2315959deab7bf832d9ba5fbb08108c429cbde9354",
+      "bytes": 1033,
+      "coverage": 0.3247596153846154,
+      "runs": 52,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": true
+    },
+    {
+      "id": "B015",
+      "address": "0x2becc956c9e4ffe8468888380c67cc7206126cab",
+      "svg": "svg/B015.svg",
+      "sha256": "e7f2be41c40e24fa684b917ec569bf9f94e8c8d88b03fe6245dfe5b852dcf9b7",
+      "bytes": 1550,
+      "coverage": 0.2076923076923077,
+      "runs": 90,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B016",
+      "address": "0xb901dfcf160af0803bfb78abd3f748352af31d5b",
+      "svg": "svg/B016.svg",
+      "sha256": "9be9ea31000f092d4b4fddf45d0410ef92a7d1471e79f7551bc382a6e7ea5803",
+      "bytes": 2235,
+      "coverage": 0.3854166666666667,
+      "runs": 136,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B017",
+      "address": "0xc77ec60d4f676f7c930857e8dc7c4f519e567ed5",
+      "svg": "svg/B017.svg",
+      "sha256": "b06cf2059a06b92551d76d2074c515657dde9500e7b7eda6695cb60a4faa2e70",
+      "bytes": 1739,
+      "coverage": 0.6395833333333333,
+      "runs": 101,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B018",
+      "address": "0xfa86983e908d7ac570908eee44918080a51c6fda",
+      "svg": "svg/B018.svg",
+      "sha256": "c2da7b5bd116a40eb6f65034458907e76781172a7934bcd06611a9433ce26040",
+      "bytes": 1178,
+      "coverage": 0.6215544871794871,
+      "runs": 65,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B019",
+      "address": "0x08b89ed1bb54cde8e02d548023f4e89f4a7707dc",
+      "svg": "svg/B019.svg",
+      "sha256": "b9d85b3365c21670ebb30efb41d81e7b69c2d66a47a5133fdd7f5ca2831ab5b4",
+      "bytes": 1958,
+      "coverage": 0.6475961538461539,
+      "runs": 116,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B020",
+      "address": "0x64fae8ec485585387fa2ec56d7d5ba5ecdbd5cb6",
+      "svg": "svg/B020.svg",
+      "sha256": "5fe25a774db65e50a61f455fd84fc1074b5fbb27b8b2f4ed9f06417666c883b0",
+      "bytes": 2152,
+      "coverage": 0.5700320512820513,
+      "runs": 131,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B021",
+      "address": "0xe4460d1bac3a1aa7aa7e2005ccb05038f1c43170",
+      "svg": "svg/B021.svg",
+      "sha256": "3d94c4b1dfd72dc7b4f88565d8b637e3e1d7dcaee5061fe51eb786fd2c514c49",
+      "bytes": 1523,
+      "coverage": 0.6799679487179487,
+      "runs": 86,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B022",
+      "address": "0x0eaf7c14560a259df82845b9d476bb21761b96d4",
+      "svg": "svg/B022.svg",
+      "sha256": "c052441be3b33395f081799a62a30efcaf7ae7bee84c33f5dec209f8bde94939",
+      "bytes": 1257,
+      "coverage": 0.5643429487179488,
+      "runs": 69,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B023",
+      "address": "0xc374143c75286dc603321e66e99fda481d54f951",
+      "svg": "svg/B023.svg",
+      "sha256": "0abdb6b973709bddd5deaeddd57760c6b9776329c3e827eacfb46aaf2327f87c",
+      "bytes": 1838,
+      "coverage": 0.3548076923076923,
+      "runs": 110,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B024",
+      "address": "0x277adb5dba1324719149507b7df2587548f67b30",
+      "svg": "svg/B024.svg",
+      "sha256": "8fb1a6103adb24215201a51026c22a546e88bdbbd7a1ef7aac05dda4097a4996",
+      "bytes": 2136,
+      "coverage": 0.5983974358974359,
+      "runs": 127,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B025",
+      "address": "0x1173b3abaa16430cd82e338814ddd97a997cad45",
+      "svg": "svg/B025.svg",
+      "sha256": "74edf27da8d9b85c6cd12a829129312966e39813246037db5e6f99159e320bbd",
+      "bytes": 1474,
+      "coverage": 0.4546474358974359,
+      "runs": 84,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B026",
+      "address": "0xde416b6f0b71e775de3414f088363d71259ab444",
+      "svg": "svg/B026.svg",
+      "sha256": "2b09352177c252c3e87973204c7be8fb3a646dbdec7c190a63eb103913b16eb0",
+      "bytes": 1150,
+      "coverage": 0.5756410256410256,
+      "runs": 61,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B027",
+      "address": "0x48370013f9b5b116a216e6ebcc9f09ddab447b14",
+      "svg": "svg/B027.svg",
+      "sha256": "4fe98d1d609c1419bed5e421335bb279a97c6a6c3602d5527a2f0138ccfaf80a",
+      "bytes": 1481,
+      "coverage": 0.38341346153846156,
+      "runs": 86,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B028",
+      "address": "0xed38a56b0194eeade00ab9929f34dc5e8c8a7d1e",
+      "svg": "svg/B028.svg",
+      "sha256": "be884ddbb847cfae74e507fa4e30a37675094f31801e673313ee057d4eea78fa",
+      "bytes": 1728,
+      "coverage": 0.6247596153846153,
+      "runs": 103,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B029",
+      "address": "0x2fbbe7067c0f8f42ed88a0d8539509a7a98cecd1",
+      "svg": "svg/B029.svg",
+      "sha256": "6f26c9c656757253b97d7c1ebb78c31847fe40ff34ab44103b8a3f9d81821416",
+      "bytes": 2515,
+      "coverage": 0.7337339743589744,
+      "runs": 152,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B030",
+      "address": "0x4210cd1869a289b206eaa3df50a207c99f979d49",
+      "svg": "svg/B030.svg",
+      "sha256": "11327be55b6143f70ff5ab4cb457c1eff68770e4499f3a8811af7433414503ef",
+      "bytes": 1300,
+      "coverage": 0.3768429487179487,
+      "runs": 73,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B031",
+      "address": "0x159304c3574fba4bcccf7caf04fcf4d5bdaed22a",
+      "svg": "svg/B031.svg",
+      "sha256": "921001d9dd9fa7d3e5632b646a55a21c2035aa3283fb26c8cb5ce37299aba3f4",
+      "bytes": 1435,
+      "coverage": 0.33525641025641023,
+      "runs": 81,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B032",
+      "address": "0x7b01e21488d0960ff913e2267dca4c1571aa092a",
+      "svg": "svg/B032.svg",
+      "sha256": "aa953ccbdd2cbe56ce10afe8e8b59b87ac4107c3d92d469ff39788738cf07d28",
+      "bytes": 1632,
+      "coverage": 0.14967948717948718,
+      "runs": 94,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B033",
+      "address": "0x2fe9d9a04238fa81c4575e532e824eb1a6243026",
+      "svg": "svg/B033.svg",
+      "sha256": "e10a301b07514364e13dd731a6845d4ac8d4409742a15d2ced13247ded1de938",
+      "bytes": 769,
+      "coverage": 0.16137820512820514,
+      "runs": 38,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B034",
+      "address": "0x2a117b2b149ae55443ab56de2300832f3677e2e6",
+      "svg": "svg/B034.svg",
+      "sha256": "a488c1b54c6717991f20dd798454ebb70602ec0804d6054e48b99b484d80f57f",
+      "bytes": 1703,
+      "coverage": 0.24775641025641026,
+      "runs": 100,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B035",
+      "address": "0x8fd5d80463aa9713f9b1c48dd59a70758ecc2fe6",
+      "svg": "svg/B035.svg",
+      "sha256": "ad90e59a667b962f1c36f13f0ff4bb7bd6de7cce6f4c78e5a17d536f93723af5",
+      "bytes": 1468,
+      "coverage": 0.36049679487179487,
+      "runs": 84,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B036",
+      "address": "0x24ee9f9badc3720318db0362a366dd6538fdbe2f",
+      "svg": "svg/B036.svg",
+      "sha256": "0c92e51dfc0d77860f1b065fed089c552fa35ecb6e03fb948035666fda71a004",
+      "bytes": 1148,
+      "coverage": 0.6229166666666667,
+      "runs": 61,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B037",
+      "address": "0x6c3ed99b978c1ede6dd488e489fd2205f0f8baa8",
+      "svg": "svg/B037.svg",
+      "sha256": "450dc6070ee887a61fa772d5398a782b80b62acc145c9338e081dad220a344e7",
+      "bytes": 2310,
+      "coverage": 0.6817307692307693,
+      "runs": 141,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B038",
+      "address": "0x8655aac8a07088a1bf1c0f38c51f930443a8bdd2",
+      "svg": "svg/B038.svg",
+      "sha256": "021ad1bbd15ab8cf6764f3217bef8d28b4dd996317b01e66858ba852bbaba52b",
+      "bytes": 1452,
+      "coverage": 0.5269230769230769,
+      "runs": 82,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B039",
+      "address": "0x5bbebd7039fdc542d8bf17d1b062b921b9deec4d",
+      "svg": "svg/B039.svg",
+      "sha256": "6c2feb5d08ff84029b0051207817d28c04369018f7a4d16cef6217a53ae5410b",
+      "bytes": 1333,
+      "coverage": 0.2685096153846154,
+      "runs": 75,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B040",
+      "address": "0xdab0a83ab586e2052225129a6d46982c2312fed5",
+      "svg": "svg/B040.svg",
+      "sha256": "7dcd30b941f359687a46a6f1bfd393841e3a6ecd967bd0919cdf649496915336",
+      "bytes": 1563,
+      "coverage": 0.6044070512820513,
+      "runs": 90,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B041",
+      "address": "0xcc7c7ab25371a48c00a5cfb7f5388a6b98a932c5",
+      "svg": "svg/B041.svg",
+      "sha256": "a0f42da4a62f7e6e818acae98e1084be158de98d0ce3e8f2d70c146a83c95dcc",
+      "bytes": 1598,
+      "coverage": 0.4046474358974359,
+      "runs": 93,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B042",
+      "address": "0xe4ba9c78cf0b3dd263e531d9016ca70762c8f18b",
+      "svg": "svg/B042.svg",
+      "sha256": "3e42a31951cf1d76ec87cc8ddbe9f878081eb83748c77e4e669358b075384c2d",
+      "bytes": 1517,
+      "coverage": 0.6028044871794872,
+      "runs": 88,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B043",
+      "address": "0xacd56bf8a425bb22fa568702ab887a1681fa3ca3",
+      "svg": "svg/B043.svg",
+      "sha256": "7355663afe8b1b877bd943e8e3c19eeb448ceadcb7e4576ec2926e0ba9632064",
+      "bytes": 1933,
+      "coverage": 0.4624198717948718,
+      "runs": 115,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B044",
+      "address": "0x6d8f874d1355562d1397a439df7a642ee575797d",
+      "svg": "svg/B044.svg",
+      "sha256": "437278e287fecd5cfbf3c7299c194e328398686a921fc408e8907b6d000a50a6",
+      "bytes": 1445,
+      "coverage": 0.4484775641025641,
+      "runs": 83,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B045",
+      "address": "0xc2aa82292df53f3cdcdb3e91ad8c628f8639f4e1",
+      "svg": "svg/B045.svg",
+      "sha256": "b6f761e432e0884b4d18e7a9537083d60e607a1fcb1aa6d7e806c67a6385b017",
+      "bytes": 1312,
+      "coverage": 0.6291666666666667,
+      "runs": 70,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B046",
+      "address": "0xb821eb19020c3e82ec539bf22585e11fb4114272",
+      "svg": "svg/B046.svg",
+      "sha256": "ab12d123de208fb1c03fa4aa56c68c35d475aa0fb128644b4d6e2b0dae2e1978",
+      "bytes": 1323,
+      "coverage": 0.40344551282051283,
+      "runs": 72,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B047",
+      "address": "0x76c6457acd6d6f042493b2e55fdd672723967b84",
+      "svg": "svg/B047.svg",
+      "sha256": "c20bf025d1b4bdbf75dbc161d8175a871d33333c4b2df1608bc1f87c0745f1ed",
+      "bytes": 1575,
+      "coverage": 0.5708333333333333,
+      "runs": 91,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B048",
+      "address": "0xafa137a4f66deaeb92be92a1f481efe4cccb4276",
+      "svg": "svg/B048.svg",
+      "sha256": "bc4543d2ff80f909260ddf0ce99f7b43912dde3ec5724419e0123680a222d1ed",
+      "bytes": 1323,
+      "coverage": 0.5537660256410256,
+      "runs": 74,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B049",
+      "address": "0x67949174e12f897c1ce400604802cf0289be4592",
+      "svg": "svg/B049.svg",
+      "sha256": "519f5b0d565d2cc2914760ae404b9080d750c52b737553bab54d227e9b0fc141",
+      "bytes": 1546,
+      "coverage": 0.7425480769230769,
+      "runs": 87,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B050",
+      "address": "0xb565457ba3750ca2d8c5890232f5a635077605a9",
+      "svg": "svg/B050.svg",
+      "sha256": "043fec41da924c0fd3e544d93c1dc2adc74062d822f790b75c9e52ba74125a8d",
+      "bytes": 1618,
+      "coverage": 0.5919871794871795,
+      "runs": 92,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B051",
+      "address": "0x7224ca622c5a779df8e8b92602192a68fc7a3f43",
+      "svg": "svg/B051.svg",
+      "sha256": "7384fe9586ef82903eb8813faae1e87216cf2cde816401e6dff3324e06abc844",
+      "bytes": 1515,
+      "coverage": 0.7844551282051282,
+      "runs": 84,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B052",
+      "address": "0xae9b1d322393e550706b4d923053c6f1dbfd3e36",
+      "svg": "svg/B052.svg",
+      "sha256": "a64fb49a837efe7e25a8d0d1e6f89c33014f183140dc06d4df8715b781ae9bef",
+      "bytes": 1300,
+      "coverage": 0.41762820512820514,
+      "runs": 73,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B053",
+      "address": "0x456eb47831c73c740276a59c8fe05d61b2eea7eb",
+      "svg": "svg/B053.svg",
+      "sha256": "eb39e894b709f417446a73355d77fe37ef034c7cba6f5293dd4810070339ea37",
+      "bytes": 1366,
+      "coverage": 0.6245192307692308,
+      "runs": 79,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B054",
+      "address": "0x3e221691d5c501038170c2f1e068f94f384ae128",
+      "svg": "svg/B054.svg",
+      "sha256": "84a1bb0de53d5a37bb10664c9be40ef06cea73c2f53393615f29e6df0e798c03",
+      "bytes": 1015,
+      "coverage": 0.7544070512820513,
+      "runs": 52,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B055",
+      "address": "0x51ce55096db2bb231dab4d37ddeb982189095693",
+      "svg": "svg/B055.svg",
+      "sha256": "db7350d557c2d47cbba0d62a23f461935a8c9b684aaf2f93aa606680bff07ad3",
+      "bytes": 1247,
+      "coverage": 0.5888621794871794,
+      "runs": 70,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B056",
+      "address": "0xffdde74715156b9bd8ed74baf0d24d9916055768",
+      "svg": "svg/B056.svg",
+      "sha256": "e5bcc2f3834605801d28115a753841c8b91ca0f432df766930370696cdc0adcf",
+      "bytes": 1369,
+      "coverage": 0.5112179487179487,
+      "runs": 77,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B057",
+      "address": "0x6c5ed59d712fc822ef033c591cccbfd60208c61f",
+      "svg": "svg/B057.svg",
+      "sha256": "40ec4bdeb3807e0228ada0d9e09fef6439042b096f4300a5fcf0a5ea7b5a3a1a",
+      "bytes": 2180,
+      "coverage": 0.49246794871794874,
+      "runs": 133,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B058",
+      "address": "0x21692f642a2e4350353127597dce28435ff1dae8",
+      "svg": "svg/B058.svg",
+      "sha256": "68f706d4ed43899eec9d6580910e0fbd0b80044bddb4174a9f183ea95f749cd9",
+      "bytes": 2350,
+      "coverage": 0.4420673076923077,
+      "runs": 142,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B059",
+      "address": "0xbfc66d8070096247ad8bfa4c305b4f3b00cd7eb3",
+      "svg": "svg/B059.svg",
+      "sha256": "8de32992af2cbd08cb0930c1fcd612e6edf5ee529b7b715b57cf320f0fdddb58",
+      "bytes": 1573,
+      "coverage": 0.502323717948718,
+      "runs": 91,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B060",
+      "address": "0x6f36b990ad7b9764f682903b4d03705b0a9bebcb",
+      "svg": "svg/B060.svg",
+      "sha256": "0579f27d56d0bf911ed6373698193fa346e93ada8a4be79961aeeabdb658bcb5",
+      "bytes": 1723,
+      "coverage": 0.7253205128205128,
+      "runs": 100,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B061",
+      "address": "0x420a441d7c962b01179efebf50dd5b460fc90bc5",
+      "svg": "svg/B061.svg",
+      "sha256": "e446a89d61a6999089c2189b9520758ea17a72484af9b1188abef6ee8dabcdb5",
+      "bytes": 1033,
+      "coverage": 0.31330128205128205,
+      "runs": 56,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B062",
+      "address": "0xf354371cbef2bc719371659beff7799320c9c5f3",
+      "svg": "svg/B062.svg",
+      "sha256": "9d4c0525ab70995357beda509afc6fa1e0b01d9fcc8750c9b73cd95268399b10",
+      "bytes": 1071,
+      "coverage": 0.7837339743589744,
+      "runs": 55,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B063",
+      "address": "0x668718ed24486985ab0d5ca3340150fdaf5d52b3",
+      "svg": "svg/B063.svg",
+      "sha256": "f61183c0d2a67e840b4db21affc1be43b49d65a3d253a8203009332d6cc834c4",
+      "bytes": 1888,
+      "coverage": 0.4931891025641026,
+      "runs": 111,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B064",
+      "address": "0x4aa3c23e5e1f9da98825aefa966474cdd8375ce2",
+      "svg": "svg/B064.svg",
+      "sha256": "4491347e008b3d8759c2342a7f1b46260b054d5f4b494c3549a812800ca8d7ab",
+      "bytes": 2050,
+      "coverage": 0.37443910256410257,
+      "runs": 122,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B065",
+      "address": "0x320950a1f7cfe136e69daa74dd4056cabd9697a8",
+      "svg": "svg/B065.svg",
+      "sha256": "e66da8d18dffcfdba9e4c014e3b44e79354877908fe30124976b2fae663ee713",
+      "bytes": 1089,
+      "coverage": 0.17227564102564102,
+      "runs": 59,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B066",
+      "address": "0xb2916288797adb8377cb9678b3d1cdbf326993e9",
+      "svg": "svg/B066.svg",
+      "sha256": "2107a875a5b358f9e0256d1c2d1a7b7f91d74b00a72de24fc0d8fcc6a9dc3096",
+      "bytes": 926,
+      "coverage": 0.3016025641025641,
+      "runs": 47,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B067",
+      "address": "0xd20b9474159375183f54367221c797b584a19197",
+      "svg": "svg/B067.svg",
+      "sha256": "c4683cae6fe184147abebfe783d94df1e3a510af791c008ffbd00a8f7a89fa87",
+      "bytes": 1935,
+      "coverage": 0.7549679487179487,
+      "runs": 113,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B068",
+      "address": "0xd002734821b6a40c36d61c104d4ee8614ac325d8",
+      "svg": "svg/B068.svg",
+      "sha256": "b61b1128b7bbfa7352db60f5e63879fee59cf125a7461842a4abeb2180b8ec8f",
+      "bytes": 1693,
+      "coverage": 0.7191506410256411,
+      "runs": 97,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B069",
+      "address": "0x8e4d6bbe49698dda560a1dbc877900e4bdf4c044",
+      "svg": "svg/B069.svg",
+      "sha256": "a250cdf6899eebe2928e564d544ed054c8af3ce61a0961af8bdfcce8cdccf7bf",
+      "bytes": 1694,
+      "coverage": 0.49951923076923077,
+      "runs": 97,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B070",
+      "address": "0x883687521a512bc517b21e7e62a7befe08c90c2e",
+      "svg": "svg/B070.svg",
+      "sha256": "c507ac89e7361827ac33728758b218fbd89043c1a30ce2c849a8fe206e85b58f",
+      "bytes": 1861,
+      "coverage": 0.33221153846153845,
+      "runs": 111,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B071",
+      "address": "0xce5e6ca277731a09d2d987aea6b29de7e92f4631",
+      "svg": "svg/B071.svg",
+      "sha256": "d397c0f4af82c7b8b4b1ae92f0ea2c2315ac5db15afd50ad8b407677317c974c",
+      "bytes": 1149,
+      "coverage": 0.47644230769230766,
+      "runs": 61,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B072",
+      "address": "0x969e7b32e3db274d2ba2a957c4f6bd88c512e355",
+      "svg": "svg/B072.svg",
+      "sha256": "897657960fe1a310c119992bf20fbe207f750231a0d6fd9c83c60e80812fd8fb",
+      "bytes": 1111,
+      "coverage": 0.6217147435897435,
+      "runs": 60,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B073",
+      "address": "0x27bc936fb8a7e3ba57e295e27dc12febaff9f668",
+      "svg": "svg/B073.svg",
+      "sha256": "f0c602ccd3bac16eab4864b98509e0b3aaf6a6bcd215f886a4b67d592d38b657",
+      "bytes": 1575,
+      "coverage": 0.6853365384615384,
+      "runs": 89,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B074",
+      "address": "0xbca54ccd8b1c67ed31c3160eae6628fc6528d37f",
+      "svg": "svg/B074.svg",
+      "sha256": "d39b11ca41468781503bffd0c51c84b1af619634cd94996cbe6238f282f76afe",
+      "bytes": 1717,
+      "coverage": 0.7780448717948718,
+      "runs": 99,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B075",
+      "address": "0xd03b60cfa89bc32d35fa46c6dc81d8ccdbd45bd1",
+      "svg": "svg/B075.svg",
+      "sha256": "9fe53fa9a5a85243e1ff3ce73639ff16adab62f12e95f7119c035546cbb7347d",
+      "bytes": 1758,
+      "coverage": 0.6880608974358975,
+      "runs": 104,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B076",
+      "address": "0xb3aa5841e23d1b71fa85ee9fd1e4dfd59fdd54e7",
+      "svg": "svg/B076.svg",
+      "sha256": "650e0011b5450deba33f0367ae2c508cff2b4d93b0ded97a2cd7353d9cdb9c1f",
+      "bytes": 1160,
+      "coverage": 0.19463141025641026,
+      "runs": 63,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B077",
+      "address": "0x4e75a8c53ddce95b25cc826d005397242a4e31dc",
+      "svg": "svg/B077.svg",
+      "sha256": "4d416333cbccfe125342b84e4b8ccb2e4b014bfc22e5426b598af9f98e73a779",
+      "bytes": 1598,
+      "coverage": 0.6072115384615384,
+      "runs": 91,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B078",
+      "address": "0xeb1b712dd6bc8c0dac2d691c5a5b793219d82769",
+      "svg": "svg/B078.svg",
+      "sha256": "b6754164d02c2c69c439d094fe3c35e7122a65bb00054f18e6a982a90bf093f0",
+      "bytes": 1446,
+      "coverage": 0.8194711538461539,
+      "runs": 80,
+      "developed": false,
+      "sustained": true,
+      "gray_accent": false
+    },
+    {
+      "id": "B079",
+      "address": "0x5cc6bb83e0d2582a7a687e38246ffd69078194ef",
+      "svg": "svg/B079.svg",
+      "sha256": "20eeb94fe92c9cfe78f5724853194904cd9636910ed87e9e80581607871aff1c",
+      "bytes": 2564,
+      "coverage": 0.50625,
+      "runs": 158,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B080",
+      "address": "0x40672d933f3b8ab5850d36c63211160f32c6fc62",
+      "svg": "svg/B080.svg",
+      "sha256": "cbfa97f95f13b3de8a49958adcc6769021dadde42ea5bc2eab48220747eb46be",
+      "bytes": 1232,
+      "coverage": 0.7382211538461538,
+      "runs": 66,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B081",
+      "address": "0x9f2e28c8c284bae068c89a9529b5a8cce311d201",
+      "svg": "svg/B081.svg",
+      "sha256": "657d0fecaed09fd05bb6578433add4662fef4ddce011a4f994aedad56e1dcf1d",
+      "bytes": 443,
+      "coverage": 0.045112179487179487,
+      "runs": 15,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B082",
+      "address": "0x95a81905497ceaa82d23f6f49223bf3506889aee",
+      "svg": "svg/B082.svg",
+      "sha256": "54ccb33fd8ce4bbaf58ea3c35a8b58e02e18b0c00657f019faebddd6ba03f1b6",
+      "bytes": 1304,
+      "coverage": 0.6349358974358974,
+      "runs": 70,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B083",
+      "address": "0x9d373def163adfc993e0495edbea6330ccd18a32",
+      "svg": "svg/B083.svg",
+      "sha256": "26482d48830aa2f2e72ca143de184f55590779c1b841179755d61af84bfc6631",
+      "bytes": 1616,
+      "coverage": 0.31201923076923077,
+      "runs": 95,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B084",
+      "address": "0x6034ed91ace91132cf18c46351d8d8c6c78dd649",
+      "svg": "svg/B084.svg",
+      "sha256": "52c004cd94638b086faf2c88df1ec234581428338e4a79d69bd309b353ac4799",
+      "bytes": 1203,
+      "coverage": 0.4952724358974359,
+      "runs": 66,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B085",
+      "address": "0x6a32b3f9b8203ed14688cfd1ad4ffd8b399a29b1",
+      "svg": "svg/B085.svg",
+      "sha256": "d1ba70afb5b1cc2ae7cf650caa670eb04b37c8d6c30e3defa762c29ca65f748a",
+      "bytes": 1044,
+      "coverage": 0.18525641025641026,
+      "runs": 55,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B086",
+      "address": "0x2567f233df68ee9467b95e07d4f8541815781571",
+      "svg": "svg/B086.svg",
+      "sha256": "0d510eca4a3736d279b6880a034a8071b0de5eb71e09785bebedd114173c9003",
+      "bytes": 1769,
+      "coverage": 0.8208333333333333,
+      "runs": 102,
+      "developed": false,
+      "sustained": true,
+      "gray_accent": false
+    },
+    {
+      "id": "B087",
+      "address": "0x0dcabaefbb8b1a0c3a65d5ff5136b08908b813ff",
+      "svg": "svg/B087.svg",
+      "sha256": "654d845a36692d1b73829c390e9841242b0575321e5dc956d5cf7424471bb96e",
+      "bytes": 2433,
+      "coverage": 0.49391025641025643,
+      "runs": 150,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B088",
+      "address": "0xac33300030b24bf01ed8ddb8243a8c48261c8b79",
+      "svg": "svg/B088.svg",
+      "sha256": "a181f86f8eb98e5bf8c5c95859ecf9faa75476e8cc2853e9ceeab2ef17cc94a3",
+      "bytes": 884,
+      "coverage": 0.2705128205128205,
+      "runs": 44,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B089",
+      "address": "0x679ba4b13b2544bb00e2df880c67162cd43af548",
+      "svg": "svg/B089.svg",
+      "sha256": "b68afa7ea21c672d31d9a8e2863976e8474a2902cc7917d8c15b665859427cd0",
+      "bytes": 2083,
+      "coverage": 0.35713141025641026,
+      "runs": 123,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B090",
+      "address": "0xa29777650ed9ced6d3e537349d18c96eee6f7eb4",
+      "svg": "svg/B090.svg",
+      "sha256": "b4f120c51daac6090c81f2b3f97f3fea5da79bc0423fa5229229ce7e54d4ba0f",
+      "bytes": 1464,
+      "coverage": 0.685176282051282,
+      "runs": 82,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B091",
+      "address": "0xae80c5d21fe462885d13bc24734f378b526c8afe",
+      "svg": "svg/B091.svg",
+      "sha256": "fffd44c77da7a90a6ba81853664b09e50e487b500d4ee14f1ec71d8877941d78",
+      "bytes": 1788,
+      "coverage": 0.5552083333333333,
+      "runs": 105,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B092",
+      "address": "0xb363c4c243fcd7c7039db7eeedf32fcc058c5080",
+      "svg": "svg/B092.svg",
+      "sha256": "336b60d3b0f72da94fd5e5ff7ecc205e5ea0135c37a8c62cd73860b5a8906a84",
+      "bytes": 1831,
+      "coverage": 0.539823717948718,
+      "runs": 107,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B093",
+      "address": "0x7aa845a8c71d06b7f30a9eb0834a1d44dce4cd8a",
+      "svg": "svg/B093.svg",
+      "sha256": "c98d53e3fb9ee358fa3c78e2ed5e83148441f5858538ca8dbf01d620943222eb",
+      "bytes": 1712,
+      "coverage": 0.3418269230769231,
+      "runs": 100,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B094",
+      "address": "0xf6c68a75f7c091e12ba96acaead66c0efe662f78",
+      "svg": "svg/B094.svg",
+      "sha256": "0f0bedac8647a14166a5f01bacf0f1f9663cb90bb13a4517368eebbd3ea55785",
+      "bytes": 1244,
+      "coverage": 0.7256410256410256,
+      "runs": 67,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B095",
+      "address": "0x0e087dd4ab944d07cbb17fedba14466b29e168b3",
+      "svg": "svg/B095.svg",
+      "sha256": "71cdf4f6122848f0bbbe26c0353b68500698dda039f16cbac448b0930323391d",
+      "bytes": 1720,
+      "coverage": 0.7849358974358974,
+      "runs": 98,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B096",
+      "address": "0x8f5b972c707992d88ce948025d947fae048c494e",
+      "svg": "svg/B096.svg",
+      "sha256": "8e96f42ba51110b3afbce47b613678a95b3dc79610733b9fbb553835b096ff45",
+      "bytes": 1983,
+      "coverage": 0.590625,
+      "runs": 118,
+      "developed": true,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B097",
+      "address": "0x75595f5e6e2f279fcdd2f2cdd2c0152e7b3dbcf3",
+      "svg": "svg/B097.svg",
+      "sha256": "1f16a9fce4917d7be5d3f504cb26322e416f5d4e5abef3a065a3f8a4bf1c7f83",
+      "bytes": 1654,
+      "coverage": 0.2987179487179487,
+      "runs": 96,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B098",
+      "address": "0x2ce237e57dc77d2437d1d7bbc46b6717d23d21bb",
+      "svg": "svg/B098.svg",
+      "sha256": "2eb25e94c9031d0c6369df757e25f90714c9bd190ac71888c3cc2126acf5e75d",
+      "bytes": 1310,
+      "coverage": 0.8220352564102564,
+      "runs": 67,
+      "developed": false,
+      "sustained": true,
+      "gray_accent": true
+    },
+    {
+      "id": "B099",
+      "address": "0x2d66e31b1d5c61d040d828058c7dba85e7abc6ba",
+      "svg": "svg/B099.svg",
+      "sha256": "a904fb55d0155062a9c1e74778cc24faebe24a6f5ef5b47319f1da0c51fb3db0",
+      "bytes": 1193,
+      "coverage": 0.5158653846153847,
+      "runs": 65,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    },
+    {
+      "id": "B100",
+      "address": "0x6e1231163f9a5662c71dc97add860e2dd03ffad4",
+      "svg": "svg/B100.svg",
+      "sha256": "93b8428c6ff80236cad4af8b5224d741a869a90e3200ce80dd91ba89fbee433f",
+      "bytes": 1438,
+      "coverage": 0.42636217948717947,
+      "runs": 82,
+      "developed": false,
+      "sustained": false,
+      "gray_accent": false
+    }
+  ],
+  "pure_renderer_boundary_cases": [
+    {
+      "id": "ZERO",
+      "address": "0x0000000000000000000000000000000000000000",
+      "svg": "fixtures/ZERO.svg",
+      "sha256": "1716dddb2a73353d0e78b8cecfe82cac2bcdcdb0c326ed86ced5bddd5c02129d",
+      "bytes": 1476,
+      "info": {
+        "coverage": 0.2864583333333333,
+        "weight": 0.7335542293974138,
+        "widths": [
+          19,
+          14,
+          16,
+          29,
+          14,
+          28
+        ],
+        "heights": [
+          15,
+          20,
+          15,
+          20,
+          15,
+          19
+        ],
+        "rows": [
+          {
+            "y": 0,
+            "h": 15,
+            "words": [
+              [
+                19,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                14,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                16,
+                0,
+                -2,
+                1,
+                0
+              ],
+              [
+                29,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                14,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                28,
+                0,
+                -2,
+                1,
+                0
+              ]
+            ],
+            "split": 10,
+            "phrase": 0
+          },
+          {
+            "y": 15,
+            "h": 20,
+            "words": [
+              [
+                16,
+                0,
+                -2,
+                1,
+                0
+              ],
+              [
+                29,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                14,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                19,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                14,
+                1,
+                -1,
+                1,
+                0
+              ],
+              [
+                28,
+                0,
+                -2,
+                1,
+                0
+              ]
+            ],
+            "split": 20,
+            "phrase": 1
+          },
+          {
+            "y": 35,
+            "h": 15,
+            "words": [
+              [
+                19,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                14,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                16,
+                0,
+                -2,
+                1,
+                0
+              ],
+              [
+                29,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                17,
+                1,
+                0,
+                1,
+                0
+              ],
+              [
+                25,
+                0,
+                -2,
+                1,
+                0
+              ]
+            ],
+            "split": 15,
+            "phrase": 0
+          },
+          {
+            "y": 50,
+            "h": 20,
+            "words": [
+              [
+                16,
+                0,
+                -2,
+                1,
+                0
+              ],
+              [
+                29,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                14,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                19,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                18,
+                1,
+                -2,
+                0,
+                0
+              ],
+              [
+                24,
+                0,
+                -2,
+                1,
+                0
+              ]
+            ],
+            "split": 13,
+            "phrase": 2
+          },
+          {
+            "y": 70,
+            "h": 15,
+            "words": [
+              [
+                16,
+                0,
+                -2,
+                1,
+                0
+              ],
+              [
+                29,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                14,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                19,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                14,
+                1,
+                -1,
+                1,
+                0
+              ],
+              [
+                28,
+                0,
+                -2,
+                1,
+                0
+              ]
+            ],
+            "split": 15,
+            "phrase": 1
+          },
+          {
+            "y": 85,
+            "h": 19,
+            "words": [
+              [
+                19,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                14,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                16,
+                0,
+                -2,
+                1,
+                0
+              ],
+              [
+                29,
+                2,
+                -1,
+                0,
+                0
+              ],
+              [
+                14,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                28,
+                0,
+                -2,
+                1,
+                0
+              ]
+            ],
+            "split": 19,
+            "phrase": 0
+          }
+        ],
+        "motifs": [
+          [
+            [
+              8,
+              1
+            ],
+            0,
+            1,
+            0
+          ],
+          [
+            [
+              7,
+              1,
+              1
+            ],
+            0,
+            0,
+            0
+          ],
+          [
+            [
+              1,
+              2,
+              1,
+              10,
+              1,
+              1
+            ],
+            3,
+            0,
+            0
+          ]
+        ],
+        "rects": 84,
+        "sequence": [
+          0,
+          1,
+          0,
+          2,
+          1,
+          0
+        ],
+        "original_coverage": 0.2864583333333333,
+        "development_pressure": 0,
+        "developed": false,
+        "sustained": false,
+        "focus": [],
+        "tone": "gray",
+        "ink": "#3f3f3f",
+        "paper": "#ededed",
+        "accent_color": "#777777",
+        "accent": {
+          "rectangles": [
+            [
+              23,
+              85,
+              2,
+              19
+            ],
+            [
+              26,
+              85,
+              7,
+              19
+            ]
+          ],
+          "area": 0.013701923076923077,
+          "ink_fraction": 0.04783216783216783
+        },
+        "version": "reprise-02.6-neutral"
+      }
+    },
+    {
+      "id": "MAX",
+      "address": "0xffffffffffffffffffffffffffffffffffffffff",
+      "svg": "fixtures/MAX.svg",
+      "sha256": "ff652e8538c52156e6a4f59993f55d576528c9f5acfb6548fe87d96f1f3469a1",
+      "bytes": 1756,
+      "info": {
+        "coverage": 0.647676282051282,
+        "weight": 0.8356004055799593,
+        "widths": [
+          22,
+          20,
+          27,
+          18,
+          18,
+          15
+        ],
+        "heights": [
+          16,
+          16,
+          21,
+          16,
+          14,
+          21
+        ],
+        "rows": [
+          {
+            "y": 0,
+            "h": 16,
+            "words": [
+              [
+                22,
+                2,
+                2,
+                1,
+                0
+              ],
+              [
+                20,
+                1,
+                -1,
+                1,
+                -1
+              ],
+              [
+                27,
+                0,
+                2,
+                1,
+                1
+              ],
+              [
+                18,
+                2,
+                2,
+                1,
+                0
+              ],
+              [
+                18,
+                1,
+                -2,
+                1,
+                -1
+              ],
+              [
+                15,
+                0,
+                1,
+                1,
+                1
+              ]
+            ],
+            "split": 8,
+            "phrase": 0
+          },
+          {
+            "y": 16,
+            "h": 16,
+            "words": [
+              [
+                22,
+                2,
+                2,
+                1,
+                0
+              ],
+              [
+                18,
+                1,
+                -2,
+                1,
+                -1
+              ],
+              [
+                15,
+                0,
+                3,
+                1,
+                1
+              ],
+              [
+                20,
+                1,
+                1,
+                1,
+                -1
+              ],
+              [
+                27,
+                0,
+                2,
+                1,
+                1
+              ],
+              [
+                18,
+                2,
+                2,
+                1,
+                0
+              ]
+            ],
+            "split": 16,
+            "phrase": 1
+          },
+          {
+            "y": 32,
+            "h": 21,
+            "words": [
+              [
+                22,
+                2,
+                2,
+                1,
+                0
+              ],
+              [
+                18,
+                1,
+                -1,
+                0,
+                -1
+              ],
+              [
+                19,
+                0,
+                3,
+                1,
+                1
+              ],
+              [
+                16,
+                1,
+                1,
+                1,
+                -1
+              ],
+              [
+                27,
+                0,
+                2,
+                1,
+                1
+              ],
+              [
+                18,
+                2,
+                2,
+                1,
+                0
+              ]
+            ],
+            "split": 21,
+            "phrase": 2
+          },
+          {
+            "y": 53,
+            "h": 16,
+            "words": [
+              [
+                22,
+                2,
+                2,
+                1,
+                0
+              ],
+              [
+                20,
+                1,
+                -1,
+                1,
+                -1
+              ],
+              [
+                30,
+                0,
+                3,
+                1,
+                1
+              ],
+              [
+                15,
+                2,
+                2,
+                1,
+                0
+              ],
+              [
+                18,
+                1,
+                -2,
+                1,
+                -1
+              ],
+              [
+                15,
+                0,
+                1,
+                1,
+                1
+              ]
+            ],
+            "split": 8,
+            "phrase": 0
+          },
+          {
+            "y": 69,
+            "h": 14,
+            "words": [
+              [
+                22,
+                2,
+                2,
+                1,
+                0
+              ],
+              [
+                18,
+                1,
+                -2,
+                1,
+                -1
+              ],
+              [
+                15,
+                0,
+                3,
+                1,
+                1
+              ],
+              [
+                20,
+                1,
+                1,
+                1,
+                -1
+              ],
+              [
+                27,
+                0,
+                2,
+                1,
+                1
+              ],
+              [
+                18,
+                2,
+                2,
+                1,
+                0
+              ]
+            ],
+            "split": 14,
+            "phrase": 1
+          },
+          {
+            "y": 83,
+            "h": 21,
+            "words": [
+              [
+                22,
+                2,
+                2,
+                1,
+                0
+              ],
+              [
+                20,
+                1,
+                -1,
+                1,
+                -1
+              ],
+              [
+                27,
+                0,
+                2,
+                1,
+                1
+              ],
+              [
+                18,
+                2,
+                2,
+                1,
+                0
+              ],
+              [
+                18,
+                1,
+                -2,
+                1,
+                -1
+              ],
+              [
+                15,
+                0,
+                1,
+                1,
+                1
+              ]
+            ],
+            "split": 21,
+            "phrase": 0
+          }
+        ],
+        "motifs": [
+          [
+            [
+              2,
+              1,
+              10,
+              1
+            ],
+            2,
+            1,
+            0
+          ],
+          [
+            [
+              1,
+              1,
+              2,
+              2,
+              1,
+              6
+            ],
+            5,
+            1,
+            1
+          ],
+          [
+            [
+              1,
+              1,
+              1,
+              2,
+              7,
+              1,
+              2,
+              1
+            ],
+            4,
+            0,
+            0
+          ]
+        ],
+        "rects": 100,
+        "sequence": [
+          0,
+          1,
+          2,
+          0,
+          1,
+          0
+        ],
+        "original_coverage": 0.647676282051282,
+        "development_pressure": 0,
+        "developed": false,
+        "sustained": false,
+        "focus": [],
+        "tone": "gray",
+        "ink": "#3f3f3f",
+        "paper": "#ededed",
+        "accent_color": "#777777",
+        "accent": {
+          "rectangles": [
+            [
+              79,
+              83,
+              3,
+              21
+            ],
+            [
+              84,
+              83,
+              1,
+              21
+            ],
+            [
+              86,
+              83,
+              2,
+              21
+            ]
+          ],
+          "area": 0.010096153846153847,
+          "ink_fraction": 0.015588271681306446
+        },
+        "version": "reprise-02.6-neutral"
+      }
+    }
+  ],
+  "sample_statistics": {
+    "count": 200,
+    "coverage_min_max": [
+      0.045112179487179487,
+      0.864423076923077
+    ],
+    "coverage_median": 0.549198717948718,
+    "svg_bytes_min_max": [
+      443,
+      2775
+    ],
+    "run_count_min_max": [
+      15,
+      172
+    ]
+  }
+}
