@@ -2,7 +2,7 @@
 
 Date: 2026-12-08. Branch: `codex/immutable-market-v2`. Baseline: `c10daa7db68b8c4a9fa30fb02b052ed11141e0c6`.
 
-This is the implementation candidate for the approved V2 design. No V2 public deployment, funded signing or real asset operation has occurred. The previous generation's contract source, deployed addresses and artwork source remain intact. This record applies to the implementation in this commit; a later documentation-only update can identify the committed source used for local deployment simulation.
+This is the implementation candidate for the approved V2 design. No V2 public deployment, funded signing or real asset operation has occurred. The previous generation's contract source, deployed addresses and artwork source remain intact. The verified implementation is commit `a7d3c26e0f94d727c90d208f1346bc7e3817d4d8`. This documentation update records its local deployment simulation; no Solidity or test source changed afterward.
 
 ## Environment
 
@@ -45,10 +45,12 @@ Schedule fuzz coverage ran 1,000 cases. No larger V2 invariant campaign or forma
 | --- | --- | --- |
 | Local lifecycle | `forge script script/v2/LocalLifecycleV2.s.sol` | Passed: custody discovery, native acquisition plus delivery, seller/fee credits, relay payouts, transferable completion receipt and frozen entitlements |
 | Local measurements | `forge script script/v2/MeasureV2.s.sol:MeasureV2` | Passed, including maximum eight payouts, full 64-entry candidate page and 4 KiB config |
-| Production sizes | Compiled artifact bytecode and constructor arguments | All required production contracts fit runtime and initcode limits; full table in MEASUREMENTS.md |
-| Deployment script | `script/v2/DeployV2.s.sol:DeployV2` | Compiles; local simulation against the committed source revision will be recorded separately |
+| Production sizes | `forge build --sizes` and constructor argument accounting | Passed; all required production contracts fit runtime and initcode limits. Full table in MEASUREMENTS.md |
+| Deployment script | `forge script script/v2/DeployV2.s.sol:DeployV2` with explicit `run(address,string)` inputs | Passed locally from the clean committed source; all core, module, fee, renderer, interface and schema binding readbacks passed |
 | Formatting | `forge fmt --check src/v2 actions/v2 periphery/v2 reservations/v2 examples/v2 script/v2 test/v2` | Passed |
 | Patch whitespace | `git diff --check` | Passed |
+
+The [emitted local manifest](verification/local-deployment.json) records source revision `a7d3c26e0f94d727c90d208f1346bc7e3817d4d8`, chain ID 31337, runtime hashes and binding readbacks. The simulation used the test fee recipient `0x0000000000000000000000000000000000000fee`, no RPC, no signer account and no broadcast flag. Its addresses are local simulation results and are not a public release configuration. The deployment script used 19101195 total simulated gas. Explorer source verification remains explicitly not submitted.
 
 See [MEASUREMENTS.md](MEASUREMENTS.md) for exact contract sizes, operation gas and measurement limits. The existing approved ScoreRenderer and its handoff were not edited. Existing ScoreRenderer tests passed in the full local suite.
 
