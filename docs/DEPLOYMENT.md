@@ -5,8 +5,43 @@
 | Chain | Chain ID | Status |
 | --- | --- | --- |
 | Local simulation | 31337 | Unified action candidate implemented here; **not deployed** to any public chain |
-| Ethereum Sepolia | 11155111 | **D517 deployed 2026-12-02**, blocks 12,259,231 to 12,259,237, from `main` `a85abb4`. Addresses in the D517 table below. **D516 (`sales-v1`) deployed 2026-12-01**, blocks 12,252,706 to 12,252,713, from `main` `b8f882a`, still live. Earlier releases (D514, D513, D512, pre-D512, legacy order-only) remain live on Sepolia. |
+| Ethereum Sepolia | 11155111 | **D524 deployed 2026-12-07**, blocks 12,291,943 to 12,291,950, from `main` `f5ccdcd`, with a real-transaction lifecycle. Addresses in the D524 table below. **D517 deployed 2026-12-02**, blocks 12,259,231 to 12,259,237, from `main` `a85abb4`, still live. **D516 (`sales-v1`) deployed 2026-12-01**, blocks 12,252,706 to 12,252,713, from `main` `b8f882a`, still live. Earlier releases (D514, D513, D512, pre-D512, legacy order-only) remain live on Sepolia. |
 | Ethereum mainnet | 1 | **Not deployed.** Any future deployment needs a frozen candidate, rehearsal, review and the owner's explicit approval. |
+
+## Scores and audit fixes release addresses, 2026-12-07 (D518 to D524)
+
+Deployed on Sepolia from `main` `f5ccdcd` (source tree identical to `a8d925b`) by `forge script script/Deploy.s.sol --rpc-url https://sepolia.gateway.tenderly.co --account ripe0x --broadcast --slow -g 750`, signer `0xCB43078C32423F5348Cab5885911C3B5faE217F9`, after a dry run from the same signer that planned the same seven transactions and addresses. All seven receipts succeeded; 99,850,565 gas in total at 34 wei. Read back on 2026-12-07: all nine new contracts have code of the locally built runtime size; `Market.actions`/`implementation`, `Actions.market`/`metadata`, `ExchangeAction.market`/`fees`/`actions`, `ReservedAction.market`, `ActionsRenderer` and `Scores` link as expected; `ActionsMetadata` admin `0xCB43…17F9`; FeeConfig 100 bps to `0xD4ba…7e72`. The renderer was set by the lifecycle run below, not by the deploy. Not verified on Etherscan. No client manifest or indexer release exists for these addresses yet. Not deployed on mainnet.
+
+| Contract | Address | Transaction | Block | Gas used |
+| --- | --- | --- | --- | --- |
+| ActionsMetadata | `0x6B9fc9054dC21Cc87a98ba16112742798827D0bc` | `0x37afe07d63aff3ade7257c2f14166416e2f1cf3a5758b50c46088e9b9ea85dff` | 12,291,943 | 2,178,883 |
+| Market (creates Order implementation `0x9A9feC253Fd2451847687933d3b6bF1bcdC3E804` and Actions `0xF3698794d6b724b04Ab16522318C6f4Bc96cCb9F`) | `0x899bD447D8f1f4768100fFE80B565141bbf39809` | `0xaec7f3c7f3e1a8496d893fd596f422d18f721ef1e2233a1e37c67fef8ca27221` | 12,291,944 | 31,357,869 |
+| ExchangeAction | `0x06f36D80842448c50A9c130a7fB8f98A2DeaAEB5` | `0x63307f8261331d4b60e53499f55036b464325891f9765161a45485ce2d234d5c` | 12,291,945 | 26,130,484 |
+| ReservedAction | `0x04f79A9769Fd5D0e9A19686EFc6577939B2639E4` | `0x7fc3d93993aac7d087249180c4d33be46aae0450037d65c38a922cf8824256b2` | 12,291,947 | 8,178,998 |
+| ScoreRenderer | `0xEed8BC155D56a1E78ABACfd7c4c86100996D8dD2` | `0xa264442e3158e91cf9ed1df858c3c5abd146e58114ab0c938f87b02f11e9db5b` | 12,291,948 | 13,802,080 |
+| Scores | `0xD97F36B7744ae60e7BcE049Ba6df7fcc1D11bB64` | `0x62090b46e9287706f6a60ec9c469a85a5ce037e0245d77766d95399958f4f2c8` | 12,291,949 | 13,905,486 |
+| ActionsRenderer | `0xc81c9c2e51162c94A563f21c30273Cf32D843677` | `0x5ece6bf05fcef82bf8b696dd4ce238f373b0a40dc06526eb602e09c2da04c033` | 12,291,950 | 4,296,765 |
+
+Reused, unchanged: FeeConfig `0xab7494a3Af234eEFC55C6de6D824A9c1ffc7B179`, FillVerifier `0x255445e486aFe67a7265470cfA802f0EcFb8c07B`.
+
+### Sepolia lifecycle on this release, 2026-12-07
+
+[`script/SepoliaLifecycle.s.sol`](../script/SepoliaLifecycle.s.sol), signer `0xCB43…17F9` with a `ControlledWallet` (`0xaEFb69Afcf8886e5329a87cde9dd2CCe03991925`) as the second party, test collections TestNFT `0x25181a4cff1b98d2702eb5075c6195ab5096f34a` and RoyaltyNFT `0xe65983f20e775317e30e4db4aaaf4266a0bf063a` (5% royalty), and a fresh Artwork `0x507b33e1cf9bc30ed9c7bb853d29594a0ce1149e`. 61 transactions, blocks 12,292,077 to 12,292,800, 46,181,509 gas, all status 1. Broadcast files: `broadcast/SepoliaLifecycle.s.sol/11155111/{run,expiringOnly,finish}-latest.json`.
+
+| Step | What ran | Read back after |
+| --- | --- | --- |
+| 0 | `ActionsMetadata.setRenderer(ActionsRenderer)`, `Actions.refreshMetadata` | `renderer()` is `0xc81c…3677` |
+| 1 | 0.01 ETH sale with royalty, BuyAndClaim, buyer overpays 0.001 | RoyaltyNFT #1 owned by the wallet |
+| 2 | Bid with 0.002, top-up 0.002, filled twice | |
+| 3 | Resale: underlying listed at 0.008, its Actions token listed at 0.002, bought, then claimed | RoyaltyNFT #2 owned by the wallet |
+| 4 | List at 0.005, `setAsk` 0.004, Buy, then Claim | TestNFT #3 owned by the wallet |
+| 5 | Reserved Artwork palette, price 0.003, target value 0.001, `withdrawCredit` | |
+| 6 | Cancel and release | TestNFT #4 back with the signer |
+| 7 | Scores `claim`, `claimExecutedAction` | signer holds 1 Scores NFT |
+| 8 | `expiringOnly`: an expiring sale (`0xc0a8…9ad4`, TestNFT #5); an inner sale (`0x3D80…672e`, TestNFT #6) sent 0.001 ETH; an outer sale (`0xaEE3…df70F`) of the inner order's Actions token | inner order holds 0.001 ETH |
+| finish | `finalizeExpiry` and `release` on the expiring sale; `cancel` and `release` on the outer sale, which finalizes the inner one; `forwardSurplus` on the inner; `withdrawSurplus(signer, 0.001 ETH)` on the outer | TestNFT #5 and #6 back with the signer; expiring and inner state Expired, outer Cancelled; all three hold 0 ETH; the inner order's Actions token no longer exists (`ERC721NonexistentToken`) |
+
+The first run stalled at nonce 6050 (`TestNFT.approve`, fee cap 498 wei against a base fee of about 640,000 wei). It was replaced at the same nonce with the same call at a 0.05 gwei cap (`0x65f84ac3a999209dec208fda681628c6ef7c2a43f34a55fbaa847680adc51b06`), the run resumed through step 7, and step 8, whose five-minute deadline had passed, ran again as `expiringOnly`. Pass `--with-gas-price` on Sepolia: Forge prices from a near-zero base fee that can rise a thousandfold within minutes.
 
 ## Executed records release addresses, 2026-12-02 (D517)
 
@@ -70,6 +105,7 @@ Superseded by D512 (deployed on Sepolia 2026-11-25 at blocks 12,211,383 to 12,21
 | --- | --- | --- |
 | [`script/Deploy.s.sol`](../script/Deploy.s.sol) | `run()`: Market (which creates the Order implementation and Actions), FeeConfig, ExchangeAction, CoveredNFTPurchase, ReservedAction, AcquireAndExecute, FillVerifier through the standard CREATE2 deployer. `examples()`: the Artwork reservation target. Skips addresses already holding code. | Only with `--broadcast` |
 | [`script/ActionsLifecycle.s.sol`](../script/ActionsLifecycle.s.sol) | Local simulated lifecycles: sale, bid, covered purchase with resale and atomic acquire, reserved Artwork change, recovery. | No public broadcast path |
+| [`script/SepoliaLifecycle.s.sol`](../script/SepoliaLifecycle.s.sol) | `run()`: every flow against a deployed release, from the signer plus a `ControlledWallet`, ending with two sales that expire in five minutes. `expiringOnly(wallet, nft)`: that last step alone. `finish(expiring, inner, outer)`: after the deadline, expiry release, nested release, forward and withdraw. | Only with `--broadcast`; needs the metadata admin as signer |
 | [`script/rehearse.sh`](../script/rehearse.sh) | Deploys `run()` and `examples()` on a throwaway Anvil (plain, or a fork of the RPC given) from Anvil's unlocked account, then runs the lifecycle simulation. | Only to the local node |
 
 ```bash
