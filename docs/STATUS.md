@@ -1,5 +1,9 @@
 # Status
 
+## Mainnet deployment, 2026-12-07
+
+Deployed from `main` `f5ccdcd` at the Sepolia addresses, blocks 26,583,073 to 26,583,182: nine creations and the renderer step, all succeeded, read back as in `DEPLOYMENT.md`. The owner approved RELEASE.md's outcomes, accepted launching without a human audit and skipped the canary, so the canary column stays empty. Not verified on Etherscan; no client manifest or indexer for mainnet.
+
 ## Sepolia release and real-transaction lifecycle (D518 to D524), 2026-12-07
 
 Deployed from `main` `f5ccdcd` to Sepolia, blocks 12,291,943 to 12,291,950; all seven receipts succeeded and the readback matched (addresses and details in `DEPLOYMENT.md`). Then `script/SepoliaLifecycle.s.sol` ran 61 real transactions from the owner's signer, blocks 12,292,077 to 12,292,800, all status 1: renderer set, sale with royalty and overpay, bid with top-up filled twice, Actions token resale then claim, ask then buy then claim, reserved Artwork change with credit withdrawal, cancel and release, Scores claims, expiry finalize and release, and a nested release whose forwarded 0.001 ETH reached the outer order's owner (D524). Per-step readback is in `DEPLOYMENT.md`.

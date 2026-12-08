@@ -6,7 +6,25 @@
 | --- | --- | --- |
 | Local simulation | 31337 | Unified action candidate implemented here; **not deployed** to any public chain |
 | Ethereum Sepolia | 11155111 | **D524 deployed 2026-12-07**, blocks 12,291,943 to 12,291,950, from `main` `f5ccdcd`, with a real-transaction lifecycle. Addresses in the D524 table below. **D517 deployed 2026-12-02**, blocks 12,259,231 to 12,259,237, from `main` `a85abb4`, still live. **D516 (`sales-v1`) deployed 2026-12-01**, blocks 12,252,706 to 12,252,713, from `main` `b8f882a`, still live. Earlier releases (D514, D513, D512, pre-D512, legacy order-only) remain live on Sepolia. |
-| Ethereum mainnet | 1 | **Not deployed.** Any future deployment needs a frozen candidate, rehearsal, review and the owner's explicit approval. |
+| Ethereum mainnet | 1 | **Deployed 2026-12-07**, blocks 26,583,073 to 26,583,182, from `main` `f5ccdcd`; same addresses as the Sepolia D524 table. See the mainnet section below. |
+
+## Mainnet deployment, 2026-12-07
+
+Deployed from `main` `f5ccdcd` (source identical to `a8d925b`) by `forge script script/Deploy.s.sol --rpc-url https://mainnet.gateway.tenderly.co --account ripe0x --sender 0xCB43078C32423F5348Cab5885911C3B5faE217F9 --broadcast --slow`, after a dry run from the same signer that planned the same nine transactions and addresses. The signer is an EIP-7702 delegated account (delegate `0x612373d7003d694220f7800eeaf8e3924c0951d3`). All nine receipts succeeded: 14,832,737 gas, 0.002742831 ETH. Then `--sig "useScoreArt()"` set the renderer (`0x926fddf596ad18e9bb42efb73fd974c1afeda1851dd5e2025ad570ecaa9a98cd`, block 26,583,181) and refreshed metadata (`0x8eba9dd152749ead551a618df87d6164e36fe1a2a58fc4e33b2aa3c60ca43321`, block 26,583,182). Addresses are the same as the Sepolia table below (CREATE2, same salt and init code).
+
+| Contract | Transaction | Block | Gas used |
+| --- | --- | --- | --- |
+| ActionsMetadata | `0xe0f9e027f03bf08d178f02c632432b29f12b683c5595d3bf6850c4af4570b977` | 26,583,073 | 339,695 |
+| Market | `0x62ac17e8ea250382813c425220b0797b1616ee782e28dd1e93a6458eda4d4a71` | 26,583,074 | 4,457,741 |
+| FeeConfig | `0xa9bac7ef649041891848c9779a694d754f9dc7e3da46c6d7c798a7840b73051d` | 26,583,075 | 308,188 |
+| ExchangeAction | `0x957ef9d247767e5076f34f799f74e965c640eb059d8cb8a88b88e14e87d6b20a` | 26,583,076 | 3,687,850 |
+| ReservedAction | `0x34f6fbd73101463c309a78984c5cc7798ac6788ada8b5e793fe7ef02ad9b0f97` | 26,583,077 | 1,170,932 |
+| FillVerifier | `0x0f7a6a801cf23f0e0a153360b9b73e1dab4b57428c6daf4426e06e1741fb4a3f` | 26,583,078 | 282,870 |
+| ScoreRenderer | `0x62cf6ab76fad86e34dbeebcd1307496f7e84079cb17317470fba1a8d54f780e9` | 26,583,079 | 1,956,120 |
+| Scores | `0x1e666aee09769bf4b6ac63845aa23b561ed2e7cab8e2b710cbc106dd9092fc49` | 26,583,080 | 2,001,874 |
+| ActionsRenderer | `0xc08967f1bfe0dfe0696d73f46f39c199a7d5fc8da35f7562b69397a5d7dc3809` | 26,583,081 | 627,467 |
+
+Read back: all eleven contracts have code of the locally built runtime size; `Market.actions`/`implementation`, `Actions.market`/`metadata`, `ExchangeAction.market`/`fees`/`actions`, `ReservedAction.market`, `Scores.market`/`renderer` link as expected; `ActionsMetadata` renderer `0xc81c…3677`, admin `0xCB43…17F9`, not frozen; FeeConfig 100 bps to `0xD4ba…7e72` (a contract on mainnet; a 0.001 ETH send to it simulates at 22,372 gas), admin `0xCB43…17F9`; Market, Actions, ExchangeAction, ReservedAction and Scores hold 0 ETH. No canary: the owner chose to skip it. Not verified on Etherscan. No client manifest or indexer for mainnet yet.
 
 ## Scores and audit fixes release addresses, 2026-12-07 (D518 to D524)
 
