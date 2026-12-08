@@ -8,6 +8,19 @@
 | Ethereum Sepolia | 11155111 | **D524 deployed 2026-12-07**, blocks 12,291,943 to 12,291,950, from `main` `f5ccdcd`, with a real-transaction lifecycle. Addresses in the D524 table below. **D517 deployed 2026-12-02**, blocks 12,259,231 to 12,259,237, from `main` `a85abb4`, still live. **D516 (`sales-v1`) deployed 2026-12-01**, blocks 12,252,706 to 12,252,713, from `main` `b8f882a`, still live. Earlier releases (D514, D513, D512, pre-D512, legacy order-only) remain live on Sepolia. |
 | Ethereum mainnet | 1 | **Deployed 2026-12-07**, blocks 26,583,073 to 26,583,182, from `main` `f5ccdcd`; same addresses as the Sepolia D524 table. See the mainnet section below. |
 
+## Neutral Reprise art (D525): prepared, not broadcast
+
+Two steps, each its own owner decision. Planned addresses depend on the exact bytecode; re-run the dry run from the final `main` and compare.
+
+```bash
+# 1. Deploy RepriseRenderer and its ActionsRenderer card (any signer). Dry run, then add --account ripe0x --broadcast --slow.
+forge script script/Deploy.s.sol --sig "neutralArt()" --rpc-url https://mainnet.gateway.tenderly.co --sender 0xCB43078C32423F5348Cab5885911C3B5faE217F9
+# 2. Repoint ActionsMetadata and refresh (metadata admin 0xCB43…17F9). Changes every existing Actions token's image.
+forge script script/Deploy.s.sol --sig "useNeutralArt()" --rpc-url https://mainnet.gateway.tenderly.co --sender 0xCB43078C32423F5348Cab5885911C3B5faE217F9
+```
+
+Dry run of step 1 on mainnet, 2026-12-08, from branch `claude/mystifying-mirzakhani-a547ff`: RepriseRenderer `0xba67Ff5Eda4725Bd3dCBA584E8319fDAA43AE601`, card `0xbb00C2cFa68B96a7af45C8B1879c228a480850a3`, 6,583,541 gas estimated. `test/fork/RepriseMainnet.t.sol` runs both steps on a fork of block 26,585,426. Readback after a real broadcast: both have code of the local runtime size, `card.actions()` is `0xF369…cB9F`, `card.score()` is RepriseRenderer, `ActionsMetadata.renderer()` is the card, and a `tokenURI` image equals `RepriseRenderer.svg(order)`. Rollback: `setRenderer(0xc81c9c2e51162c94A563f21c30273Cf32D843677)` restores the score art while ActionsMetadata is not frozen.
+
 ## Mainnet deployment, 2026-12-07
 
 Deployed from `main` `f5ccdcd` (source identical to `a8d925b`) by `forge script script/Deploy.s.sol --rpc-url https://mainnet.gateway.tenderly.co --account ripe0x --sender 0xCB43078C32423F5348Cab5885911C3B5faE217F9 --broadcast --slow`, after a dry run from the same signer that planned the same nine transactions and addresses. The signer is an EIP-7702 delegated account (delegate `0x612373d7003d694220f7800eeaf8e3924c0951d3`). All nine receipts succeeded: 14,832,737 gas, 0.002742831 ETH. Then `--sig "useScoreArt()"` set the renderer (`0x926fddf596ad18e9bb42efb73fd974c1afeda1851dd5e2025ad570ecaa9a98cd`, block 26,583,181) and refreshed metadata (`0x8eba9dd152749ead551a618df87d6164e36fe1a2a58fc4e33b2aa3c60ca43321`, block 26,583,182). Addresses are the same as the Sepolia table below (CREATE2, same salt and init code).

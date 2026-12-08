@@ -1,0 +1,56 @@
+{
+  "sample_count": 200,
+  "distinct_action_addresses": 200,
+  "identity_input": "action address only",
+  "palette": {
+    "ink": "#3f3f3f",
+    "secondary": "#777777",
+    "paper": "#ededed"
+  },
+  "neutral_color_checks_passed": 600,
+  "determinism_checks_passed": 200,
+  "palette_geometry_checks_passed": 200,
+  "coverage_min_max": [
+    0.045112179487179487,
+    0.864423076923077
+  ],
+  "secondary_gray_ids": [
+    "A003",
+    "A004",
+    "A023",
+    "A028",
+    "A032",
+    "A039",
+    "A050",
+    "A067",
+    "A072",
+    "A093",
+    "A094",
+    "B003",
+    "B014",
+    "B098"
+  ],
+  "details": [
+    "A045",
+    "A071",
+    "A024",
+    "A007",
+    "A093",
+    "A021",
+    "A100",
+    "A067"
+  ],
+  "demo_seed_rule": "sha256(reprise-02-fresh:{index}), first 20 bytes; indices 0 through 199",
+  "original_geometry_and_accent_checks_passed": 100,
+  "gif": {
+    "frames": 100,
+    "width": 1600,
+    "height": 2240,
+    "duration_ms": 200,
+    "loop": 0
+  },
+  "comparison_utility_smoke_check": {
+    "matching_examples": 3,
+    "deliberate_color_difference_detected": true
+  }
+}

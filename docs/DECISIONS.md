@@ -1,5 +1,11 @@
 # Decisions
 
+## Neutral Reprise art for Actions tokens, 2026-12-08
+
+| ID | Decision | Why and superseded boundary |
+| --- | --- | --- |
+| D525 | A second Actions image is available: the approved neutral Reprise artwork, drawn by `periphery/RepriseRenderer.sol` (stateless, ownerless, pure, `VERSION()` `reprise-neutral-solidity-v1`). Its only input is the order's address; issuer, owner, caller, action, state, block and chain do not affect it. The card is the deployed `ActionsRenderer` source, unchanged, constructed with `RepriseRenderer` in the place of `ScoreRenderer`, so name, description and traits stay byte for byte. `Deploy.s.sol` gains `neutralArt()` (deploys both by CREATE2) and `useNeutralArt()` (metadata admin: `setRenderer`, then `refreshMetadata`). `Actions`, `Order`, `Market`, `ActionsMetadata` and `ScoreRenderer` are unchanged. The mapping is new: the Python reference's PRNG and `betavariate` are replaced by a SHA-256 draw stream and a Beta(2.4, 2.1) quantile table; every other numeric step reproduces the Python float result on every reachable input (`reprise/MAPPING.md`). Not deployed; switching the live image needs the owner's decision and broadcast. | Owner handoff `reprise-neutral` (2026-12-08): neutral palette, address as the only seed, keep the composition system. Exact Python parity needs bit-exact libm `log`/`exp` and MT19937, not portable onchain, so the per-address images differ from the supplied Python fixtures; distribution and grammar match (MAPPING.md). Reusing `ActionsRenderer` keeps the card verified code and avoids an adapter. Supersedes D518 only for the Actions image once `useNeutralArt()` runs: then an executed order's Actions record and its Scores archive no longer share an image. |
+
 ## Audit B follow-up fixes, 2026-12-07
 
 | ID | Decision | Why and superseded boundary |

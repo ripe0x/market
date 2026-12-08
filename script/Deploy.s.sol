@@ -10,6 +10,7 @@ import {FillVerifier} from "../periphery/FillVerifier.sol";
 import {ActionsMetadata} from "../periphery/ActionsMetadata.sol";
 import {ActionsRenderer} from "../periphery/ActionsRenderer.sol";
 import {ScoreRenderer} from "../scores/ScoreRenderer.sol";
+import {RepriseRenderer} from "../periphery/RepriseRenderer.sol";
 import {Scores} from "../scores/Scores.sol";
 import {IActionsMetadata} from "../src/Actions.sol";
 import {Artwork} from "../examples/Artwork.sol";
@@ -56,6 +57,23 @@ abstract contract Addresses is Script {
         return ScoreRenderer(_at(type(ScoreRenderer).creationCode));
     }
 
+    /// @notice The neutral Reprise artwork (`reprise-neutral-solidity-v1`), stateless and ownerless.
+    function reprise() internal pure returns (RepriseRenderer) {
+        return RepriseRenderer(_at(type(RepriseRenderer).creationCode));
+    }
+
+    /// @notice The unchanged ActionsRenderer card, drawing its image with RepriseRenderer in the
+    /// place of ScoreRenderer: both answer `svg(address)`.
+    function repriseCard() internal view returns (ActionsRenderer) {
+        return ActionsRenderer(
+            _at(
+                abi.encodePacked(
+                    type(ActionsRenderer).creationCode, abi.encode(market().actions(), address(reprise()))
+                )
+            )
+        );
+    }
+
     function scores() internal pure returns (Scores) {
         return Scores(_at(abi.encodePacked(type(Scores).creationCode, abi.encode(market(), scoreRenderer()))));
     }
@@ -96,6 +114,8 @@ abstract contract Addresses is Script {
 ///   forge script script/Deploy.s.sol --rpc-url <rpc>                         # simulate
 ///   forge script script/Deploy.s.sol --sig "useScoreArt()" --rpc-url <rpc>   # metadata admin only
 ///   forge script script/Deploy.s.sol --sig "examples()" --rpc-url <rpc>      # Artwork example
+///   forge script script/Deploy.s.sol --sig "neutralArt()" --rpc-url <rpc>    # RepriseRenderer + its card
+///   forge script script/Deploy.s.sol --sig "useNeutralArt()" --rpc-url <rpc> # metadata admin only
 ///
 /// Broadcasting adds `--broadcast --verify` and a signer; see docs/DEPLOYMENT.md. Any public
 /// broadcast needs the owner's explicit approval.
@@ -142,6 +162,33 @@ contract Deploy is Addresses {
         require(address(renderer()).code.length != 0, "deploy first");
         vm.startBroadcast();
         metadata().setRenderer(renderer());
+        market().actions().refreshMetadata();
+        vm.stopBroadcast();
+        _log("ActionsMetadata renderer", address(metadata().renderer()));
+    }
+
+    /// @notice Deploys RepriseRenderer and an ActionsRenderer that draws with it. Repoints nothing.
+    function neutralArt() external {
+        vm.startBroadcast();
+        if (_absent(address(reprise()))) new RepriseRenderer{salt: SALT}();
+        if (_absent(address(repriseCard()))) {
+            new ActionsRenderer{salt: SALT}(market().actions(), ScoreRenderer(address(reprise())));
+        }
+        vm.stopBroadcast();
+        _log("RepriseRenderer", address(reprise()));
+        _log("ActionsRenderer (Reprise)", address(repriseCard()));
+        console.log("RepriseRenderer.VERSION", reprise().VERSION());
+        console.logBytes32(address(reprise()).codehash);
+        console.logBytes32(address(repriseCard()).codehash);
+    }
+
+    /// @notice Points ActionsMetadata at the Reprise card and refreshes every Actions token.
+    /// Changes the image of all existing Actions tokens in this deployment; names, descriptions
+    /// and traits stay as they are. The signer must be the metadata admin.
+    function useNeutralArt() external {
+        require(address(repriseCard()).code.length != 0, "deploy first: neutralArt()");
+        vm.startBroadcast();
+        metadata().setRenderer(repriseCard());
         market().actions().refreshMetadata();
         vm.stopBroadcast();
         _log("ActionsMetadata renderer", address(metadata().renderer()));

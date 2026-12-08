@@ -116,6 +116,8 @@ A static page; serve the folder with any static server and open `index.html`.
 
 **Not verified:** a public deployment; marketplace ingestion of the SVG; the signed-claim flows in a real browser wallet (the local Anvil runs with impersonated accounts, which cannot sign); wallet rejection and wrong-network states in a browser; audio quality on real speakers.
 
+**D525:** a neutral Reprise image for Actions tokens is prepared (`periphery/RepriseRenderer.sol`, `reprise/MAPPING.md`). If the owner switches to it, Actions tokens show Reprise while Scores keep this score art.
+
 ## Deployment (not executed on any public chain)
 
 `script/Deploy.s.sol` deploys `ScoreRenderer` (no arguments), `Scores(market, scoreRenderer)` and `ActionsRenderer(actions, scoreRenderer)` through the CREATE2 deployer with the shared salt, after the core. Planned addresses from the dry run (same on every chain, given the same bytecode): ScoreRenderer `0xEed8BC155D56a1E78ABACfd7c4c86100996D8dD2`, Scores `0xB269B2563c14F24bEc4cb18d9914378563baEf36`, ActionsRenderer `0x0B3cF7dDc55c868BC3aa4e1dDd825E09D15f6b40`; Market stays `0x386f2362135191404232Dc871f81feEDa4ee2D4D`. The script logs `VERSION()` and the three runtime code hashes for readback.
