@@ -2,9 +2,36 @@
 
 ## 1. Assignment and pinned source
 
-You are Daybreak Blue conducting an independent economic audit of `ripe0x/market`, branch `codex/immutable-market-v2`, at commit `a96d222797aef107594dd97e744b83b8be23a21c`. Use a fresh session with no prior conversation, findings, or reviewer conclusions. Verify the checkout and dependency revisions, record the exact source identity, and disclose any mismatch before proceeding. Review the complete current V2 release, including the incorporated Reprise artwork dependency.
+You are Daybreak Blue conducting an independent economic audit of `ripe0x/market`, branch `codex/immutable-market-v2`, at commit `43e38b72bf512df61396408407c2bb0145fcc877`. Use a fresh session with no prior conversation, findings, or reviewer conclusions. Verify the checkout and dependency revisions, record the exact source identity, and disclose any mismatch before proceeding. Review the complete current V2 release, including the incorporated Reprise artwork dependency.
 
 Your task is to assess whether the implementation preserves its economic promises under its stated trust boundaries. Do not change implementation files, commit changes, contact contributors, post PR comments, deploy contracts, or broadcast transactions.
+
+### Checkout and build inputs
+
+Use a fresh isolated checkout. Fetch and select the exact snapshot before reviewing it:
+
+```bash
+git fetch origin 43e38b72bf512df61396408407c2bb0145fcc877
+git checkout --detach 43e38b72bf512df61396408407c2bb0145fcc877
+git submodule update --init --recursive
+git rev-parse HEAD
+git submodule status
+```
+
+The expected build inputs are:
+
+| Input | Pinned value |
+| --- | --- |
+| Solidity | 0.8.30 |
+| EVM | Prague |
+| Optimizer | Enabled, 200 runs, via IR |
+| Foundry | 1.10.1, as pinned in `.github/workflows/test.yml` |
+| OpenZeppelin | `cab19933c33c2ad1d4c7a84864a3601dddfd16f3` |
+| forge-std | `f3dae6e6ee381f25eb6a246f7da9b85c91a68219` |
+
+Verify these against `foundry.toml`, `.gitmodules`, the gitlinks and the workflow. Do not update dependencies. This supplied prompt's commit is authoritative over any older handoff instructions stored in the snapshot.
+
+The snapshot includes `docs/v2/verification/local-deployment.json`, the current Reprise deployment manifest. Its `sourceRevision` is `a96d222797aef107594dd97e744b83b8be23a21c`, the implementation commit used for the local simulation. The commits from that implementation to this audit snapshot change only documentation. Verify that relationship; do not mistake the manifest for a public deployment or assume that its readback claims establish correctness.
 
 ## 2. Independent review sequence
 
@@ -23,6 +50,8 @@ Read all production contracts and interfaces in `src/v2/`, `actions/v2/`, and `p
 Follow the actual graph through `reservations/IReservedActionTarget.sol`, `reservations/ReservedActionTarget.sol`, `reservations/v2/IReservedActionDiscovery.sol`, `examples/v2/ReservedSwitchboard.sol`, and `examples/v2/ReservedSwitchConsumer.sol`. Include `periphery/RepriseRenderer.sol`, the metadata adapter, and `script/v2/DeployV2.s.sol`. Review the other V2 scripts for release assumptions and consistency while distinguishing their fixtures from deployed components.
 
 Follow imports into the exact shared and third party dependencies used by these paths. Inspect compilation settings, immutable bindings, constructor parameters, deterministic address assumptions, and release manifest semantics. A file outside a V2 directory remains in scope when the current release uses it.
+
+After recording the independent production source assessment, explicitly inspect `test/v2/` and the renderer verification material outside those directories: `test/RepriseRenderer.t.sol`, `test/fixtures/reprise/v1.bin`, `reprise/reference_v1.py`, `reprise/tools/compare.py`, `reprise/tools/cohorts.py`, `reprise/tools/fixtures.py` and `reprise/tools/numeric_check.py`, and `script/ReprisePreviews.s.sol`. Review their actual inputs and verification logic, with the current deployment manifest and technical documentation. Keep prior review conclusions and precomputed claims of passing results excluded. Distinguish current V2 evidence from V1 compatibility tests.
 
 ## 4. Derive the economic and authority model
 
@@ -57,6 +86,8 @@ Check current release documentation and scripts for stale V1 concepts, version i
 ## 8. Validation and deliverables
 
 Use defensive static analysis and isolated local validation only. Existing benign tests and invariant checks may support conclusions after the independent record is written. Do not create exploit payloads, reproduce an exploitation workflow, probe live systems, use real assets, access unauthorized services, or broadcast. Describe additional regression properties and coverage gaps without editing the implementation or submitting tests.
+
+Keep tracked source, configuration and dependency revisions unchanged. Build outputs, caches and reports may be written to a separate scratch directory, so local compilation does not require modifying the audited checkout.
 
 Return the pinned source identity, dependency and scope inventory, independent economic model, invariant table, and prioritized findings. For each finding provide concrete file and symbol references with line numbers, the affected rule, source evidence, preconditions, expected and observed behavior, economic consequence, severity, confidence, and a proportionate remediation. Distinguish confirmed defects, design questions, assumptions, and unverified concerns.
 

@@ -2,7 +2,34 @@
 
 ## 1. Assignment and source identity
 
-Conduct an independent security review of `ripe0x/market`, branch `codex/immutable-market-v2`, at commit `a96d222797aef107594dd97e744b83b8be23a21c`. Start in a fresh Daybreak Blue session with no prior conversation, reviewer conclusions, or findings. Obtain an isolated checkout of the exact commit and record its full SHA, dependency revisions, compiler configuration, and working tree state. The commit is authoritative if the branch moves. Explain any missing source or unavailable dependency before drawing conclusions about that area. This assignment requests analysis and a report. It does not authorize implementation changes or a deployment.
+Conduct an independent security review of `ripe0x/market`, branch `codex/immutable-market-v2`, at commit `43e38b72bf512df61396408407c2bb0145fcc877`. Start in a fresh Daybreak Blue session with no prior conversation, reviewer conclusions, or findings. Obtain an isolated checkout of the exact commit and record its full SHA, dependency revisions, compiler configuration, and working tree state. The commit is authoritative if the branch moves. Explain any missing source or unavailable dependency before drawing conclusions about that area. This assignment requests analysis and a report. It does not authorize implementation changes or a deployment.
+
+### Checkout and build inputs
+
+Use a fresh isolated checkout. Fetch and select the exact snapshot before reviewing it:
+
+```bash
+git fetch origin 43e38b72bf512df61396408407c2bb0145fcc877
+git checkout --detach 43e38b72bf512df61396408407c2bb0145fcc877
+git submodule update --init --recursive
+git rev-parse HEAD
+git submodule status
+```
+
+The expected build inputs are:
+
+| Input | Pinned value |
+| --- | --- |
+| Solidity | 0.8.30 |
+| EVM | Prague |
+| Optimizer | Enabled, 200 runs, via IR |
+| Foundry | 1.10.1, as pinned in `.github/workflows/test.yml` |
+| OpenZeppelin | `cab19933c33c2ad1d4c7a84864a3601dddfd16f3` |
+| forge-std | `f3dae6e6ee381f25eb6a246f7da9b85c91a68219` |
+
+Verify these against `foundry.toml`, `.gitmodules`, the gitlinks and the workflow. Do not update dependencies. This supplied prompt's commit is authoritative over any older handoff instructions stored in the snapshot.
+
+The snapshot includes `docs/v2/verification/local-deployment.json`, the current Reprise deployment manifest. Its `sourceRevision` is `a96d222797aef107594dd97e744b83b8be23a21c`, the implementation commit used for the local simulation. The commits from that implementation to this audit snapshot change only documentation. Verify that relationship; do not mistake the manifest for a public deployment or assume that its readback claims establish correctness.
 
 ## 2. Preserve an independent first assessment
 
@@ -15,6 +42,8 @@ Begin with production source and the build configuration. Follow necessary repos
 Trace the complete V2 production graph through `src/v2`, `actions/v2`, `periphery/v2`, and `script/v2`, following every reachable shared dependency and relevant interface. Include `MarketV2`, `ActionAccountV2`, `PayoutRelay`, `BoundedCall`, all first party modules and their bases, the metadata adapter, `IAddressArtworkV2`, and `periphery/RepriseRenderer.sol`. Review deployment configuration and the dependencies actually used by this graph. Distinguish reachable release code from retained historical implementations. Do not assume the system's scope ends at NFT trading: assess reserved operations, general execution interfaces, and the guarantees available when a third party supplies a module.
 
 Include the reservation interfaces and helper in `reservations/`, `reservations/v2/IReservedActionDiscovery.sol`, and both shipped examples in `examples/v2/`. Review the examples as integrations with their own trust boundaries, and distinguish them from contracts in the default deployment graph.
+
+After recording the independent production source assessment, explicitly inspect `test/v2/` and the renderer verification material outside those directories: `test/RepriseRenderer.t.sol`, `test/fixtures/reprise/v1.bin`, `reprise/reference_v1.py`, `reprise/tools/compare.py`, `reprise/tools/cohorts.py`, `reprise/tools/fixtures.py` and `reprise/tools/numeric_check.py`, and `script/ReprisePreviews.s.sol`. Review their actual inputs and verification logic, with the current deployment manifest and technical documentation. Keep prior review conclusions and precomputed claims of passing results excluded. Distinguish current V2 evidence from V1 compatibility tests.
 
 ## 4. Derive authority and lifecycle guarantees
 
@@ -38,7 +67,7 @@ Review the release surface for organization, separation of responsibilities, dup
 
 ## 9. Use later evidence carefully
 
-After recording the provisional assessment, read current V2 tests and relevant architecture, module, deployment, and renderer documentation. Compare claimed guarantees with implementation and coverage. Record contradictions, omitted assumptions, untested boundaries, and missing benign invariant checks. Prior audit conclusions remain excluded through completion of the final report. Reconciliation belongs to a separate task after both independent reports are final. Use only local defensive analysis and ordinary checks of expected behavior. Do not construct exploit payloads, reproduce live vulnerabilities, conduct live probing, or perform unauthorized operations. Do not modify implementation or repository files, publish comments, open issues, or claim that this review certifies the system.
+After recording the provisional assessment, read current V2 tests and relevant architecture, module, deployment, and renderer documentation. Compare claimed guarantees with implementation and coverage. Record contradictions, omitted assumptions, untested boundaries, and missing benign invariant checks. Prior audit conclusions remain excluded through completion of the final report. Reconciliation belongs to a separate task after both independent reports are final. Use only local defensive analysis and ordinary checks of expected behavior. Do not construct exploit payloads, reproduce live vulnerabilities, conduct live probing, or perform unauthorized operations. Keep tracked source, configuration and dependency revisions unchanged; build outputs, caches and reports may be written to a separate scratch directory. Do not publish comments, open issues, or claim that this review certifies the system.
 
 ## 10. Deliver an evidence based report
 

@@ -3,12 +3,12 @@
 Use [ECONOMIC.md](ECONOMIC.md) and [SECURITY.md](SECURITY.md) in two separate, fresh Daybreak Blue sessions. Each file is a complete prompt. Both review this exact source commit:
 
 ```text
-a96d222797aef107594dd97e744b83b8be23a21c
+43e38b72bf512df61396408407c2bb0145fcc877
 ```
 
 Repository: https://github.com/ripe0x/market
 
-Branch: `codex/immutable-market-v2`. The pinned commit is authoritative if the branch later moves. It contains the complete V2 implementation and the Reprise integration. The subsequent deployment evidence and these prompts change documentation only.
+Branch: `codex/immutable-market-v2`. The pinned commit is authoritative if the branch later moves. It contains the complete V2 implementation, Reprise integration, current deployment manifest, tests, build inputs and release documentation. The manifest correctly names implementation commit `a96d222797aef107594dd97e744b83b8be23a21c`, from which this snapshot differs only in documentation. The updated prompts are published after the snapshot; follow the commit in the supplied prompt.
 
 ## Keep the reviews independent
 
