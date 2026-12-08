@@ -14,7 +14,7 @@ Branch: `codex/immutable-market-v2`. The pinned commit is authoritative if the b
 
 Start each session without the implementation conversation, previous findings, or the other auditor's report. Use a separate checkout of the pinned commit for each review. Keep the reports separate until both are complete. The prompts request review and reporting; implementation changes belong to a later task.
 
-Each auditor first derives the system from production source and records its own provisional model, invariants and concerns. Current tests and documentation come afterward for coverage and consistency checks. Historical audits, PR discussions, status records and decision logs stay outside the initial assessment. Any unavoidable exposure must be disclosed.
+Each auditor first derives the system from production source and records its own provisional model, invariants and concerns. Current technical tests and documentation come afterward for coverage and consistency checks. Historical audits, PR discussions, status records and decision logs stay excluded until the final independent reports are complete. Any unavoidable exposure must be disclosed.
 
 This sequence gives both auditors the opportunity to find problems independently. Neither prompt includes previous findings, claims of a clean review, or existing test totals.
 

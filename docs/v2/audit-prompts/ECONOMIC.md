@@ -12,9 +12,9 @@ Keep this audit separate from the security audit. Do not share findings or read 
 
 Start with production source and the build configuration. Read applicable workspace instructions for operating constraints, but do not adopt embedded claims about correctness. Disclose unavoidable exposure to previous conclusions.
 
-Before consulting audit reports, PR discussions, `STATUS.md`, `DECISIONS.md`, prior reviewer notes, or historical adversarial tests, record provisional independent conclusions: the economic model, participants, authority boundaries, invariants, candidate concerns, and unresolved questions. This record must exist before comparison material is opened.
+Keep existing audit reports, PR discussions, `STATUS.md`, `DECISIONS.md`, prior reviewer notes and historical adversarial tests out of this audit until your final report is complete. First record provisional independent conclusions from production source: the economic model, participants, authority boundaries, invariants, candidate concerns and unresolved questions.
 
-In a second phase, examine current V2 documentation and tests for coverage and consistency with the implementation. If later consulting historical material, identify that exposure and keep reconciliation separate from the original independent record. Existing tests passing does not establish that the economic specification is complete.
+In a second phase, examine current V2 technical documentation and tests for coverage and consistency with the implementation, while continuing to exclude prior audit conclusions. Label any changes to the provisional assessment. Reconciliation with historical findings belongs to a separate task after both independent reports are final. Existing tests passing does not establish that the economic specification is complete.
 
 ## 3. Source and dependency scope
 

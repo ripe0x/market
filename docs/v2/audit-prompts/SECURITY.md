@@ -8,7 +8,7 @@ Conduct an independent security review of `ripe0x/market`, branch `codex/immutab
 
 Keep this audit separate from the economic audit. Do not share findings or read the other auditor's report until both final reports are complete. Disclose any unavoidable exposure to earlier conclusions.
 
-Begin with production source and the build configuration. Follow necessary repository operating instructions without importing previous audit conclusions. During this phase, do not read prior audit reports, pull request conversations, `STATUS` or `DECISIONS` documents, or old adversarial tests. Do not search for earlier findings. Derive the trust model, invariants, and concerns yourself. Record a provisional assessment, including unresolved questions, before reading current V2 tests and documentation. Label later evidence and any resulting changes of opinion so the final report preserves what you concluded independently.
+Begin with production source and the build configuration. Follow necessary repository operating instructions without importing previous audit conclusions. Until your final report is complete, do not read prior audit reports, pull request conversations, `STATUS` or `DECISIONS` documents, or old adversarial tests. Do not search for earlier findings. Derive the trust model, invariants, and concerns yourself. Record a provisional assessment, including unresolved questions, before reading current V2 technical tests and documentation. Label later evidence and any resulting changes of opinion so the final report preserves what you concluded independently.
 
 ## 3. Establish the complete production scope
 
@@ -38,7 +38,7 @@ Review the release surface for organization, separation of responsibilities, dup
 
 ## 9. Use later evidence carefully
 
-After recording the provisional assessment, read current V2 tests and relevant architecture, module, deployment, and renderer documentation. Compare claimed guarantees with implementation and coverage. Record contradictions, omitted assumptions, untested boundaries, and missing benign invariant checks. Earlier audit material remains unnecessary; if consulted after this phase, label it explicitly and keep its conclusions separate. Use only local defensive analysis and ordinary checks of expected behavior. Do not construct exploit payloads, reproduce live vulnerabilities, conduct live probing, or perform unauthorized operations. Do not modify implementation or repository files, publish comments, open issues, or claim that this review certifies the system.
+After recording the provisional assessment, read current V2 tests and relevant architecture, module, deployment, and renderer documentation. Compare claimed guarantees with implementation and coverage. Record contradictions, omitted assumptions, untested boundaries, and missing benign invariant checks. Prior audit conclusions remain excluded through completion of the final report. Reconciliation belongs to a separate task after both independent reports are final. Use only local defensive analysis and ordinary checks of expected behavior. Do not construct exploit payloads, reproduce live vulnerabilities, conduct live probing, or perform unauthorized operations. Do not modify implementation or repository files, publish comments, open issues, or claim that this review certifies the system.
 
 ## 10. Deliver an evidence based report
 
