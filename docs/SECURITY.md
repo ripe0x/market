@@ -1,3 +1,5 @@
+> Generation reference: this document describes the existing V1 deployment. The V2 candidate is documented in [docs/v2](v2/README.md). Historical deployment addresses and evidence below remain V1 records.
+
 # Security model
 
 Experimental and unaudited. Automated tests and the author's adversarial review are not an independent audit and do not establish that the contracts are safe.

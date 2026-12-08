@@ -1,3 +1,5 @@
+> Generation reference: this document describes the existing V1 deployment. The V2 candidate is documented in [docs/v2](v2/README.md). Historical deployment addresses and evidence below remain V1 records.
+
 # Scores
 
 Every Ethereum address has a score: a static image that encodes its 20 bytes, and a piece of music read from that image. `ScoreRenderer` draws it onchain for any address. Actions shows the score of each order's address as its token image. Scores is a separate permanent ERC721 that mints the one canonical collectible of an address. An executed order's final holder may mint that order's score as its archive.

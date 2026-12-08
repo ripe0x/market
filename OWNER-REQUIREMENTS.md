@@ -93,3 +93,21 @@ R23. Remove everMinted and its getter with no replacement historical storage.
 R24. Preserve premium/exercise separation, zero strike, exact payment, activation royalty and issuer-only covered activation residual. A 1 eth premium/zero strike pays zero underlying royalty; a one wei strike can round royalty to zero; zero premium/full strike pays zero premium trading fee.
 R25. Enforce independent listing/right eligibility, correct expired escrow cleanup in Positions, and exact-byte authenticated terminal manual recovery without rewriting the core residual authority.
 R26. Regenerate artifacts after final source/comments; public deployment, merges and production cutover require separate authorization.
+
+
+## V2 implementation direction, 2026-12-08
+
+The owner requested a fresh architectural review for a fully onchain market covering actions beyond NFTs, accepted the resulting direction, requested the complete change specification, then asked: "Can you implement these changes directly in the repo yourself?" The accepted design is recorded in [docs/v2/SPEC.md](docs/v2/SPEC.md). The following acceptance outcomes apply to V2 and explicitly supersede conflicting historical generation-specific behavior. They do not rewrite earlier deployment records or authorize a public deployment or merge.
+
+| ID | V2 acceptance outcome | Evidence location |
+| --- | --- | --- |
+| R27 | Supported opportunities can be discovered, authenticated, priced, acquired and exercised from contract state without an offchain order payload. | V2 module lookup tests and independent non-NFT consumer integration |
+| R28 | The core stays asset agnostic, fee free and immutable; no admin, upgrade pointer or global execution lock is added. | V2 core, interfaces and phase tests |
+| R29 | Native ownership purchase preserves actor identity and keeps acquisition price, execution value, refund credits and preexisting capital separate. | Core accounting tests and independent sequence model |
+| R30 | Execution access, cancellation and ETH recovery are committed at creation. Fixed beneficiary collateral cannot be taken merely by buying and canceling the position. | Conditional collateral fixture and recovery tests |
+| R31 | Completed receipts remain transferable without changing live authority, frozen recovery or credited liabilities. | Core and ledger receipt tests |
+| R32 | The initial NFT modules preserve the 100 bps default and 100 bps maximum but make fee rate and recipient immutable. Native bid/reservation resale has explicit empty deductions. Required royalties fail explicitly on unavailable or malformed data and retain the price-minus-fee cap. | Module tests and typed economics reference |
+| R33 | New compatible modules deploy at new addresses. Common rule changes deploy a new core and collection. Existing accounts never switch automatically; consumers explicitly accept new versions. | Generation compatibility tests and release manifest |
+| R34 | Preserve the approved artwork while removing mutable metadata indirection from the default deployment. Rendering failure cannot affect required economic operations. | Renderer fallback tests and unchanged artwork source |
+
+The implemented candidate, exact validation commands, measured costs and remaining limitations are recorded in [docs/v2/STATUS.md](docs/v2/STATUS.md). Historical gas numbers and source verification claims do not apply to V2. Public broadcasting, funded signing, real asset operations, merging into main and production cutover remain separate decisions.

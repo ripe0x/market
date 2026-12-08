@@ -1,5 +1,9 @@
 # Status
 
+## V2 candidate, 2026-12-08
+
+The new implementation and its current verification are recorded in [v2/STATUS.md](v2/STATUS.md). V2 uses versioned source paths and has not been publicly deployed. The entries below remain the historical verification record for the previous generation.
+
 ## Mainnet deployment, 2026-12-07
 
 Deployed from `main` `f5ccdcd` at the Sepolia addresses, blocks 26,583,073 to 26,583,182: nine creations and the renderer step, all succeeded, read back as in `DEPLOYMENT.md`. The owner approved RELEASE.md's outcomes, accepted launching without a human audit and skipped the canary, so the canary column stays empty. All eleven contracts verified on Etherscan on 2026-12-08 (exact match). The client manifest lists all eleven; no mainnet indexer.

@@ -16,10 +16,10 @@ jobs:
         with:
           submodules: recursive
 
-      # Same Foundry release the evidence in docs/STATUS.md was produced with.
+      # Same Foundry release as the V2 evidence in docs/v2/STATUS.md.
       - uses: foundry-rs/foundry-toolchain@v1.9.1
         with:
-          version: v1.8.1
+          version: v1.10.1
 
       - run: forge build --sizes
       - run: forge test --no-match-path "test/fork/*"
@@ -33,7 +33,7 @@ jobs:
           submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1.9.1
         with:
-          version: v1.8.1
+          version: v1.10.1
       - run: forge test --match-path "test/fork/*"
         env:
           MAINNET_RPC_URL: https://mainnet.gateway.tenderly.co

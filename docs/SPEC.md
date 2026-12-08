@@ -1,3 +1,5 @@
+> Generation reference: this document describes the existing V1 deployment. The V2 candidate is documented in [docs/v2](v2/README.md). Historical deployment addresses and evidence below remain V1 records.
+
 # Market specification
 
 Market is a permissionless protocol for orders over authorized contract actions. The core is three contracts: `Market`, `Order` and `Actions`. Everything an order does is defined by an action implementation that obeys `IAction`. Every order is owned through its `Actions` token. This document specifies the core. Action implementations are in [ACTIONS.md](ACTIONS.md); the threat model is in [SECURITY.md](SECURITY.md); the design record is D514 in [DECISIONS.md](DECISIONS.md).

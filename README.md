@@ -1,69 +1,61 @@
 # Market
 
-Market is a permissionless Ethereum protocol in which every order is an order for an authorized contract action. Ordinary NFT sales and bids and reserved artwork operations all use the same account implementation, the same `IAction` interface and the same lifecycle, executed through `Order.execute(input)`. Every order is owned through its `Actions` ERC721 token, so any order, a plain listing included, can be held, moved or sold by people and contracts. A listing sells exactly that: buying a listing buys the order's Actions token, and its owner claims the NFT, in the same transaction by default (D516).
+Market is an onchain marketplace for authorized contract actions. Each action has an isolated account, readable terms and an ownership token. Its holder can list that position for ETH, and another contract can discover it, acquire it and execute the underlying operation in one transaction.
 
-The core (`Market`, `Order`, `Actions`) has no owner, fee, allowlist or upgrade path. The shared `ExchangeAction` charges a trading fee of at most 1%, fixed per order at activation. Reserved action executions carry no trading fee.
+An action can deliver an NFT, purchase an NFT with committed capital, or exercise a permission reserved by another contract. The account and trading rules are shared. A bound module defines the actual operation and verifies its outcome.
 
-> **Status: experimental, unaudited, undeployed candidate.** Tests and automated reviews are evidence about tested behaviour, not a safety claim ([STATUS](docs/STATUS.md), [SECURITY](docs/SECURITY.md)). The listing design in D516 is not deployed; the Sepolia addresses in [DEPLOYMENT](docs/DEPLOYMENT.md) run earlier code.
+**V2 is an experimental implementation candidate.** It has not been deployed or independently audited. See [current verification](docs/v2/STATUS.md), [architecture and integration](docs/v2/README.md), and [the complete design](docs/v2/SPEC.md). Existing source and deployment records remain the previous generation; none of the addresses in the historical deployment records runs V2.
 
-## How it works
+## What this version provides
 
-1. **Create.** `Market.create(spec, owner)` deploys an isolated `Order` clone with the issuer, the action implementation and its runtime code hash, the deadline and the full config appended to its code, and activates it in the same call. The action brings backing in (`onActivate`): ETH sent with creation, the issuer's NFT moved in with the issuer's approval to the action, or a target's reservation made for the order. The order's `Actions` token (token id = order address) goes to `owner`, the issuer by default. `createMany` does this for many orders in one call.
-2. **Execute.** `execute(input)` runs the action's `onExecute`. The action decides who may execute: for a sale, anyone may buy the order's Actions token and only its owner may claim the NFT; for a bid, anyone who supplies a matching NFT.
-3. **Own.** The owner can cancel a live order, and receives what the action pays or delivers to the owner: a sale's NFT (by claiming) or proceeds, a bid's NFTs. Transferring the order's Actions token hands all of that on.
-4. **End and clean up.** Each order ends Completed, Canceled or Expired (anyone, at the exclusive deadline). The owner at that moment becomes the residual: `release` cleans up backing as the action decides and `withdrawSurplus` returns free ETH. Credited payees withdraw their credits. Cleanup is separate from termination and retryable.
+1. **Readable commitments.** Every account exposes its issuer, module and code hash, complete configuration, activation terms, deadline, execution access, cancellation policy and ETH recovery policy. Core structural reads do not call a renderer or arbitrary module.
+2. **Native ownership offers.** Every live action can have one fixed ETH ask. The account exposes its seller, price, seller constraints, expiry and versioned offer identity. Offers invalidate on ownership changes, execution and closure.
+3. **Atomic acquisition and execution.** `buy` acquires the position for its caller. `buyAndExecute` acquires it and dispatches the operation with that same actor. Acquisition price, execution value and refund credit are separate amounts.
+4. **Protected payments.** Settlement records credits. Modules can spend only capital remaining after credits and any reserved purchase budget. Beneficiaries withdraw through an immutable payout relay, independently of later ownership.
+5. **Useful onchain discovery.** NFT delivery uses authoritative token custody. Reserved operations use the target's scope mapping. Funded bids expose bounded candidate pages. These paths need no offchain order payload or event scan.
+6. **Fixed rules with explicit new versions.** The core has no administrator, upgrade pointer, fee switch or mutable metadata source. New modules get new addresses. Changes to common rules get a new core and ownership collection.
 
-| Implementation | Who executes | What it does |
-| --- | --- | --- |
-| `ExchangeAction` | Anyone buys; owner claims | Sale: the order holds one NFT and sells its own Actions token at an asking price the owner sets; buy, buy and claim, or claim. Bid: funded, replenishable, up to N NFTs, delivered to the owner. ETH, price schedules, ERC2981 royalty and a snapshotted fee |
-| `ReservedAction` | Owner or anyone (config) | Executes one operation a target reserved for the order (proposed `IReservedActionTarget`) |
+## Contracts
 
-Details: [core specification](docs/SPEC.md), [actions and integration guide](docs/ACTIONS.md), [security model](docs/SECURITY.md), [decisions](docs/DECISIONS.md).
+| Component | Role |
+| --- | --- |
+| `MarketV2` | Factory, canonical account membership and ERC721 ownership ledger |
+| `ActionAccountV2` | Fixed clone implementation; lifecycle, native asks, acquisition, execution, credits and recovery |
+| `PayoutRelay` | Forwards exactly the current withdrawal amount, with empty calldata |
+| `NFTDeliveryAction` | Escrows and delivers one issuer owned NFT; native sale policy applies NFT fees and royalties |
+| `NFTBidAction` | Purchases matching NFTs from authenticated executing sellers using available capital |
+| `ReservedActionV2` | Exercises a committed operation through a target enforced reservation |
+| `ActionsRendererV2` | Immutable canonical metadata using the existing approved `ScoreRenderer` artwork |
 
-## Usage
+The core charges **no protocol fee**. The default NFT modules have an immutable **100 basis point trading fee**, capped at 100 basis points by their constructors. NFT delivery charges that fee on native ownership purchase; an NFT bid charges it on a fill. Ownership resale of a bid or reserved action has no module deduction. Required NFT royalties use strict bounded queries, capped by the amount remaining after the NFT fee. These are module terms, not a generic charge on every action.
 
-Requires [Foundry](https://getfoundry.sh). Dependencies are pinned submodules: forge-std and OpenZeppelin Contracts v5.7.0.
+## Build and test
 
-```bash
-git submodule update --init
-```
-
-```bash
-forge build
-```
-
-```bash
-forge test --no-match-path "test/fork/*"
-```
+Dependencies are pinned submodules. The candidate is verified with Solidity 0.8.30, Prague EVM, optimizer 200 and via IR. Use Foundry 1.10.1 for the recorded test environment.
 
 ```bash
-FOUNDRY_PROFILE=invariant forge test --match-path test/Invariant.t.sol
+git submodule update --init --recursive
+forge build --sizes
+forge test --match-path 'test/v2/*.t.sol'
+forge test --no-match-path 'test/fork/*'
+forge script script/v2/LocalLifecycleV2.s.sol
 ```
 
-```bash
-forge test --match-path "test/fork/*" --isolate
-```
+The final command simulates locally. Public deployment requires a separate decision and the documented signer and readback process. See [V2 deployment](docs/v2/DEPLOYMENT.md). Historical fork tests remain in `test/fork`; they exercise the previous generation.
 
-```bash
-script/rehearse.sh
-```
+## Versioned source
 
-Fork tests use `https://mainnet.gateway.tenderly.co`. `script/Deploy.s.sol` deploys through the standard CREATE2 deployer and only simulates without `--broadcast`. `script/rehearse.sh` deploys and runs `script/ActionsLifecycle.s.sol` on a throwaway local Anvil.
+| Path | Contents |
+| --- | --- |
+| `src/v2`, `actions/v2` | V2 core, interfaces and first party modules |
+| `periphery/v2`, `reservations/v2` | Immutable metadata and reservation discovery interface |
+| `examples/v2`, `test/v2` | A non-NFT resource and independent consumer, kernel tests and integration coverage |
+| `script/v2`, `docs/v2` | V2 deployment and lifecycle scripts, specification and verification evidence |
+| Existing unversioned contract paths | Previous generation, preserved for existing deployments and regression tests |
+| `scores/`, `docs/actions-scores-handoff/` | Existing approved artwork; the source handoff is unchanged |
 
-## Repository
-
-```
-src/           Market, Order (with IAction), Actions: the core
-actions/       ActionBase, ExchangeAction, FeeConfig, ReservedAction
-reservations/  IReservedActionTarget and the ReservedActionTarget helper
-periphery/     FillVerifier, ActionsMetadata, ActionsRenderer
-scores/        ScoreRenderer and Scores (contracts), web explorer, previews
-examples/      Artwork (palette and renderer reservations)
-test/          unit, regression, invariant and gas tests; test/fork: mainnet fork
-script/        Deploy.s.sol, ActionsLifecycle.s.sol, rehearse.sh
-docs/          SPEC, ACTIONS, SECURITY, DECISIONS, DEPLOYMENT, STATUS, SCORES
-```
+Completed ownership tokens remain transferable receipts. Their new owners gain no live execution authority, old credits or frozen recovery entitlement. Cancellation and finalized expiry burn the token while keeping account commitments and withdrawals inspectable.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

@@ -1,0 +1,63 @@
+# V2 deployment and release manifest
+
+This implementation has no V2 public deployment. The repository work and local verification do not authorize public broadcasting, funded signing or real asset transactions. Existing deployment records under `docs/DEPLOYMENT.md` continue to describe the previous generation.
+
+## Deployment graph
+
+`DeployV2.s.sol` creates the existing stateless `ScoreRenderer`, `ActionsRendererV2`, `MarketV2`, NFT delivery, funded bids and reserved operations. The Market constructor creates its fixed account implementation and payout relay. The renderer is deployed before Market and needs no Market-specific mutable bootstrap. The default NFT fee is 100 basis points with an explicitly supplied immutable recipient. There is no FeeConfig admin, metadata setter, required Scores collection or migration authority in this graph.
+
+The script uses salt `keccak256("market.actions.v2.0.0")` through Foundry's standard CREATE2 path. Constructor arguments, compiler metadata, dependencies and source changes affect addresses. `addresses(feeRecipient)` derives the expected graph. Existing code is reused only at its corresponding derived address, and the script verifies bindings after deployment simulation or execution.
+
+## Reproducible local verification
+
+Use the toolchain and compiler settings recorded in [STATUS.md](STATUS.md). Initialize pinned submodules. From the clean candidate commit:
+
+```bash
+forge build --sizes
+forge test --match-path 'test/v2/*.t.sol'
+forge test --no-match-path 'test/fork/*'
+forge script script/v2/LocalLifecycleV2.s.sol
+forge script script/v2/MeasureV2.s.sol:MeasureV2
+```
+
+`MeasureV2` runs locally and has no broadcast path. It reports operation execution gas with cold accesses, including required royalty queries and a full bounded bid page. Measurements exclude transaction intrinsic/calldata gas and refunds. They are not wallet transaction cost quotes.
+
+The deployment script accepts `MARKET_V2_FEE_RECIPIENT` and `MARKET_V2_SOURCE_REVISION` from the environment, or explicit `run(address,string)` arguments. The source revision must be the full lowercase 40 character SHA of the actual clean candidate. It is an input claim, so the operator must verify it against the checkout; validating its format does not prove source provenance.
+
+```bash
+export MARKET_V2_SOURCE_REVISION="$(git rev-parse HEAD)"
+# Set MARKET_V2_FEE_RECIPIENT to the reviewed public recipient address.
+forge script script/v2/DeployV2.s.sol
+```
+
+Without `--broadcast`, Foundry simulates. A local simulation may need the standard CREATE2 factory supplied by the script environment. A public RPC dry run must also use the approved chain and signer, without broadcasting, and must read back every binding. Local simulated addresses and emitted manifests are not public deployment evidence.
+
+## Required readbacks
+
+The script checks code exists for each deployed component; Market's renderer, implementation and relay; implementation identity and its core/relay bindings; renderer's ScoreRenderer; all module Market bindings; NFT fee rate and recipient; module schemas and supported common interfaces. The emitted manifest records code hashes and reports binding readback success separately from explorer source verification.
+
+A public release additionally records the actual chain, transaction receipts and explorer source verification references for every required component. Compare runtime hashes and constructor/configuration readbacks to the reviewed candidate. Existing deployments and stateful bindings must never be repointed to a new version.
+
+Follow the unchanged repository deployment policy: deploy only from up-to-date `main`, use the Foundry keystore `ripe0x`, use the approved Tenderly public gateway, perform a dry run from the same signer, broadcast one confirmed operation at a time, and read back afterward. A deployment decision is separate from merging this candidate.
+
+## Manifest fields
+
+`ReleaseManifest` emits JSON with these groups:
+
+| Group | Fields |
+| --- | --- |
+| Identity and build | `version`, `chainId`, `sourceRevision`, `sourceReference`, `compiler`, `evmVersion`, `optimizerRuns`, `viaIR` |
+| Contracts | `market`, `collection`, `implementation`, `payoutRelay`, `renderer`, `scoreRenderer`, `delivery`, `bid`, `reserved` |
+| Economics | `nftFeeBps`, `feeRecipient` |
+| Runtime commitments | One code hash for every listed deployed implementation |
+| ABI and schemas | Account/module interface versions, core/module/royalty interface IDs and all three module schema hashes |
+| Evidence | `bindingReadback`, `sourceVerificationStatus`, `sourceVerificationReferences` |
+| Dependency scope | `mutableDeploymentDependencies`, `dependencyScope`, `economicCore`, `firstPartyModules`, `presentation`, `optionalPeriphery` |
+
+The deployment contracts have no mutable administrative pointer. `mutableDeploymentDependencies` is scoped to those contracts. Per-action NFTs, royalty policies and reservation targets can have mutable assumptions and require individual assessment; the manifest says this explicitly. The script initially marks explorer source verification as not submitted. Update the published release record only after actual verification succeeds.
+
+## Later releases
+
+Compatible modules deploy at new addresses under the existing accepted core. Common accounting, lifecycle or authority changes deploy a new Market and collection with newly bound modules. Publish a separate manifest and require explicit consumer opt-in. Keep old manifests available.
+
+Migration is voluntary replacement using an old position's permitted exits. A holder cannot sweep fixed beneficiary collateral or other payees' credits. A helper calling a new factory becomes the issuer; any supported migration helper needs explicit issuer, backing, beneficiary and authorization semantics before use.

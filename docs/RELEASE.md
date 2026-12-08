@@ -1,3 +1,5 @@
+> Generation reference: this document describes the existing V1 deployment. The V2 candidate is documented in [docs/v2](v2/README.md). Historical deployment addresses and evidence below remain V1 records.
+
 # Release outcomes and scorecard (protocol `a8d925b`)
 
 **Status: outcomes O1 to O9 and the 0.05 ETH canary cap approved by the owner on 2026-12-07 ("Approve as written"). The owner accepted the stated reasons for the values that only increase the same day ("Accept those reasons").** It covers the code deployed on Sepolia on 2026-12-07 (`main` `f5ccdcd`, source identical to `a8d925b`): sales that sell the order's Actions token (D516), executed records (D517), Scores (D518 to D520) and the audit fixes (D521 to D524). The 2026-11-25 draft described covered purchases, which D516 removed. Amounts in the Sepolia column are test amounts, not launch settings.

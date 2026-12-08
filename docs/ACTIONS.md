@@ -1,3 +1,5 @@
+> Generation reference: this document describes the existing V1 deployment. The V2 candidate is documented in [docs/v2](v2/README.md). Historical deployment addresses and evidence below remain V1 records.
+
 # Actions and integration guide
 
 Every order runs one action implementation through `Order.execute(input)` and is owned through its Actions token. This guide covers the shipped implementations, the reservation interface, how to integrate them, and recovery. Which promise comes from where:

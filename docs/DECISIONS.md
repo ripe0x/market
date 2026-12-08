@@ -1,5 +1,29 @@
 # Decisions
 
+## V2 immutable action market, 2026-12-08
+
+These decisions implement the owner's approved redesign in `docs/v2/SPEC.md`. They apply to the new generation under `v2` source paths. Historical decisions, deployed addresses and V1 source remain intact.
+
+| ID | Decision | Reason and boundary |
+| --- | --- | --- |
+| D601 | Combine V2 factory, canonical membership and ERC721 ownership in `MarketV2`. | The compiled candidate fits the code-size limits. Internal mint and one ownership update path simplify authority and invalidation. |
+| D602 | Keep one isolated fixed implementation clone per action, with full readable immutable config. | The core stays independent of asset and operation type; funds and liabilities remain local. |
+| D603 | Put one native fixed ETH ownership ask on each live account. Add native purchase and purchase plus execution. | All supported operations become tradable through the same contract surface. Ownership trading no longer lives inside an NFT execution callback. |
+| D604 | Commit execution access, cancellation and ETH recovery policy at creation. Freeze closing holder and recovery beneficiary independently. | A conditional claim can be sold without granting unconditional collateral withdrawal. This supersedes D524's universal holder recovery rule for V2 only. |
+| D605 | Reserve acquisition ETH before external reads and settle into protected beneficiary credits. | Purchase price and refund cannot finance the operation being bought. Combined execution releases only its explicit execution value. |
+| D606 | Use a fixed stateless payout relay for credit and recovery withdrawals. | General payment recipients see the relay, while intentional operation calls retain account identity. |
+| D607 | Separate module call phases from acquisition and finalization; authenticate complete callback context and guard per account. | A bound module cannot invoke privileged mint, movement or closure through an account-originated call. Independent accounts remain composable. |
+| D608 | Split NFT delivery and NFT bid operations; use immutable module fee terms. | Delivery ownership purchase and funded NFT fills have explicit 100 bps default fees with a 100 bps maximum. Core, bid ownership resale and reserved ownership resale remain fee free. The mutable V1 FeeConfig is excluded from V2 deployment. |
+| D609 | Required native deductions and advertised royalties fail explicitly on invalid or unavailable required data. | Query failure never silently invents a zero deduction. Bound policy gas, bytes and total payout entries. |
+| D610 | Derive delivery lookup from custody, reservation lookup from target scope, and bid discovery from bounded module candidate pages. | Contracts get useful resource-specific discovery without a universal index or price ordering in the core. |
+| D611 | Keep completed tokens as transferable receipts; burn on canceled or finalized expired accounts. | Receipt ownership does not confer execution authority or rewrite frozen liabilities and recovery. |
+| D612 | Permit supported composition with other account owners, prohibit self ownership, and omit universal custody recovery. | D523's blanket recipient restriction does not apply to V2. A receiving application must explicitly support managing the position. First party delivery refuses live current-generation capability wrappers. |
+| D613 | Pin a stateless canonical renderer and preserve the approved artwork. Cache activation terms hash for bounded fallback identity reads. | V2 has no mutable metadata bootstrap; rendering failure stays outside economic authority. Optional Scores is not a required deployment. |
+| D614 | Deploy compatible module changes at new addresses; common rule changes use a new core and collection. | Existing commitments stay immutable. Migration uses permitted old exits and never overrides fixed collateral or third party credits. |
+| D615 | Preserve V1 source and tests, add V2 in versioned paths, and document exact verification separately. | Reviewers can assess a new generation without changing what historical deployed source or approvals meant. |
+| D616 | Keep passive ERC721 and ERC1155 receiver compatibility in the kernel, with no lifecycle authority. | Future modules can receive standard assets without another core generation; receipt itself does not promise asset recovery. |
+
+
 ## Audit B follow-up fixes, 2026-12-07
 
 | ID | Decision | Why and superseded boundary |
