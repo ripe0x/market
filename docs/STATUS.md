@@ -2,7 +2,7 @@
 
 ## Mainnet deployment, 2026-12-07
 
-Deployed from `main` `f5ccdcd` at the Sepolia addresses, blocks 26,583,073 to 26,583,182: nine creations and the renderer step, all succeeded, read back as in `DEPLOYMENT.md`. The owner approved RELEASE.md's outcomes, accepted launching without a human audit and skipped the canary, so the canary column stays empty. Not verified on Etherscan; no client manifest or indexer for mainnet.
+Deployed from `main` `f5ccdcd` at the Sepolia addresses, blocks 26,583,073 to 26,583,182: nine creations and the renderer step, all succeeded, read back as in `DEPLOYMENT.md`. The owner approved RELEASE.md's outcomes, accepted launching without a human audit and skipped the canary, so the canary column stays empty. All eleven contracts verified on Etherscan on 2026-12-08 (exact match). The client manifest lists all eleven; no mainnet indexer.
 
 ## Sepolia release and real-transaction lifecycle (D518 to D524), 2026-12-07
 
