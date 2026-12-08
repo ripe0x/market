@@ -1,0 +1,29 @@
+{
+  "png": {
+    "format": "PNG",
+    "width": 1600,
+    "height": 2240,
+    "frames": 1,
+    "bytes": 82554
+  },
+  "browser_gif": {
+    "format": "GIF",
+    "width": 1600,
+    "height": 2240,
+    "frames": 100,
+    "bytes": 7495616,
+    "loop": 0,
+    "frame_duration_ms": 200,
+    "total_duration_seconds": 20.0
+  },
+  "packaged_gif": {
+    "format": "GIF",
+    "width": 1600,
+    "height": 2240,
+    "frames": 100,
+    "bytes": 7513216,
+    "loop": 0,
+    "frame_duration_ms": 200,
+    "total_duration_seconds": 20.0
+  }
+}

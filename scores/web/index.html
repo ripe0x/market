@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scores</title>
+<style>
+:root{--bg:#f2f2f2;--panel:#e6e6e6;--ink:#1f1f1f;--ink2:#5c5c5c;--line:#c4c4c4;--accent:#1f1f1f}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--panel:#1d1d1d;--ink:#ececec;--ink2:#9a9a9a;--line:#383838;--accent:#ececec}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:1180px;margin:auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:14px}
+h1{font-size:20px;margin:0;font-weight:650;letter-spacing:.02em}
+nav{display:flex;gap:18px;font-size:14px}
+nav a{color:var(--ink2);text-decoration:none}nav a:hover{color:var(--ink)}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);font-weight:600;margin:44px 0 14px}
+.score{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:32px;align-items:start;margin-top:24px}
+.art{position:relative;background:var(--panel);padding:20px;display:grid;place-items:center}
+.art .frame{position:relative;width:min(100%,560px)}
+.art svg{display:block;width:100%;height:auto}
+.playhead{position:absolute;left:10%;right:10%;height:2px;background:#d23c2a;opacity:0;pointer-events:none;transition:opacity .2s}
+.playhead.on{opacity:.9}
+.panel{display:grid;gap:18px}
+form.find{display:flex;gap:8px}
+input,select,button,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);padding:10px 12px;border-radius:0;min-width:0}
+textarea{width:100%;min-height:84px;font:12px/1.4 ui-monospace,monospace}
+form.find input{flex:1}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--ink)}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid #d23c2a;outline-offset:2px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}
+dt{color:var(--ink2)}dd{margin:0;overflow-wrap:anywhere;font-family:ui-monospace,monospace;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink2)}
+.note{font-size:13px;color:var(--ink2);margin:0}
+.status{font-size:13px;min-height:1.4em;overflow-wrap:anywhere}
+.status.err{color:#c0392b}
+.claims{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.grid button{padding:0;border:0;background:none}
+.grid svg{display:block;width:100%;height:auto}
+.grid button.active{outline:2px solid var(--ink);outline-offset:2px}
+.loop{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:28px;align-items:start}
+.loop .art .frame{width:min(100%,360px)}
+.controls{display:grid;gap:10px}
+.controls label{display:grid;gap:4px;font-size:13px;color:var(--ink2)}
+progress{width:100%}
+details summary{cursor:pointer;font-size:14px;color:var(--ink2)}
+@media (max-width:760px){.score,.loop{grid-template-columns:1fr}.art{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Scores</h1>
+  <nav aria-label="Sections"><a href="#score">Score</a><a href="#collection">Collection</a><a href="#loop">Loop</a></nav>
+  <div class="row"><span class="note" id="network"></span><button id="connect">Connect wallet</button></div>
+</header>
+
+<section id="score" class="score" aria-label="Score">
+  <div class="art">
+    <div class="frame" id="frame"><div class="playhead" id="playhead" aria-hidden="true"></div></div>
+  </div>
+  <div class="panel">
+    <form class="find" id="find">
+      <label for="subject" class="note" hidden>Address or ENS name</label>
+      <input id="subject" placeholder="Address or ENS name" autocomplete="off" spellcheck="false" aria-label="Address or ENS name">
+      <button class="primary">View</button>
+    </form>
+    <div class="status" id="findStatus" role="status" aria-live="polite"></div>
+    <dl id="facts"></dl>
+
+    <div class="row" role="group" aria-label="Listen">
+      <button id="play" class="primary" aria-pressed="false">Play</button>
+      <label>Sound <select id="instrument"><option value="glass">Glass</option><option value="reed">Reed</option><option value="sine">Sine</option></select></label>
+    </div>
+    <p class="note" id="listen"></p>
+
+    <div class="row" role="group" aria-label="Image">
+      <label>Treatment <select id="treatment"><option value="canonical">Canonical</option><option value="neutral">Neutral</option><option value="bw">Black on white</option><option value="wb">White on black</option></select></label>
+      <button id="dlSvg">SVG</button>
+      <label>PNG <select id="pngWidth"><option>1600</option><option>2400</option><option>3200</option></select></label>
+      <button id="dlPng">PNG</button>
+      <label class="file">Import SVG <input id="importSvg" type="file" accept=".svg,image/svg+xml"></label>
+    </div>
+    <p class="note" id="importStatus" role="status" aria-live="polite"></p>
+
+    <div class="claims" id="claims" aria-live="polite"></div>
+    <div class="status" id="txStatus" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<h2 id="collection">Collection</h2>
+<p class="note" id="collectionNote"></p>
+<div class="grid" id="minted"></div>
+
+<h2 id="loop">Loop</h2>
+<section class="loop" aria-label="Looping preview and GIF export">
+  <div>
+    <div class="art"><div class="frame" id="loopFrame"></div></div>
+    <p class="note" id="loopStatus" aria-live="off"></p>
+  </div>
+  <div class="controls">
+    <label>Addresses <input id="count" type="number" min="12" max="512" value="100"></label>
+    <label>Frame duration (ms) <input id="duration" type="number" min="20" max="2000" step="10" value="200"></label>
+    <label>GIF size <select id="gifWidth"><option value="1600" selected>1600 × 2240</option><option value="2000">2000 × 2800</option><option value="2400">2400 × 3360</option></select></label>
+    <label>Treatment <select id="loopTreatment"><option value="canonical">Canonical</option><option value="neutral">Neutral</option><option value="bw">Black on white</option><option value="wb">White on black</option></select></label>
+    <div class="row"><button id="fresh">New addresses</button><button id="loopPlay" aria-pressed="true">Pause</button></div>
+    <button id="gif" class="primary">Export GIF</button>
+    <progress id="gifProgress" max="1" value="0" hidden></progress>
+    <p class="note">The GIF is an offchain presentation. Token images stay static SVG.</p>
+  </div>
+</section>
+<div class="grid" id="loopGrid" style="margin-top:16px"></div>
+</main>
+<!-- Approved generator (shared-phrases-0.1.0), byte-pinned UMD. Classic scripts run before the
+     module and set globals ActionsScore, ActionsPhrases, ScoreGIF. Order matters: phrase needs score. -->
+<script src="./score-engine.js"></script>
+<script src="./phrase-engine.js"></script>
+<script src="./score-gif.js"></script>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

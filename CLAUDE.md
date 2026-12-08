@@ -1,6 +1,6 @@
 # Market: project instructions
 
-Market is a permissionless, execution-agnostic Ethereum protocol in which every order is an order for an authorized contract action. `Market.create(spec, owner)` deploys an isolated `Order` clone whose code commits issuer, action implementation and its code hash, deadline and full config, and activates it in the same call. Every order is owned through its `Actions` ERC721 token: the owner cancels it and receives what the action pays or delivers to the owner. Every action implements `IAction`, decides who may execute, and runs through `Order.execute(input)`. Design the core contract-first; no salts, predicted addresses or client-shaped parameters (D514). Read `README.md`, then `docs/SPEC.md`, `docs/ACTIONS.md`, `docs/SECURITY.md`, `docs/DECISIONS.md` and `docs/STATUS.md`.
+Market is a permissionless, execution-agnostic Ethereum protocol in which every order is an order for an authorized contract action. `Market.create(spec, owner)` deploys an isolated `Order` clone whose code commits issuer, action implementation and its code hash, deadline and full config, and activates it in the same call. Every order is owned through its `Actions` ERC721 token: the owner cancels it and receives what the action pays or delivers to the owner. Every action implements `IAction`, decides who may execute, and runs through `Order.execute(input)`. Design the core contract-first; no salts, predicted addresses or client-shaped parameters (D514). Read `README.md`, then `docs/SPEC.md`, `docs/ACTIONS.md`, `docs/SECURITY.md`, `docs/DECISIONS.md`, `docs/STATUS.md` and, for the artwork and Scores, `docs/SCORES.md`.
 
 ## Layout
 
@@ -8,6 +8,7 @@ Market is a permissionless, execution-agnostic Ethereum protocol in which every 
 - `actions/` holds the shared implementations: `ActionBase`, `ExchangeAction` (sales and bids), `FeeConfig`, `CoveredNFTPurchase`, `ReservedAction`.
 - `reservations/` holds the proposed `IReservedActionTarget` and the `ReservedActionTarget` helper.
 - `periphery/` holds contracts Market never calls: `AcquireAndExecute`, `FillVerifier`, and the metadata source `ActionsMetadata` (mutable renderer, freezable) with `ActionsRenderer` (D515). `Actions` only reads `tokenURI` from it, with a built-in fallback.
+- `scores/` holds `ScoreRenderer` (the canonical address artwork, stateless) and `Scores` (one ERC721 per address; archives for executed orders), the web explorer with the vendored approved reference (`scores/web`, tests: `node --test scores/web/test/*.test.mjs`) and contract-rendered previews. The approved artwork handoff (normative reference, specs, oracle) is `docs/actions-scores-handoff/`; never edit it. See `docs/SCORES.md`.
 - `examples/` holds `Artwork`, a palette and renderer reservation target.
 - `test/` holds Foundry tests; shared setup in `test/utils/`.
 - `script/` holds `Deploy.s.sol` (dry run by default), `ActionsLifecycle.s.sol` (local simulated lifecycles) and `rehearse.sh` (local Anvil rehearsal).

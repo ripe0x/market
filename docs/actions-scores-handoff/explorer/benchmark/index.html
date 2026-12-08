@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5f5">
+  <meta name="description" content="Explore the Actions address score through its collection, phrase structure and print treatments.">
+  <title>Actions | Score study</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="samples.js" defer></script>
+  <script src="score-engine.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="studio">
+    <header class="masthead">
+      <div class="identity"><h1>Actions</h1><span>Score study</span></div>
+      <button type="button" id="export-svg" class="button button-dark">Export SVG</button>
+    </header>
+
+    <div class="viewbar">
+      <nav class="view-nav" aria-label="Views">
+        <button type="button" data-view="collection" aria-pressed="true">Collection</button>
+        <button type="button" data-view="study" aria-pressed="false">Study</button>
+        <button type="button" data-view="prints" aria-pressed="false">Prints</button>
+      </nav>
+      <div class="treatments" role="group" aria-label="Print treatment">
+        <button type="button" data-treatment="neutral" aria-pressed="true">Neutral</button>
+        <button type="button" data-treatment="bw" aria-pressed="false">Black on white</button>
+        <button type="button" data-treatment="wb" aria-pressed="false">White on black</button>
+      </div>
+    </div>
+
+    <div class="controlbar">
+      <form id="address-form" class="address-form" novalidate>
+        <label for="address-input">Address</label>
+        <div class="address-entry">
+          <input id="address-input" name="address" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="address-error" placeholder="0x…">
+          <button type="submit" class="button button-outline">Load</button>
+        </div>
+        <p id="address-error" class="field-error" role="alert"></p>
+      </form>
+      <div class="set-controls">
+        <button type="button" id="reference-set" class="button button-text">References</button>
+        <button type="button" id="new-set" class="button button-outline">New set</button>
+      </div>
+    </div>
+
+    <main id="main-content">
+      <section id="view-collection" class="view" aria-labelledby="collection-title">
+        <div class="section-heading">
+          <h2 id="collection-title">Collection <span id="collection-count">12</span></h2>
+          <p><span id="set-label">Reference set</span><span class="heading-separator">/</span>Choose a score to study</p>
+        </div>
+        <div id="collection-grid" class="collection-grid"></div>
+      </section>
+
+      <section id="view-study" class="view" aria-labelledby="study-title" hidden>
+        <div class="section-heading">
+          <h2 id="study-title">Study</h2>
+          <div class="sequence-controls" aria-label="Browse scores">
+            <button type="button" data-step="-1" class="button button-text">Previous</button>
+            <span class="sequence-position"></span>
+            <button type="button" data-step="1" class="button button-text">Next</button>
+          </div>
+        </div>
+        <div class="study-layout">
+          <div class="study-stage">
+            <figure class="study-figure">
+              <div id="study-art" class="study-art"></div>
+              <div id="phrase-rail" class="phrase-rail" aria-hidden="true" hidden></div>
+            </figure>
+          </div>
+          <aside class="study-notes">
+            <p class="eyebrow">Selected address</p>
+            <p id="selected-address" class="full-address"></p>
+            <p class="study-intro">A phrase, its shifted answer, and its return.</p>
+            <label class="checkbox-label" for="show-phrases">
+              <input id="show-phrases" type="checkbox">
+              <span>Show phrases</span>
+            </label>
+            <p id="phrase-key" class="phrase-key" hidden><b>A</b> Opening phrase<br><b>B</b> The same arrangement shifted</p>
+            <details id="score-details" class="score-details">
+              <summary>Read this score</summary>
+              <p>Long marks hold the dark structure. Brief marks print lighter.</p>
+              <p>The repeating phrase carries small changes from the address. The complete address remains in the marks.</p>
+              <button type="button" id="recover-address" class="button button-outline">Recover address</button>
+              <div id="recovery-result" class="recovery-result" role="status" aria-live="polite"></div>
+            </details>
+          </aside>
+        </div>
+      </section>
+
+      <section id="view-prints" class="view" aria-labelledby="prints-title" hidden>
+        <div class="section-heading">
+          <h2 id="prints-title">One score, three prints</h2>
+          <div class="sequence-controls" aria-label="Browse scores">
+            <button type="button" data-step="-1" class="button button-text">Previous</button>
+            <span class="sequence-position"></span>
+            <button type="button" data-step="1" class="button button-text">Next</button>
+          </div>
+        </div>
+        <div id="print-grid" class="print-grid"></div>
+        <p id="prints-address" class="prints-address"></p>
+      </section>
+
+      <div id="load-error" class="load-error" role="alert" hidden></div>
+    </main>
+
+    <footer class="footer">
+      <span>One system. Every address.</span>
+      <a href="../actions-score-renderer-v1.zip" download>Download renderer</a>
+    </footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="announcements" class="sr-only" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,297 @@
+{
+  "schema": "actions-shared-score-numeric-regressions-1",
+  "referenceVersion": "shared-phrases-0.1.0",
+  "description": "Reachable whole-address regressions for binary64 floor and half-tie rounding. All expected rest positions come from the frozen approved renderer. Generic correction tables cover a superset of reachable role combinations.",
+  "addresses": [
+    "0x3684a16755d9469e89137b97aa53182e3a059e47",
+    "0xce0190e5aaa77483a5f594205571de14b83ccdb1",
+    "0x3084a16700d9469e89000297cc53182eaa059e47",
+    "0x3084a1671dd9469e89020297665318003a059e47",
+    "0x3484a16709d9469e89f902977753992e3a059e47",
+    "0x3127104200cc26fdb000019c4a99e698a08432fb",
+    "0x3784a16700d9469e890001974a99182e3a059e47",
+    "0x3184a16709d9469e89f902977753992e3a059e47",
+    "0x3384a16709d9469e89f902977753992e3a059e47",
+    "0x3527104200cc26fdb000019c4a99e698a08432fb",
+    "0x3284a16700d9469e89010197075a182e3a059e47",
+    "0x3084a16700d9469e89010197075a182e3a059e47",
+    "0xcd0190e500a77483a5010120075ade14b83ccdb1"
+  ],
+  "cases": [
+    {
+      "kind": "rest-length",
+      "address": "0x3684a16755d9469e89137b97aa53182e3a059e47",
+      "measure": 0,
+      "voice": 2,
+      "expected": {
+        "y": 23,
+        "h": 5
+      },
+      "naiveRationalLength": 6,
+      "parameters": {
+        "byte4": 85,
+        "byte12": 170,
+        "height": 60,
+        "contourIndex": 2,
+        "multiplierPercent": 100
+      }
+    },
+    {
+      "kind": "rest-length",
+      "address": "0xce0190e5aaa77483a5f594205571de14b83ccdb1",
+      "measure": 0,
+      "voice": 1,
+      "expected": {
+        "y": 23,
+        "h": 5
+      },
+      "naiveRationalLength": 6,
+      "parameters": {
+        "byte4": 170,
+        "byte12": 85,
+        "height": 60,
+        "contourIndex": 2,
+        "multiplierPercent": 100
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0x3084a16700d9469e89000297cc53182eaa059e47",
+      "measure": 0,
+      "voice": 5,
+      "expected": {
+        "y": 24,
+        "h": 13
+      },
+      "naiveRationalStart": 25,
+      "parameters": {
+        "silenceNumerator": 13005,
+        "qKey": 65025,
+        "byte9": 0,
+        "centerIndex": 2,
+        "personalByte": 170,
+        "height": 60
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0x3084a1671dd9469e89020297665318003a059e47",
+      "measure": 0,
+      "voice": 4,
+      "expected": {
+        "y": 19,
+        "h": 13
+      },
+      "naiveRationalStart": 20,
+      "parameters": {
+        "silenceNumerator": 34578,
+        "qKey": 86700,
+        "byte9": 2,
+        "centerIndex": 2,
+        "personalByte": 0,
+        "height": 60
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0x3484a16709d9469e89f902977753992e3a059e47",
+      "measure": 2,
+      "voice": 3,
+      "expected": {
+        "y": 161,
+        "h": 7
+      },
+      "naiveRationalStart": 162,
+      "parameters": {
+        "silenceNumerator": 33456,
+        "qKey": 98175,
+        "byte9": 249,
+        "centerIndex": 1,
+        "personalByte": 153,
+        "height": 36
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0x3127104200cc26fdb000019c4a99e698a08432fb",
+      "measure": 1,
+      "voice": 1,
+      "expected": {
+        "y": 81,
+        "h": 13
+      },
+      "naiveRationalStart": 82,
+      "parameters": {
+        "silenceNumerator": 46155,
+        "qKey": 98175,
+        "byte9": 0,
+        "centerIndex": 1,
+        "personalByte": 153,
+        "height": 48
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0x3784a16700d9469e890001974a99182e3a059e47",
+      "measure": 3,
+      "voice": 1,
+      "expected": {
+        "y": 230,
+        "h": 17
+      },
+      "naiveRationalStart": 231,
+      "parameters": {
+        "silenceNumerator": 46155,
+        "qKey": 98175,
+        "byte9": 0,
+        "centerIndex": 1,
+        "personalByte": 153,
+        "height": 60
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0x3184a16709d9469e89f902977753992e3a059e47",
+      "measure": 2,
+      "voice": 3,
+      "expected": {
+        "y": 142,
+        "h": 15
+      },
+      "naiveRationalStart": 143,
+      "parameters": {
+        "silenceNumerator": 33456,
+        "qKey": 98175,
+        "byte9": 249,
+        "centerIndex": 1,
+        "personalByte": 153,
+        "height": 72
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0x3384a16709d9469e89f902977753992e3a059e47",
+      "measure": 2,
+      "voice": 3,
+      "expected": {
+        "y": 133,
+        "h": 23
+      },
+      "naiveRationalStart": 134,
+      "parameters": {
+        "silenceNumerator": 33456,
+        "qKey": 98175,
+        "byte9": 249,
+        "centerIndex": 1,
+        "personalByte": 153,
+        "height": 84
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0x3527104200cc26fdb000019c4a99e698a08432fb",
+      "measure": 3,
+      "voice": 1,
+      "expected": {
+        "y": 198,
+        "h": 27
+      },
+      "naiveRationalStart": 199,
+      "parameters": {
+        "silenceNumerator": 46155,
+        "qKey": 98175,
+        "byte9": 0,
+        "centerIndex": 1,
+        "personalByte": 153,
+        "height": 96
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0x3284a16700d9469e89010197075a182e3a059e47",
+      "measure": 2,
+      "voice": 2,
+      "expected": {
+        "y": 153,
+        "h": 13
+      },
+      "naiveRationalStart": 154,
+      "parameters": {
+        "silenceNumerator": 63240,
+        "qKey": 115311,
+        "byte9": 1,
+        "centerIndex": 1,
+        "personalByte": 90,
+        "height": 48
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0x3084a16700d9469e89010197075a182e3a059e47",
+      "measure": 0,
+      "voice": 2,
+      "expected": {
+        "y": 26,
+        "h": 17
+      },
+      "naiveRationalStart": 27,
+      "parameters": {
+        "silenceNumerator": 63240,
+        "qKey": 115311,
+        "byte9": 1,
+        "centerIndex": 1,
+        "personalByte": 90,
+        "height": 60
+      }
+    },
+    {
+      "kind": "rest-start",
+      "address": "0xcd0190e500a77483a5010120075ade14b83ccdb1",
+      "measure": 3,
+      "voice": 1,
+      "expected": {
+        "y": 198,
+        "h": 27
+      },
+      "naiveRationalStart": 199,
+      "parameters": {
+        "silenceNumerator": 63240,
+        "qKey": 115311,
+        "byte9": 1,
+        "centerIndex": 1,
+        "personalByte": 90,
+        "height": 96
+      }
+    }
+  ],
+  "scalarOnlyPatterns": [
+    {
+      "qKey": 56355,
+      "centerIndex": 2,
+      "personalByte": 210,
+      "height": 60,
+      "reason": "With centerIndex 2, reachable roles select contour 2 or 3. Here silenceNumerator is at most 4335, so a 60 unit measure produces a rest shorter than 4 units and it is removed."
+    },
+    {
+      "qKey": 115311,
+      "centerIndex": 1,
+      "personalByte": 90,
+      "height": 36,
+      "reason": "These centerIndex 1 cases reach the 0.64 amount cap. Only the full multiplier gives an odd rest length at this height. The permitted edge clamp maps both the rational and binary64 rounded starts to the same upper boundary."
+    },
+    {
+      "qKey": 115311,
+      "centerIndex": 1,
+      "personalByte": 90,
+      "height": 72,
+      "reason": "These centerIndex 1 cases reach the 0.64 amount cap. At height 72 all possible nonzero rest lengths are even, and height times the exact middle is the integer 42, so there is no half tie."
+    },
+    {
+      "qKey": 115311,
+      "centerIndex": 1,
+      "personalByte": 90,
+      "height": 84,
+      "reason": "These centerIndex 1 cases reach the 0.64 amount cap. Only the full multiplier gives an odd rest length at this height. The permitted edge clamp maps both the rational and binary64 rounded starts to the same upper boundary."
+    }
+  ]
+}

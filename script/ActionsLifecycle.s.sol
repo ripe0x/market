@@ -14,7 +14,7 @@ import {Artwork} from "../examples/Artwork.sol";
 import {TestNFT, RoyaltyNFT} from "../test/utils/Mocks.sol";
 
 /// @title ActionsLifecycle
-/// @notice A local, simulated end-to-end walk of the owned-orders protocol that prints every
+/// @notice A local, simulated end-to-end walk of the protocol that prints every
 /// receipt (premium, execution price, fee, royalty, refund, recovery, credits). It deploys the
 /// whole system and example assets in memory and drives real parties with cheatcodes, so it
 /// broadcasts nothing and never touches a chain. Run it as a plain simulation:
@@ -155,7 +155,7 @@ contract ActionsLifecycle is Script {
         console.log("  underlying order", address(und));
         console.log("  Actions token owned by issuer:", actions.ownerOf(tokenId) == issuer);
 
-        // issuer lists the Actions token via an exchange sale (the wrapper)
+        // issuer escrows the Actions token in a second sale order
         uint256 premium = 2 ether;
         Order listing = _listActionsToken(issuer, tokenId, premium);
         ExchangeAction.Quote memory lq =

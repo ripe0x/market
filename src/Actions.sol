@@ -28,9 +28,10 @@ interface IActionRoyalty {
 /// @notice ERC721 ownership of every order. The token id is the order's address. The
 /// order mints it once while activating and burns it when canceled or expired. An executed
 /// order keeps its token as a freely transferable record that carries no authority over the
-/// order: the residual was fixed when it ended. Until the first transfer the owner is derived
-/// (the issuer of a live or executed order), so a mint to the issuer writes only the balance.
-/// A token moves only while its order is live or executed, and never to the order itself.
+/// order: the residual was fixed when it ended. A mint to the issuer writes only the balance:
+/// until that token's first transfer its owner is derived (the issuer of a live or executed
+/// order). A token moves only while its order is live or executed, never to the order itself,
+/// and into another Market order only as that order's escrow while it activates.
 contract Actions is ERC721, IERC2981 {
     using Strings for uint256;
     using Strings for address;
@@ -41,7 +42,13 @@ contract Actions is ERC721, IERC2981 {
 
     /// @dev Gas an action's royalty answer may use, so a hostile action cannot block a sale.
     uint256 private constant ROYALTY_GAS = 100_000;
+    /// @dev Gas kept back from the metadata source so `defaultURI` can still answer when the
+    /// source uses all it is given. It does not bound the cost of copying a huge answer back, so
+    /// `metadata` must be a source like ActionsMetadata that calls any untrusted renderer itself.
+    uint256 private constant FALLBACK_GAS = 500_000;
 
+    /// @notice ERC-4906.
+    event MetadataUpdate(uint256 _tokenId);
     /// @notice ERC-4906.
     event BatchMetadataUpdate(uint256 fromTokenId, uint256 toTokenId);
 
@@ -63,49 +70,68 @@ contract Actions is ERC721, IERC2981 {
         return id == bytes4(0x49064906) || id == type(IERC2981).interfaceId || super.supportsInterface(id);
     }
 
+    /// @notice The order a token id names. Reverts unless Market created it.
     function orderOf(uint256 id) public view returns (Order) {
         if (id > type(uint160).max || !market.isOrder(address(uint160(id)))) revert NotOrder();
         return Order(payable(address(uint160(id))));
     }
 
+    /// @notice Whether the token's order is Live, idle and unexpired.
     function isLive(uint256 id) external view returns (bool) {
         return orderOf(id).isLive();
     }
 
+    /// @notice Only the order, while it activates, and never to a Market order. A mint to the
+    /// issuer stores no owner.
     function mint(address to, uint256 id) external {
         Order order = orderOf(id);
         if (msg.sender != address(order) || order.phase() != Phase.Activating) revert NotOrder();
+        // An order owning an order (itself included) may have no way to act for it.
+        if (market.isOrder(to)) revert InvalidTransfer();
         if (to != order.issuer()) return _mint(to, id);
         _increaseBalance(to, 1);
         emit Transfer(address(0), to, id);
     }
 
     /// @notice Only the order, while its bound action executes (`Order.transferOwnership`). Moves
-    /// the token without approval; the zero address and the order itself are refused.
+    /// the token without approval; the zero address and every Market order are refused.
     function move(uint256 id, address to) external {
         Order order = orderOf(id);
         if (msg.sender != address(order) || order.phase() != Phase.Executing) revert NotOrder();
-        if (to == address(0) || to == address(order)) revert InvalidTransfer();
+        if (to == address(0) || market.isOrder(to)) revert InvalidTransfer();
         super._update(to, id, address(0));
     }
 
-    /// @notice ERC-2981, answered by the order's action while the order is Live. An executed
-    /// order's kept token, no answer, a revert, an answer above the price or one with no receiver
-    /// gives no royalty.
+    /// @notice ERC-2981, answered by the order's action while the order is Live, capped at the
+    /// price. An executed order's token, no answer, a revert or one with no receiver gives no
+    /// royalty.
     function royaltyInfo(uint256 id, uint256 price) external view returns (address receiver, uint256 amount) {
         Order order = orderOf(id);
         if (order.state() != OrderState.Live) return (address(0), 0);
         try IActionRoyalty(order.action()).royaltyOf{gas: ROYALTY_GAS}(address(order), price) returns (
             address r, uint256 a
         ) {
-            if (r != address(0) && a <= price) return (r, a);
+            if (r != address(0)) return (r, a < price ? a : price);
         } catch {}
     }
 
-    /// @notice Only the order, as it is canceled or expires, while still Live. Returns the owner
-    /// it burned from.
+    /// @notice Only the order, as its execution completes. The token stays with its owner as a
+    /// record; its metadata status changes to executed (ERC-4906). Returns that owner.
+    function executed(uint256 id) external returns (address) {
+        Order order = orderOf(id);
+        if (msg.sender != address(order) || order.phase() != Phase.Executing) revert NotOrder();
+        emit MetadataUpdate(id);
+        return ownerOf(id);
+    }
+
+    /// @notice Only the order, as it is canceled or expires: Idle and still Live. Its action, which
+    /// calls out as the order only while executing or releasing, can never burn it. Returns the
+    /// owner it burned from.
     function burn(uint256 id) external returns (address from) {
-        if (msg.sender != address(orderOf(id))) revert NotOrder();
+        Order order = orderOf(id);
+        if (msg.sender != address(order) || order.phase() != Phase.Idle || order.state() != OrderState.Live) {
+            revert NotOrder();
+        }
         from = _update(address(0), id, address(0));
         if (from == address(0)) revert ERC721NonexistentToken(id);
     }
@@ -119,23 +145,31 @@ contract Actions is ERC721, IERC2981 {
         }
     }
 
-    /// @dev Transfers only; mint is lazy and burn needs no gate, so neither derives the owner here.
+    /// @dev Gates transfers only. A burn has a zero `to`; a mint runs before the order is Live,
+    /// when its token has no owner. A token enters another Market order only as that order's
+    /// escrow: while it activates, moved by its own action with the holder's approval. Whether
+    /// that action ever releases it is the action's own behavior, not checked here.
     function _update(address to, uint256 id, address auth) internal override returns (address) {
         if (to != address(0) && _ownerOf(id) != address(0)) {
             Order order = orderOf(id);
             if (to == address(order) || !(order.isLive() || order.state() == OrderState.Completed)) {
                 revert InvalidTransfer();
             }
+            if (market.isOrder(to)) {
+                Order holder = Order(payable(to));
+                if (holder.phase() != Phase.Activating || _msgSender() != holder.action()) revert InvalidTransfer();
+            }
         }
         return super._update(to, id, auth);
     }
 
-    /// @notice The metadata source's answer, or `defaultURI` if it has none, reverts or answers
-    /// empty, so a broken renderer never breaks the token.
+    /// @notice The metadata source's answer, or `defaultURI` if it has none, reverts, answers
+    /// empty or the call has too little gas for both, so a broken renderer never breaks the token.
     function tokenURI(uint256 id) public view override returns (string memory) {
         _requireOwned(id);
-        if (address(metadata) != address(0)) {
-            try metadata.tokenURI(id) returns (string memory uri) {
+        uint256 g = gasleft();
+        if (address(metadata) != address(0) && g > FALLBACK_GAS) {
+            try metadata.tokenURI{gas: g - FALLBACK_GAS}(id) returns (string memory uri) {
                 if (bytes(uri).length != 0) return uri;
             } catch {}
         }

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Rehearses the unified-actions deployment and a full lifecycle on a throwaway anvil. It
+# Rehearses the deployment and a full lifecycle on a throwaway anvil. It
 # broadcasts script/Deploy.s.sol and its examples() from anvil's unlocked default account, then
 # simulates script/ActionsLifecycle.s.sol (self-contained: it deploys its own system and example
 # assets and prints every receipt). By default anvil runs with NO fork, so nothing reaches any
-# public chain; the lifecycle is a simulation and broadcasts nothing. Finally the fork is stopped.
+# public chain; the lifecycle is a simulation and broadcasts nothing. Anvil is stopped on exit.
 # Usage: script/rehearse.sh [fork-rpc-url] [port]
 #   default: plain local anvil, no fork
 #   fork:    script/rehearse.sh https://mainnet.gateway.tenderly.co

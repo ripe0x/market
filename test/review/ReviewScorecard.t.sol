@@ -182,7 +182,7 @@ contract ReviewScorecard is Test {
         assertEq(nft.ownerOf(3), buyer);
     }
 
-    // ---------- Edge: an Actions listing cannot close via release after the underlying expires ----
+    // ---------- Edge: an Actions listing's release recovers the NFT after the underlying expires ----
     function test_actions_listing_release_after_underlying_expires() public {
         NFT nft = new NFT();
         nft.mint(issuer, 9);
@@ -220,7 +220,7 @@ contract ReviewScorecard is Test {
         assertEq(uint8(l.state()), uint8(OrderState.Canceled));
 
         vm.prank(issuer);
-        vm.expectRevert(abi.encodeWithSignature("ERC721NonexistentToken(uint256)", actId));
         l.release(issuer, "");
+        assertEq(nft.ownerOf(9), issuer, "the listing's residual recovers the underlying NFT");
     }
 }

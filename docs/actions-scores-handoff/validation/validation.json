@@ -1,0 +1,80 @@
+{
+  "status": "PASS",
+  "sourceSha256": {
+    "dist/score-engine.js": "5f56162837d8d1aee2cc4e686313e81f73752e722b16d0a5ee1f5206b30d1fe9",
+    "dist/score-system.js": "0b73fd6683584bfb56af0a8d5b4631cba1fb45cbd79eb1d8c5eb8e1de38e2536",
+    "reference/score.py": "8aa9f2eb40f988f5ad6032ff4aaadbd1abcb4bc4503657a5bd87ff1d0878aee4",
+    "reference/render.py": "99d166c771a24e0d59bf4abf62209b12e400c4c12cd26efb9bcaa1e5d05fca06",
+    "dist/phrase-engine.js": "4ec30c70b6f194ca6d878dc16a076fbe61d74e0653633d53714b0e8b47e1f7e2"
+  },
+  "checks": {
+    "strictSVGs": 2372,
+    "nativeRecoveries": 2364,
+    "exactReproductions": 2364,
+    "repeatedRenders": 2364,
+    "originalStatesPreserved": 591,
+    "anchorVoicesUncut": 591,
+    "paletteGeometryMatches": 1773,
+    "boundedRestStructures": 591,
+    "audioSchedules": 591,
+    "rasterPixelsCompared": 113928,
+    "tamperedSVGsRejected": 12,
+    "invalidInputsRejected": 9
+  },
+  "engineVersion": "shared-phrases-0.1.0",
+  "distinctAddresses": 591,
+  "fixtureGroups": {
+    "prefixes": 256,
+    "edges": 4,
+    "originals": 12,
+    "unselected": 320
+  },
+  "metrics": {
+    "coverage": {
+      "min": 0.09966666666666668,
+      "max": 0.6518333333333334
+    },
+    "retainedSourceInk": {
+      "min": 0.5301464254952627,
+      "max": 1
+    },
+    "svgBytes": {
+      "min": 1976,
+      "max": 7370
+    },
+    "rectangles": {
+      "min": 80,
+      "max": 322
+    },
+    "inkPaths": {
+      "max": 3
+    },
+    "accentedAddresses": 293
+  },
+  "invariants": {
+    "sourceLanePitch": 4,
+    "sourceMarkWidth": 3.2,
+    "canvas": [
+      300,
+      420
+    ],
+    "field": [
+      30,
+      48,
+      240,
+      312
+    ],
+    "transform": "translate(30 48) scale(0.9375 1.04)",
+    "neutralInk": [
+      "#999999",
+      "#2b2b2b"
+    ],
+    "maxSVGElements": 6
+  },
+  "limitations": [
+    "Native exported SVG grammar only; no optical raster recovery.",
+    "This validates JavaScript and SVG output, not a Solidity port or gas usage.",
+    "Collection samples are deterministic test addresses, not a measured distribution of future mints."
+  ],
+  "elapsedMs": 3990
+}

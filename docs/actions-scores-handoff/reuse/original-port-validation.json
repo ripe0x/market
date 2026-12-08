@@ -1,0 +1,66 @@
+{
+  "release": "Actions score renderer v1",
+  "blockchainDeployment": null,
+  "sourceSha256": "21f663489b2588e4063832445d361dc142c05dd9bddbc0ed1b610b2f83c44b81",
+  "canvas": {
+    "width": 300,
+    "height": 420,
+    "field": {
+      "x": 30,
+      "y": 48,
+      "width": 240,
+      "height": 312
+    },
+    "margins": {
+      "left": 30,
+      "right": 30,
+      "top": 48,
+      "bottom": 60
+    }
+  },
+  "solidityTests": {
+    "passed": 8,
+    "failed": 0,
+    "referenceAddresses": 497,
+    "exactSVGComparisons": 1491,
+    "fixtureSha256": "9a88354f2c74d0a625b9339d52d042f5c081e83c2ed46a8e13e2738e927b9f49"
+  },
+  "browserEngineTests": {
+    "referenceAddresses": 86,
+    "SVGsRecovered": 258,
+    "legacyLayoutRecovery": "passed",
+    "modifiedTransform": "rejected"
+  },
+  "svgBytesInFixtureCorpus": {
+    "min": 792,
+    "max": 2598
+  },
+  "runtimeBytes": 3834,
+  "renderingGas": {
+    "scope": "Warm external call in a fresh frame, including call and return ABI handling. Excludes transaction base cost and NFT metadata encoding. Corpus measurements, not an absolute worst-case proof.",
+    "treatments": {
+      "Neutral": {
+        "fixture_count": 497,
+        "runtime_bytes": 3834,
+        "min_gas": 994928,
+        "mean_gas": 1282140,
+        "max_gas": 1650209
+      },
+      "BlackOnWhite": {
+        "fixture_count": 497,
+        "runtime_bytes": 3834,
+        "min_gas": 537672,
+        "mean_gas": 749640,
+        "max_gas": 1052950
+      },
+      "WhiteOnBlack": {
+        "fixture_count": 497,
+        "runtime_bytes": 3834,
+        "min_gas": 537696,
+        "mean_gas": 749664,
+        "max_gas": 1052974
+      }
+    }
+  },
+  "marketplaceIngestionTested": false
+}

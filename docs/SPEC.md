@@ -70,6 +70,7 @@ Neither the issuer, the owner nor the residual can make arbitrary calls as the o
 - `releaseCredit(beneficiary)`: anyone pays a beneficiary its whole credit.
 - `withdrawCredit(recipient)`: a beneficiary sends its own credit anywhere.
 - `withdrawSurplus(recipient, amount)`: the residual takes free ETH once the order has ended.
+- `forwardSurplus()`: once the order has ended and its residual is a Market order, anyone sends the whole free balance to that residual (D522).
 
 Each debits before the transfer, runs in phase Withdrawing and reverts on failure, restoring the liability. Credits survive every terminal state. An ETH transfer with empty calldata still calls the receiver with the order as `msg.sender`.
 
@@ -111,7 +112,7 @@ Anyone can call an action directly with any arguments. An implementation must au
 
 - `FillVerifier`: transient snapshot and outcome checks a caller can use around an execution.
 - `ActionsMetadata`: the deployed metadata source. A two-step admin may replace its renderer until `freeze()`, which is permanent (D515).
-- `ActionsRenderer`: JSON with an SVG card from live state for the shipped actions; any other action is labelled "Unrecognized action".
+- `ActionsRenderer`: the same JSON for every order, from the order alone (D519): name "Market Action 0x…", the core's description, the score of the order's address as the image, and issuer, action and status traits. It knows no action.
 
 ## Toolchain
 

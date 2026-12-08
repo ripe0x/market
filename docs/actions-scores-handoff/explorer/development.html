@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f7">
+  <meta name="description" content="A generative score for every address.">
+  <title>Actions / Scores</title>
+  <link rel="stylesheet" href="collection.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="./">Actions <span>Scores</span></a>
+    <button type="button" class="text-button" id="importSVG">Read an SVG</button>
+  </header>
+  <main>
+    <h1 class="sr-only">Actions Scores</h1>
+    <div class="controls">
+      <form class="address-form" id="addressForm" novalidate>
+        <label for="addressInput">Any Ethereum address</label>
+        <div class="address-entry"><input type="text" id="addressInput" name="address" placeholder="0x…" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="status"><button type="submit">Load</button></div>
+      </form>
+      <div class="treatment-control"><label for="treatment">Impression</label><select id="treatment"><option value="canonical">Score palette</option><option value="neutral">Neutral gray</option><option value="bw">Black on white</option><option value="wb">White on black</option></select></div>
+    </div>
+    <div class="viewbar">
+      <nav class="view-tabs" aria-label="View"><button type="button" data-view="collection" aria-pressed="true">Collection</button><button type="button" data-view="saved" aria-pressed="false">Saved reference</button><button type="button" data-view="compare" aria-pressed="false">Compare</button></nav>
+      <div class="tool-buttons" aria-label="Selected score"><button type="button" id="listen" aria-pressed="false">Listen</button><button type="button" id="downloadSVG">SVG</button><button type="button" id="downloadPNG">PNG 1600</button></div>
+    </div>
+    <div class="selection-line"><p class="selected-summary" id="selectedSummary"></p><button type="button" class="text-button" id="returnToCollection" hidden>Return to collection output</button></div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <section class="collection-section" id="collectionView" aria-labelledby="collectionTitle">
+      <div class="focus-study"><div class="art" id="focusArt" role="img"></div><div class="focus-reading"><p class="eyebrow">Selected score</p><h2 id="focusTitle"></h2><p class="focus-description" id="focusDescription"></p><p class="focus-address" id="focusAddress"></p><button type="button" class="text-button" id="compareSelected">Compare with saved reference</button></div></div>
+      <div class="collection-header">
+        <div><h2 id="collectionTitle">Unselected addresses</h2><p class="collection-stats" id="collectionStats"></p></div>
+        <div class="collection-actions"><label class="sr-only" for="dataset">Address set</label><select id="dataset"><option value="original">Original 12</option><option value="unselected" selected>Unselected 100</option></select><button type="button" id="nextSet">Next set</button></div>
+      </div>
+      <div class="collection-grid" id="collectionGrid" aria-busy="true"></div>
+    </section>
+    <section id="compareView" hidden aria-label="Saved reference and current score comparison">
+      <div class="comparison-grid">
+        <figure><figcaption>Saved reference</figcaption><div class="art" id="baselineArt" role="img"></div><p class="comparison-result">Original composition</p></figure>
+        <figure><figcaption id="comparisonTitle">Current score</figcaption><div class="art" id="collectionArt" role="img"></div><p class="comparison-result" id="comparisonResult"></p></figure>
+      </div>
+      <p class="compare-address" id="compareAddress"></p>
+    </section>
+    <details class="gif-section">
+      <summary>Export a collection GIF</summary>
+      <p>100 unselected outputs. 1600 × 2240 pixels. Each holds for 0.2 seconds, then the sequence repeats.</p>
+      <div class="gif-actions"><button type="button" id="downloadGIF">Generate GIF</button><button type="button" id="cancelGIF" hidden>Cancel</button></div>
+      <div id="gifProgressArea" hidden><progress id="gifProgress" max="100" value="0" aria-label="GIF export progress"></progress><p id="gifStatus" role="status" aria-live="polite"></p></div>
+    </details>
+    <footer><p>One address. One score.</p><div><a href="benchmark/">Saved reference explorer</a></div></footer>
+  </main>
+  <input type="file" id="importFile" accept=".svg,image/svg+xml" hidden>
+  <script src="../reference/score-engine.js"></script>
+  <script src="../reference/phrase-engine.js"></script>
+  <script src="../reference/samples.js"></script>
+  <script src="../reference/score-gif.js"></script>
+  <script src="collection-app.js"></script>
+</body>
+</html>

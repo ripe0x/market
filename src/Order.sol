@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import {Actions} from "./Actions.sol";
+import {Actions, IOrderRegistry} from "./Actions.sol";
 
 enum OrderState {
     None,
@@ -11,8 +11,8 @@ enum OrderState {
     Expired
 }
 
-/// @notice What the order is doing within the current transaction. Every state-changing entry
-/// point requires Idle, so an order never runs two operations at once.
+/// @notice What the order is doing within the current transaction. Execution, cancel, expiry,
+/// release and withdrawals each require Idle, so an order never runs two operations at once.
 enum Phase {
     Idle,
     Activating,
@@ -49,8 +49,8 @@ interface IAction {
         bytes calldata input
     ) external returns (bool complete, bytes memory result);
 
-    /// @notice Clean up backing of an ended order. `recipient` is the ending owner unless that
-    /// owner itself called and chose another. The action decides whose asset goes where.
+    /// @notice Clean up backing of an ended order. `recipient` is the order's residual unless the
+    /// residual itself called and chose another. The action decides whose asset goes where.
     function onRelease(
         address actor,
         address recipient,
@@ -149,8 +149,9 @@ contract Order {
 
     // ---- views ----
 
-    /// @notice Current owner of a live order. After execution, the holder of its kept Actions token,
-    /// which gives no authority: the residual is fixed when the order ends.
+    /// @notice Current owner of a live order. After execution, the holder of its Actions token,
+    /// which gives no authority: the residual is fixed when the order ends. Reverts for a canceled
+    /// or expired order, whose Actions token is burned.
     function owner() public view returns (address) {
         return actions.ownerOf(tokenId());
     }
@@ -162,6 +163,7 @@ contract Order {
         return e == address(0) ? issuer() : e;
     }
 
+    /// @notice ETH held that is not credited to anyone.
     function freeBalance() public view returns (uint256) {
         return address(this).balance - totalCredits;
     }
@@ -195,6 +197,9 @@ contract Order {
         emit Activated(owner_, terms);
     }
 
+    /// @notice Run the action once for the caller. Anyone may call; the action decides who may
+    /// execute. ETH sent joins the order's balance. The order ends when the action reports
+    /// completion.
     function execute(bytes calldata input) external payable returns (bytes memory result) {
         _requireIdle();
         if (state != OrderState.Live) revert WrongState();
@@ -223,14 +228,17 @@ contract Order {
         emit Canceled(msg.sender);
     }
 
+    /// @notice Anyone ends a live order whose deadline has passed.
     function finalizeExpiry() external {
         _requireIdle();
         if (state != OrderState.Live) revert WrongState();
-        if (deadline() == 0 || !isExpired()) revert NotExpired();
+        if (!isExpired()) revert NotExpired();
         _end(OrderState.Expired);
         emit Expired();
     }
 
+    /// @notice Have the action clean up an ended order's backing. Anyone may call with the residual
+    /// as `recipient`; only the residual may name another.
     function release(address recipient, bytes calldata input) external returns (bytes memory result) {
         _requireIdle();
         address r = residual();
@@ -249,6 +257,9 @@ contract Order {
 
     // ---- action authority ----
 
+    /// @notice The bound action makes a call from this order, during an execution or a release. A
+    /// release sends no ETH; an execution sends at most the free balance. A failed call reverts
+    /// with the target's revert data.
     function call(address target, uint256 value, bytes calldata data) external returns (bytes memory ret) {
         Phase p = phase;
         if (msg.sender != action() || (p != Phase.Executing && p != Phase.Releasing)) revert Unauthorized();
@@ -264,13 +275,15 @@ contract Order {
     }
 
     /// @notice The bound action moves this order's Actions token to `to` during an execution: a
-    /// sale action sells the order's Actions token this way. No approval is needed and the order
-    /// stays Live; `to` may not be zero or the order itself.
+    /// sale action sells the order's Actions token this way. No approval is needed and the order's
+    /// state does not change; `to` may not be zero or the order itself.
     function transferOwnership(address to) external {
         if (msg.sender != action() || phase != Phase.Executing) revert Unauthorized();
         actions.move(tokenId(), to);
     }
 
+    /// @notice The bound action sets aside `amount` of the free balance for `beneficiary`, during
+    /// an execution. A credit leaves only through `releaseCredit` or `withdrawCredit`.
     function credit(address beneficiary, uint256 amount) external {
         if (msg.sender != action() || phase != Phase.Executing) revert Unauthorized();
         if (beneficiary == address(0)) revert ZeroAddress();
@@ -282,14 +295,17 @@ contract Order {
 
     // ---- withdrawals ----
 
+    /// @notice Anyone sends `beneficiary` its whole credit.
     function releaseCredit(address beneficiary) external {
         _withdrawCredit(beneficiary, beneficiary);
     }
 
+    /// @notice The caller sends its whole credit to `recipient`.
     function withdrawCredit(address recipient) external {
         _withdrawCredit(msg.sender, recipient);
     }
 
+    /// @notice The residual of an ended order withdraws ETH that is not credited to anyone.
     function withdrawSurplus(address recipient, uint256 amount) external {
         _requireIdle();
         if (msg.sender != residual()) revert Unauthorized();
@@ -297,6 +313,19 @@ contract Order {
         if (amount > freeBalance()) revert EncumberedBalance();
         _send(recipient, amount);
         emit SurplusWithdrawn(recipient, amount);
+    }
+
+    /// @notice Anyone may send an ended order's free ETH to its residual when that residual is
+    /// itself an order: an order holding another order's Actions token cannot call
+    /// `withdrawSurplus` itself, so the ETH moves up to where that order's own residual can reach
+    /// it. Any other residual keeps choosing its recipient through `withdrawSurplus`.
+    function forwardSurplus() external {
+        _requireIdle();
+        address r = residual();
+        if (!IOrderRegistry(market).isOrder(r)) revert Unauthorized();
+        uint256 amount = freeBalance();
+        _send(r, amount);
+        emit SurplusWithdrawn(r, amount);
     }
 
     function _withdrawCredit(address beneficiary, address recipient) private {
@@ -331,10 +360,10 @@ contract Order {
     // ---- internals ----
 
     /// @dev Records the ending owner when it is not the issuer, then enters the terminal state.
-    /// An executed order keeps its Actions token as a record that stays with that owner; cancel
-    /// and expiry burn it while the order is still Live.
+    /// An executed order keeps its Actions token, a transferable record left with that owner;
+    /// cancel and expiry burn it while the order is still Live.
     function _end(OrderState s) private {
-        address o = s == OrderState.Completed ? actions.ownerOf(tokenId()) : actions.burn(tokenId());
+        address o = s == OrderState.Completed ? actions.executed(tokenId()) : actions.burn(tokenId());
         if (o != issuer()) endOwner = o;
         state = s;
     }
