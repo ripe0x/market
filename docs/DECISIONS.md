@@ -1,5 +1,15 @@
 # Decisions
 
+## Canonical review corrections, 2026-12-09
+
+The owner authorized these focused corrections after review of the independent architectural, economic and security reports for the canonical candidate. Market remains the first public release, `1.0.0`. The core account model, immutable deployment policy, durable grants and module-specific economics remain in force.
+
+| ID | Decision | Reason and boundary |
+| --- | --- | --- |
+| D624 | Require the reserved operation module's native ownership sale policy to verify the committed target code and a readable Reserved grant matching operation hash, deadline and target value. Keep its empty deduction result. | Quotes and settlement should establish the target's currently recorded backing just as delivery checks current custody. This does not freeze target storage, proxy behavior or external dependencies, or prove an arbitrary business outcome. Consumers can require their own outcome after atomic acquisition and execution. |
+| D625 | Exclude the canonical payout relay as an ownership destination in the ledger's shared update path, covering issuance and all transfer routes. | Extends D618 so HolderAtClose cannot select a relay that cannot claim or redirect its recovery entitlement. Other capable contracts and action accounts remain permitted owners; recipient usability remains an integration responsibility. |
+| D626 | Emit the reservation module's cleanup observation with the resulting state, and require the switchboard example's canonical 64 byte operation encoding and zero target value at grant admission. Pass proposed value into the reusable target's authorization hook. | Idempotent cleanup can observe a consumed or already released grant and must not claim another release transition. The boolean configuration example has no use for a retained payment balance; a positive exercise price is credited to its designated payee. Other targets retain payable operations with explicit application economics. Granted reservations retain their original lifetime across resource ownership and approval changes. |
+
 ## Canonical first release naming, 2026-12-09
 
 The owner identified the intended public deployment as the canonical Market release. The dated decisions below retain their original names and paths. [The preceding remediation snapshot](https://github.com/ripe0x/market/tree/1cc4497f1495b5a281e5c666cf327658210c951b) preserves those records alongside their source and verification evidence.

@@ -783,7 +783,7 @@ contract ModulesTest is CoreBase {
         _list(a, 0.1 ether);
         nft.setTransferNoop(true);
         vm.prank(buyer);
-        vm.expectRevert(NFTTradeBase.NotEscrowed.selector);
+        vm.expectRevert(NFTBidAction.DeliveryFailed.selector);
         a.execute(abi.encode(uint256(1), 0, buyer));
         assertEq(nft.ownerOf(1), buyer);
         assertEq(bid.remaining(address(a)), 1);
@@ -914,7 +914,7 @@ contract ModulesTest is CoreBase {
         CreateSpec memory s = _moduleSpec(
             address(reserved),
             ExecutionAccess.ModuleControlled,
-            abi.encode(ReservedAction.Config(target, operation, 0.1 ether, 0.02 ether))
+            abi.encode(ReservedAction.Config(target, operation, 0.1 ether, 0))
         );
         vm.prank(issuer);
         ActionAccount a = market.create(s, issuer);
@@ -932,9 +932,9 @@ contract ModulesTest is CoreBase {
         vm.prank(other);
         a.execute{value: 0.1 ether}("");
         assertTrue(target.enabled(resource));
-        assertEq(target.totalValueReceived(resource), 0.02 ether);
+        assertEq(address(target).balance, 0);
         assertEq(a.creditOf(issuer), 0.03 ether);
-        assertEq(a.creditOf(buyer), 0.08 ether);
+        assertEq(a.creditOf(buyer), 0.1 ether);
         assertEq(a.availableCapital(), 0);
         assertEq(reserved.accountForScope(target, target.scopeOf(resource)), address(0));
         a.release("");

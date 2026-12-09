@@ -12,22 +12,22 @@ import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 /// separately approve the exact reservation request. The resulting reservation remains
 /// valid when the resource changes owners, until consumed or released
 /// by its executor, or until its deadline. The target has no dependency on Market.
-/// Call value is a permanent application payment in this minimal example. The cumulative
-/// totalValueReceived counter is an observation, not a claim or a withdrawable balance.
+/// Grants require the canonical operation encoding and zero call value. Any Market exercise
+/// price is settled by the action module; changing this configuration needs no target payment.
 contract ReservedSwitchboard is ReservedActionTarget, IERC165 {
     mapping(bytes32 resource => address) public controllerOf;
     mapping(bytes32 resource => bool) public enabled;
-    mapping(bytes32 resource => uint256) public totalValueReceived;
     mapping(address owner => mapping(address operator => bool)) public approvedOperator;
 
     error Unauthorized();
     error ResourceExists();
     error InvalidController();
     error UnexpectedInput();
+    error InvalidOperation();
 
     event ResourceCreated(bytes32 indexed resource, address indexed controller, bool enabled);
     event ResourceTransferred(bytes32 indexed resource, address indexed controller);
-    event ConfigurationChanged(bytes32 indexed resource, bool enabled, address indexed executor, uint256 value);
+    event ConfigurationChanged(bytes32 indexed resource, bool enabled, address indexed executor);
 
     function supportsInterface(bytes4 id) external pure override returns (bool) {
         return id == type(IERC165).interfaceId || id == type(IReservedActionTarget).interfaceId
@@ -60,12 +60,14 @@ contract ReservedSwitchboard is ReservedActionTarget, IERC165 {
         return abi.encode(resource, desiredValue);
     }
 
-    function _authorizeReservation(address owner, address caller, bytes calldata operation)
+    function _authorizeReservation(address owner, address caller, bytes calldata operation, uint256 value)
         internal
         view
         override
         returns (bytes32)
     {
+        if (operation.length != 64) revert InvalidOperation();
+        if (value != 0) revert WrongValue(0, value);
         (bytes32 resource,) = abi.decode(operation, (bytes32, bool));
         if (controllerOf[resource] != owner || owner == address(0)) revert Unauthorized();
         if (caller != owner && !approvedOperator[owner][caller]) revert Unauthorized();
@@ -76,8 +78,7 @@ contract ReservedSwitchboard is ReservedActionTarget, IERC165 {
         if (input.length != 0) revert UnexpectedInput();
         (bytes32 resource, bool desiredValue) = abi.decode(operation, (bytes32, bool));
         enabled[resource] = desiredValue;
-        totalValueReceived[resource] += msg.value;
-        emit ConfigurationChanged(resource, desiredValue, msg.sender, msg.value);
+        emit ConfigurationChanged(resource, desiredValue, msg.sender);
         return abi.encode(desiredValue);
     }
 }

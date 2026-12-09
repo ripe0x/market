@@ -11,7 +11,7 @@ import {ReservedSwitchboard} from "../../examples/market/ReservedSwitchboard.sol
 contract ReservationConsentTest is Test {
     bytes32 private constant RESOURCE = keccak256("consenting resource");
     uint64 private constant DEADLINE = 1_000_100;
-    uint256 private constant VALUE = 0.02 ether;
+    uint256 private constant VALUE = 0;
 
     ReservedSwitchboard private target;
     address private owner;
@@ -185,6 +185,43 @@ contract ReservationConsentTest is Test {
         vm.prank(operator);
         target.reserve(owner, executor, operation, 0, 0);
         assertTrue(target.isReservationLive(executor), "perpetual zero value reservations remain supported");
+    }
+
+    function testGrantRejectsNonzeroTargetValueAtAdmission() public {
+        _approve(executor, operator, operation, DEADLINE, 1);
+        bytes32 approved = target.reservationApproval(executor);
+        vm.prank(operator);
+        vm.expectRevert(abi.encodeWithSelector(ReservedActionTarget.WrongValue.selector, 0, 1));
+        target.reserve(owner, executor, operation, DEADLINE, 1);
+        assertEq(target.reservationApproval(executor), approved);
+        assertFalse(target.isReservationLive(executor));
+        assertEq(target.scopeExecutor(target.scopeOf(RESOURCE)), address(0));
+        (,,, IReservedActionTarget.ReservationState state) = target.reservationOf(executor);
+        assertEq(uint256(state), uint256(IReservedActionTarget.ReservationState.None));
+
+        _approve(executor, operator, operation, DEADLINE, VALUE);
+        _reserve(executor);
+        assertTrue(target.isReservationLive(executor));
+    }
+
+    function testGrantRequiresCanonicalOperationLength() public {
+        bytes[] memory invalid = new bytes[](3);
+        invalid[0] = abi.encode(RESOURCE);
+        invalid[1] = bytes.concat(operation, hex"00");
+        invalid[2] = bytes.concat(operation, abi.encode(uint256(0)));
+        for (uint256 i; i < invalid.length; ++i) {
+            _approve(executor, operator, invalid[i], DEADLINE, VALUE);
+            bytes32 approved = target.reservationApproval(executor);
+            vm.prank(operator);
+            vm.expectRevert(ReservedSwitchboard.InvalidOperation.selector);
+            target.reserve(owner, executor, invalid[i], DEADLINE, VALUE);
+            assertEq(target.reservationApproval(executor), approved);
+            assertFalse(target.isReservationLive(executor));
+            assertEq(target.scopeExecutor(target.scopeOf(RESOURCE)), address(0));
+        }
+        _approve(executor, operator, operation, DEADLINE, VALUE);
+        _reserve(executor);
+        assertTrue(target.isReservationLive(executor));
     }
 
     function _approve(address executor_, address operator_, bytes memory operation_, uint64 deadline, uint256 value)

@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Date: December 8, 2026.
+Date: December 9, 2026.
 
 This specification describes the first canonical Market release, `1.0.0`. The implementation lives under `contracts/`, with current examples, tests and scripts under their `market/` paths. It includes the approved audit corrections and canonical naming decision. [STATUS.md](STATUS.md) records actual execution evidence; this specification defines the required behavior.
 
@@ -170,9 +170,9 @@ Validation requirements:
 
 - A finite deadline must be in the future. Zero means no deadline.
 - The module must have acceptable contract code. Preserve the existing rejection of delegation designators unless a separately specified design supports them.
-- A fixed ETH recovery beneficiary must be nonzero and cannot be the new account itself.
+- A fixed ETH recovery beneficiary must be nonzero and cannot be the new account itself or the canonical payout relay.
 - Holder recovery must use a canonical empty fixed beneficiary field.
-- The initial token owner must be nonzero after resolving the issuer default and cannot be the account itself.
+- The initial token owner must be nonzero after resolving the issuer default and cannot be the account itself or the canonical payout relay.
 - Configuration must fit the chosen immutable argument format and implementation limits.
 - The module must validate its required access, cancellation, funding, and recovery rules.
 
@@ -191,7 +191,7 @@ Retain issuer authentication as `msg.sender` of creation. Do not add an unauthen
 9. Mint internally in Market, without an arbitrary recipient callback in the unfinished issuance interval.
 10. Finalize the account as active and idle.
 
-Failure anywhere reverts deployment, membership, external setup, and minting in the same transaction.
+Failure anywhere reverts deployment, membership, external setup, and minting in the same transaction. Activation callbacks can observe membership, commitments and the current setup phase. No unfinished issuance persists between successful transactions.
 
 An optional creation convenience can include an initial native ask. It must use the same offer rules as later listing. For the first release, an issuer may create an initial ask only when it is also the initial controller. Creating a gift for another owner must not silently authorize selling that owner's new position. Otherwise, create the action unlisted and let its controller list it.
 
@@ -209,7 +209,7 @@ Membership during activation is a provenance fact, not a claim that the action i
 
 ### 5.1 Persistent lifecycle
 
-Use persistent states equivalent to `Uninitialized`, `Active`, `Completed`, `Canceled`, and `Expired`.
+The persistent states are `None`, `Active`, `Completed`, `Canceled`, and `Expired`.
 
 Terminal states never return to active. A finite deadline becomes effective at `block.timestamp >= deadline`, even if no one finalizes expiry.
 
@@ -231,7 +231,7 @@ Exact enum names are an implementation detail. The following authority separatio
 | Withdrawing | No | No | None |
 | Finalizing | No | No | Exact creation, completion marking, or terminal burn |
 
-Operational state changes require idle unless they are a specifically authenticated callback or core transition. Structural views and passive ETH or token receiver hooks must remain usable during activation, execution, and withdrawal so backing receipt and target refunds can succeed. Passive hooks must not initiate another operation or confer lifecycle authority. Combined purchase and execution must never expose an idle interval between its stages.
+Public account entrypoints for ask changes, acquisition, execution, cancellation, expiry finalization, cleanup and ETH withdrawals require Idle. Specifically authenticated callbacks and core transitions use their assigned phases. Structural views and passive ETH or token receiver hooks remain usable during activation, execution, and withdrawal so backing receipt and target refunds can succeed. ERC721 approval changes and metadata refresh do not impose the account's Idle gate. Passive hooks must not initiate another operation or confer lifecycle authority. Combined purchase and execution must never expose an idle interval between its stages.
 
 The bound module must not be able to reach mint, burn, completion marking, or privileged ownership transfer through an account call merely because the downstream contract sees the account as `msg.sender`.
 
@@ -272,7 +272,7 @@ All ownership changes use one bookkeeping path: initial mint, ordinary transfer,
 
 Every relevant change updates ownership epoch and offer revision and invalidates the previous ask. This must happen before a safe transfer recipient callback can run. Do not retain a privileged movement path that bypasses the normal ownership bookkeeping.
 
-Live transfers require an idle, active, unexpired action. Self ownership by the account is prohibited. A self transfer by the current holder may follow ordinary ERC721 behavior, but it must still invalidate the offer.
+Live transfers require an idle, active, unexpired action. Self ownership by the account and ownership by the canonical payout relay are prohibited. The shared ledger update path rejects both destinations on issuance and every transfer route, including completed receipts. A self transfer by the current holder may follow ordinary ERC721 behavior, but it must still invalidate the offer.
 
 Native purchase uses a callback free transfer to the authenticated caller. Calling purchase is the caller's explicit acceptance of ownership.
 
@@ -368,7 +368,7 @@ The policy returns a bounded list of beneficiary and amount pairs. The fixed pro
 Requirements:
 
 - Sum of deductions cannot exceed price.
-- Nonzero payouts cannot name zero or the paying action account itself.
+- Nonzero payouts cannot name zero, the paying action account itself or its canonical payout relay.
 - Repeated beneficiaries accumulate correctly.
 - Seller base proceeds equal price minus total deductions.
 - Seller minimum proceeds applies to that base amount, even if the seller also receives another policy payout.
@@ -414,7 +414,7 @@ For a direct `execute`, the module receives the caller's exact `msg.value` as su
 
 Credits belong to named beneficiaries independently of action ownership. They survive transfers, completion, cancellation, expiry, receipt transfer, and version replacement.
 
-Reject nonzero credits to zero, the paying account itself or its canonical payout relay. A liability owed to the account itself can otherwise be released back into the same balance and become execution capital without an independent creditor's decision. The relay has no authority to claim or redirect a liability and rejects payments to itself. Fixed ETH recovery and positive immutable NFT fee configuration also reject that relay. Zero amount entries create no liability. Credits to other Market accounts remain allowed.
+Reject nonzero credits to zero, the paying account itself or its canonical payout relay. A liability owed to the account itself can otherwise be released back into the same balance and become execution capital without an independent creditor's decision. The relay has no authority to claim or redirect a liability and rejects payments to itself. Fixed ETH recovery, positive immutable NFT fee configuration and ownership destinations also reject that relay. Excluding it from ownership prevents HolderAtClose from resolving recovery to that unusable beneficiary. Zero amount entries create no liability. Credits to other Market accounts remain allowed.
 
 When beneficiaries overlap with the seller, buyer, or other payout recipients, add amounts to the existing ledger. Never overwrite prior credits.
 
@@ -550,7 +550,7 @@ Complete after the final permitted fill. Partial fills invalidate a native owner
 
 Reject both specific token and collection bids on the bound Market's ownership collection, including completed receipts. Generic NFT criteria do not describe a live action's remaining capital, capacity or external permissions. Native ownership asks continue to serve live positions. Any later capability bid must define the economic conditions it accepts. Other generations are external collections and receive no implicit capability validation. The initial bid configuration contains no minimum action lifetime field; its encoding is identified by `market.nft-bid.config.1`.
 
-Native ownership resale of the bid position uses the empty payout policy by default. It does not apply a royalty for an NFT that has not yet been purchased.
+Native ownership resale of the bid position uses the empty payout policy by default. It does not apply a royalty for an NFT that has not yet been purchased. An ownership quote does not certify available capital, remaining fills or immediate fillability. Underfunded or future bids can remain valid positions. A consumer purchasing for particular funding or capacity conditions checks those conditions atomically with acquisition.
 
 Add the bounded candidate index described in section 12.
 
@@ -564,13 +564,17 @@ For the initial module, require holder cancellation enabled and HolderAtClose ET
 
 Activation must authenticate the issuer's authority and obtain the executor's consent before requesting the target reservation. The module calls the consent target through the authenticated account to approve the exact issuer, module as operator, operation hash, deadline and target value. The target consumes that approval when granting the matching resource-authorized reservation. The module then verifies recorded executor, operation hash, deadline, target value and reserved state. A successful reserve call by itself is not proof. Pending consent can be replaced or cleared by its executor; granted reservations retain their original lifetime and cannot be overwritten.
 
+Native ownership quote and settlement require the target's committed runtime code hash and a bounded readable grant in Reserved state with matching operation hash, deadline and target value. The policy returns no deductions. These checks establish currently recorded backing without promising future target availability or an arbitrary business outcome. Consumers needing a particular outcome can check it after atomic acquisition and execution.
+
 Execution requires exact supplied value equal to the committed exercise price. It forwards targetValue, calls the precise target entry point, and verifies consumption. Preserve the current documented payee rule: OwnerOnly execution credits the remainder to the issuer; ModuleControlled execution credits it to the current controller. Expose this rule explicitly in typed views. Additional beneficiary arrangements belong in a separately specified module version.
 
 Target input may remain dynamic where the target's operation contract validates it. The module must call the committed method with the committed operation; it does not provide an arbitrary target/calldata escape path.
 
 The returned execution result is raw call returndata. Consumers decode the ABI encoded `bytes` wrapper before interpreting the target's inner result.
 
-Terminal cleanup releases the reservation according to the target's rules. It does not infer a token or ETH recipient from a universal residual address.
+Terminal cleanup calls the target's idempotent release operation and requires a readable state other than Reserved. `ReservationCleanup(account, target, state)` reports the observed result, including cleanup after consumption or a prior release. It does not claim a new release transition on every invocation or infer a token or ETH recipient from a universal residual address.
+
+The reference switchboard admits only the canonical 64 byte encoding of its resource and desired boolean setting, with zero target value. Unsupported encoding or payment terms fail before the grant is recorded. A positive action execution price remains valid and is credited in full to the mode's designated payee. The generic target helper passes the proposed value to its resource authorization hook so other targets can validate their own payable operation terms. The switchboard grant survives resource ownership or operator approval changes; resource transfer applications must account for this existing entitlement.
 
 ### 10.5 Conditional collateral test module
 
@@ -594,7 +598,9 @@ Typed module views must expose meaningful operation facts:
 | --- | --- |
 | NFT delivery | Collection, token ID, custody, delivery restrictions, fee terms, royalty policy, and ownership quote |
 | NFT bid | Collection, token criteria, price schedule, remaining fills, available capital, eligibility, gross price, deductions, and net seller proceeds |
-| Reservation | Target, committed operation, scope when supported, reservation state, exercise price, target value, deadline, access mode, and payee rule |
+| Reservation | Target, committed operation, reservation state, exercise price, target value, deadline, access mode, payee rule and target code match |
+
+Reservation scope discovery starts with the target resource. The target derives its scope, and `accountForScope(target, scope)` validates the current executor. `ReservationView` does not expose a reverse scope lookup.
 
 Separate an ownership purchase quote from an execution quote. Display the acquisition price, execution value, and deductions as distinct amounts.
 
@@ -634,7 +640,7 @@ Do not accept an arbitrary account's self-reported `market()` as a trust anchor 
 
 Retain the authoritative target scope mapping. Standardize discovery as a separately detectable extension if the base target execution interface should remain minimal.
 
-First party targets must expose the relevant resource-to-scope derivation and scope-to-executor lookup. The consumer authenticates the executor and verifies operation, target, deadline, required value, reservation state, action lifecycle, and native ask.
+First party targets must expose the relevant resource-to-scope derivation and scope-to-executor lookup. The consumer authenticates the executor and verifies operation, target, deadline, required value, reservation state, action lifecycle, and native ask. The common reservation view exposes the committed operation and grant facts; it does not derive or return an arbitrary target's scope.
 
 A nonzero scope pointer is not proof of a live reservation. Existing stale pointers after expiry must be handled explicitly. Releasing an old reservation must not clear a newer reservation occupying that scope.
 
@@ -768,7 +774,7 @@ The stateless canonical renderer accepts an account and does not need the Market
 
 Retain a built-in fallback. Bound external rendering gas and return-data handling; an unrestricted high-level copy of arbitrary renderer output is not a complete failure boundary. Optional module-provided artwork must remain subordinate to canonical identity and state and must have no economic authority.
 
-Keep the original completed Actions token as the single default receipt. Both normal and fallback descriptions must identify its historical status and explain that receipt ownership grants no live execution authority, previously allocated credits or frozen recovery rights. Describe unfinalized expiry as unavailable for execution and transfer. Exclude Scores from the required deployment and lifecycle.
+Keep the completed ownership token as the single default receipt. Both normal and fallback descriptions must identify its historical status and explain that receipt ownership grants no live execution authority, previously allocated credits or frozen recovery rights. Describe unfinalized expiry as unavailable for execution and transfer. Exclude Scores from the required deployment and lifecycle.
 
 If an optional Scores archive is added later, its entitlement must be based on the completion holder or another explicitly committed art beneficiary. The historical Scores contract's residual-based archive entitlement cannot be reused with independently configurable ETH recovery. Receipt ownership and collateral recovery are different rights.
 
@@ -822,6 +828,7 @@ Contract names also exist in retained historical code. Build and inspection tool
 
 - Failed activation reverts registration, backing movements, and minting.
 - Successful activation with a non-issuer initial owner creates exactly one token and the correct controller.
+- Initial issuance and every transfer path reject the canonical payout relay as owner while permitting supported contract owners.
 - An issuer cannot attach an initial ask to a gift without the specified ownership condition.
 - Policy/config mismatch is rejected by each first party module.
 - Account-originated setup cannot mint early or invoke privileged terminal/ownership transitions.
@@ -845,6 +852,7 @@ Contract names also exist in retained historical code. Build and inspection tool
 - A failing combined execution restores ownership, offer, credits, target state, and module capacity.
 - A recipient refusing a later withdrawal preserves its credit and does not affect other beneficiaries' credits.
 - A relay never distributes unrelated ETH and cannot become an alternate account execution path.
+- Reservation ownership quotes and purchases require matching current grant terms, Reserved state and the committed target code.
 
 ### 18.4 Recovery and receipt cases
 
@@ -857,6 +865,7 @@ Contract names also exist in retained historical code. Build and inspection tool
 - Canceled/expired token burns do not break structural account inspection or withdrawals.
 - Module cleanup failure does not prevent core closure.
 - Repeated cleanup cannot affect an unrelated asset or a newer reservation.
+- Reservation cleanup events report the observed final state, including repeated release and cleanup after consumption.
 
 ### 18.5 Complete consumer integrations
 

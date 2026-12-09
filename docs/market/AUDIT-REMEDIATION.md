@@ -1,5 +1,7 @@
 # Market audit remediation
 
+The subsequent review of the canonical snapshot is tracked in [AUDIT-CLOSURE.md](AUDIT-CLOSURE.md), including the current source corrections, retained boundaries and verification limits. This document preserves the earlier remediation record.
+
 ## Scope and disposition
 
 The initial corrections were published at `a69e8380792eb6922eaf85a3700f26b6b8267704` before canonical naming. The current source uses the plain Market contract names under `contracts/` and release identity `1.0.0`. [STATUS.md](STATUS.md) records the current source revision and regenerated evidence; [history](HISTORY.md) preserves the earlier snapshot.

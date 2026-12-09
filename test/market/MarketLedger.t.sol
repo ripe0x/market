@@ -11,6 +11,7 @@ import {IActionModule, IActionRoyalty, IActionRenderer} from "../../contracts/IA
 import {
     CreateSpec,
     AskParams,
+    BuyLimits,
     Offer,
     Payout,
     AccountState,
@@ -309,6 +310,98 @@ contract MarketLedgerTest is Test {
         market.transferFrom(issuer, address(second), id);
         assertEq(first.controller(), address(second));
         assertEq(second.controller(), issuer);
+    }
+
+    function testRelayCannotBeInitialOwnerAndIssuanceRollsBack() public {
+        CreateSpec memory spec = _spec();
+        address relay = address(market.payoutRelay());
+        uint64 nonce = vm.getNonce(address(market));
+        address predicted = vm.computeCreateAddress(address(market), nonce);
+        uint256 balanceBefore = issuer.balance;
+
+        vm.prank(issuer);
+        vm.expectRevert(Market.InvalidTransfer.selector);
+        market.create{value: 1 ether}(spec, relay);
+
+        assertFalse(market.isAccount(predicted));
+        assertEq(predicted.code.length, 0);
+        assertEq(vm.getNonce(address(market)), nonce);
+        assertEq(issuer.balance, balanceBefore);
+        assertEq(market.balanceOf(relay), 0);
+    }
+
+    function testRelayCannotReceiveActivePositionThroughEitherTransferRoute() public {
+        ActionAccount account = _create(1 ether);
+        uint256 id = account.tokenId();
+        address relay = address(market.payoutRelay());
+        vm.prank(issuer);
+        account.setAsk(AskParams(0.1 ether, 0, 0.1 ether, ""));
+        (, bool available, bytes32 offerHash) = account.offer();
+        assertTrue(available);
+        uint256 epoch = account.ownershipEpoch();
+
+        vm.startPrank(issuer);
+        vm.expectRevert(Market.InvalidTransfer.selector);
+        market.transferFrom(issuer, relay, id);
+        vm.expectRevert(Market.InvalidTransfer.selector);
+        market.safeTransferFrom(issuer, relay, id);
+        vm.expectRevert(Market.InvalidTransfer.selector);
+        market.safeTransferFrom(issuer, relay, id, hex"1234");
+        vm.stopPrank();
+
+        assertEq(account.controller(), issuer);
+        assertEq(account.ownershipEpoch(), epoch);
+        (, bool afterAvailable, bytes32 afterHash) = account.offer();
+        assertTrue(afterAvailable);
+        assertEq(afterHash, offerHash);
+        assertEq(account.availableCapital(), 1 ether);
+    }
+
+    function testNativeAcquisitionRejectsRelayDestinationWithoutConsumingOffer() public {
+        ActionAccount account = _create(0);
+        vm.prank(issuer);
+        account.setAsk(AskParams(0, 0, 0, ""));
+        (,, bytes32 offerHash) = account.offer();
+        BuyLimits memory limits = BuyLimits(offerHash, 0, 0);
+
+        // The zero price isolates destination admission from payout admission.
+        vm.startPrank(address(market.payoutRelay()));
+        vm.expectRevert(Market.InvalidTransfer.selector);
+        account.buy(limits);
+        vm.expectRevert(Market.InvalidTransfer.selector);
+        account.buyAndExecute(limits, 0, abi.encode(true, address(0), 0));
+        vm.stopPrank();
+
+        (, bool available, bytes32 afterHash) = account.offer();
+        assertTrue(available);
+        assertEq(afterHash, offerHash);
+        assertEq(account.controller(), issuer);
+        assertEq(uint256(account.phase()), uint256(AccountPhase.Idle));
+        assertEq(account.pendingFrom(), address(0));
+        assertEq(account.pendingTo(), address(0));
+        assertEq(account.totalCredits(), 0);
+    }
+
+    function testRelayCannotReceiveCompletedReceiptAndRecoveryStaysFrozen() public {
+        ActionAccount account = _create(1 ether);
+        uint256 id = account.tokenId();
+        address relay = address(market.payoutRelay());
+        vm.prank(issuer);
+        account.execute(abi.encode(true, address(0), 0));
+
+        vm.prank(issuer);
+        vm.expectRevert(Market.InvalidTransfer.selector);
+        market.transferFrom(issuer, relay, id);
+        assertEq(account.tokenOwner(), issuer);
+        assertEq(account.closingHolder(), issuer);
+        assertEq(account.resolvedEthRecoveryBeneficiary(), issuer);
+
+        ActionAccount recipient = _create(0);
+        vm.prank(issuer);
+        market.safeTransferFrom(issuer, address(recipient), id);
+        assertEq(account.tokenOwner(), address(recipient));
+        assertEq(account.closingHolder(), issuer);
+        assertEq(account.resolvedEthRecoveryBeneficiary(), issuer);
     }
 
     function testBurnKeepsProvenanceAndCoreRecoveryAvailableAfterModuleCodeLoss() public {

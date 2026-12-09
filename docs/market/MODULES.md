@@ -2,6 +2,29 @@
 
 The core has no NFT assumption. These are the three initial operation modules. Every module accepts one fixed `IMarket` constructor binding and authenticates accounts against it. `SCHEMA_ID` identifies the config encoding, and ERC165 advertises the common `IActionModule` and `IActionRoyalty` interfaces. Interface support describes decodability; a consumer must still accept the actual implementation and external dependencies.
 
+Each `SCHEMA_ID` is `keccak256` of the exact UTF-8 string below:
+
+| Module | Schema string |
+| --- | --- |
+| `NFTDeliveryAction` | `market.nft-delivery.config.1` |
+| `NFTBidAction` | `market.nft-bid.config.1` |
+| `ReservedAction` | `market.reserved-operation.config.1` |
+
+## Economic outcomes
+
+In the table, the acquisition price is the account's native ask. The execution price is the module's separate committed or scheduled amount. Credits stay owed to their named beneficiaries until withdrawn, independently of later position or receipt ownership.
+
+| Module and access | Ownership purchase | Execution and destination | Credits created by execution | Terminal recovery |
+| --- | --- | --- | --- | --- |
+| NFT delivery, `OwnerOnly` | Buyer pays the ask and receives the position. Seller, module fee recipient and required royalty recipient receive the quoted credits. | Controller supplies zero ETH and selects the recipient of the configured NFT. Successful delivery completes the action. | None; any native purchase allocates its deductions and seller proceeds separately. | Unallocated ETH belongs to the frozen closing holder. Cleanup can return the configured NFT if it remains in, or later returns to, the account. |
+| NFT bid, `ModuleControlled` | Buyer pays the ask, credited in full to the seller, and receives control of the position. This does not certify its current funding or capacity. | An eligible NFT owner supplies zero ETH. The account allocates the scheduled gross price from available capital to credits and delivers the NFT to its current controller. | Seller's chosen `proceedsTo` receives net proceeds; the module fee and required royalty go to their respective beneficiaries. | Remaining unallocated ETH belongs to the frozen closing holder. Filled NFTs have already gone to the controller; module cleanup removes the candidate entry. |
+| Reserved operation, `OwnerOnly` | Buyer pays the ask, credited in full to the seller, and receives the position. Quote and settlement require current recorded backing. | Controller supplies exactly `price`. The account forwards exactly `targetValue` to the committed target and requires consumption of the exact grant. | The issuer receives `price - targetValue`. | Unallocated ETH belongs to the frozen closing holder. Module cleanup asks the target to release the grant and reports its observed final state. |
+| Reserved operation, `ModuleControlled` | Buyer pays the ask, credited in full to the seller, and receives the position. Quote and settlement require current recorded backing. | Any actor satisfying the module and target conditions supplies exactly `price`; exactly `targetValue` reaches the target. | The controller at exercise receives `price - targetValue`. | The same holder recovery and target cleanup rules as the owner only mode apply. |
+
+Native acquisition overpayment becomes a credit to the acquiring caller. `buyAndExecute` keeps that refund and the acquisition price separate from its explicit execution budget. Failed combined execution reverts acquisition and all associated effects. Existing credits survive every closure and remain excluded from unallocated ETH recovery.
+
+Successful settlement events describe credits or completed module operations. Receipt of a credited ETH payout is established by a successful withdrawal. Market's ERC2981 advertisement is a separate compatibility quote; native settlement uses the mandatory ownership sale policy and its full deductions. Outside venues decide whether to honor an advertised royalty.
+
 ## NFT delivery
 
 Constructor: `NFTDeliveryAction(IMarket market, uint16 feeBps, address feeRecipient)`.
@@ -51,7 +74,7 @@ Activation terms are the same immutable fee tuple as delivery.
 
 Execution input: `abi.encode(uint256 tokenId, uint256 minProceeds, address proceedsTo)`. Supplied execution value must be zero. The actor must own the eligible token and approve this module. The current controller must differ from that actor, so a no-op self transfer cannot consume capacity as a purchase. The module validates funding and deductions, consumes capacity, creates protected credits for the whole gross price, moves the actor's token to the current controller, and verifies ownership. Failure restores capacity, credits and token state together. The final permitted fill completes; an earlier fill leaves the account active and invalidates its ownership ask.
 
-Native ownership resale has an explicit empty deduction policy. Buying a funded bid position transfers control of its remaining operation and its holder recovery entitlement under the committed terms. Purchase proceeds and refund credits stay protected inside the account and never increase its spendable bid capital.
+Native ownership resale has an explicit empty deduction policy. Buying a funded bid position transfers control of its remaining operation and its holder recovery entitlement under the committed terms. The ownership quote does not certify funding, remaining capacity or immediate fillability; a consumer purchasing for those properties checks them in the same transaction. Purchase proceeds and refund credits stay protected inside the account and never increase its spendable bid capital.
 
 Typed reads include `configOf`, `viewOf`, `remaining`, `priceAt` and `quoteExecution(account, tokenId)`. The execution quote reports deductions, liveness, start status, token eligibility, remaining capacity, capital and delivery recipient. It does not certify a particular seller's ownership or approval. It may revert when required royalty data is unavailable.
 
@@ -84,15 +107,19 @@ The target must implement `IReservedActionConsent` as well as `IReservedActionTa
 
 `ReservedActionTarget` supplies this consent and reservation bookkeeping. `reservationApproval(executor)` is the hash of the pending request, scoped to that executor and target. An executor can replace or clear its pending approval. A successful grant consumes it; a failed grant reverts the entire change. Clearing an approval does not revoke a granted reservation. Each executor can still receive at most one reservation ever, and a live grant retains its original operation, deadline and value. The historical helper remains at its original source path.
 
+The target's `_authorizeReservation(owner, caller, operation, value)` hook validates resource authority and its application-specific operation and payment constraints before a grant is recorded. A target may accept a nonzero value when its operation uses that payment. The helper itself does not select a payment recipient or application economics.
+
+Native ownership sale policy requires the committed target code hash and a bounded readable reservation with matching operation hash, deadline, target value and Reserved state. Both `quoteOwnershipSale` and purchase settlement enforce this policy; neither allocates a module deduction. A successful check establishes the target's current recorded grant. The buyer still accepts the target's behavior and mutable dependencies, and a consumer requiring a particular result checks that result after atomic acquisition and execution.
+
 Execution takes exact supplied value equal to `price`. It calls only the committed target's `performAction(operation, input)` through the account, forwards exactly `targetValue`, and verifies the reservation became consumed with matching terms. The target validates any dynamic `input`.
 
 The execution result is the raw low level call returndata. Since `performAction` returns `bytes`, decode the result once as `bytes` before decoding the target's inner payload. For the switchboard, use `abi.decode(abi.decode(result, (bytes)), (bool))` to read its resulting setting.
 
 The remainder `price - targetValue` becomes a credit. For `OwnerOnly`, its beneficiary is the issuer. For `ModuleControlled`, it is the controller at exercise. Native ownership resale has no deduction. External target refunds received by the account become capital and follow the account's recovery policy.
 
-Terminal cleanup takes empty input and calls the committed target's idempotent `releaseReservation`. It verifies that the reservation no longer remains Reserved. It never chooses a generic NFT or ETH residual recipient. Releasing an old reservation must not erase a newer reservation at the same target scope; the reusable target helper enforces this.
+Terminal cleanup takes empty input and calls the committed target's idempotent `releaseReservation`. It verifies that the reservation no longer remains Reserved and emits `ReservationCleanup(account, target, state)` with the observed resulting state. The event reports a cleanup observation, so repeated cleanup or cleanup after consumption does not claim that a new release transition occurred. It never chooses a generic NFT or ETH residual recipient. Releasing an old reservation must not erase a newer reservation at the same target scope; the reusable target helper enforces this.
 
-Typed reads: `configOf`, `viewOf` and `accountForScope(target, scope)`. The view reports operation, price, target value, state, deadline, access, payee, target code match, whether the reservation read succeeded and the recorded reservation terms. The lookup validates the scope pointer's core, module, target, runtime code commitment, liveness and reservation terms. The consumer also checks the desired operation against the target's resource-to-scope derivation.
+Typed reads: `configOf`, `viewOf` and `accountForScope(target, scope)`. The view reports operation, price, target value, state, deadline, access, payee, target code match, whether the reservation read succeeded and the recorded reservation terms. It does not return a scope. Discovery starts with a resource: use the target's resource-to-scope derivation, then `accountForScope(target, scope)`. That lookup validates the scope pointer's core, module, target, runtime code commitment, liveness and reservation terms. The consumer also checks the desired operation. There is no generic reverse scope lookup or global action index.
 
 `IReservedActionDiscovery` is a separate optional ERC165 extension exposing `scopeExecutor`. The target helper's pointer may remain after expiry. A nonzero pointer is not a live offer. The lookup and consumer validate current liveness rather than treating it as one.
 
@@ -100,7 +127,11 @@ Typed reads: `configOf`, `viewOf` and `accountForScope(target, scope)`. The view
 
 `ReservedSwitchboard` owns named resources with a boolean configuration. A controller authorizes a reservation for one exact change. Its `scopeOf(resource)` and `scopeExecutor(scope)` expose the opportunity directly. `ReservedSwitchConsumer.acquireAndSet` accepts a target, resource, desired setting, maximum purchase price and buyer deadline; it discovers the account, authenticates the chosen core and module, reads all committed operation and offer data, acquires and exercises, and verifies the resulting resource state.
 
-The consumer retains the historical receipt and records the initiating caller's residual capital entitlement. Anyone may trigger recovery to that beneficiary; only the beneficiary may redirect it. Exact acquisition plus exercise funding avoids refund credits left inside the consumer. Target value is a permanent application payment in this minimal example; `totalValueReceived` is cumulative accounting and has no withdrawal promise.
+The example admits only the canonical 64 byte `abi.encode(bytes32 resource, bool desiredValue)` operation and a zero target value. It rejects unsupported operation encodings or nonzero target values before recording a reservation. An action can still charge a positive execution price, all of which becomes the access mode's designated payee credit. The switchboard needs no application payment balance or withdrawal mechanism. Generic reservation targets remain able to accept nonzero target value under their own explicit economics.
+
+The grant remains valid if the resource changes controller or its old controller revokes operator approval. This preserves the granted entitlement for its stated lifetime. A resource integrator must expose outstanding grants to prospective resource owners and choose any transfer acknowledgement or restrictions the application requires.
+
+The consumer retains the historical receipt and records the initiating caller's residual capital entitlement. Anyone may trigger recovery to that beneficiary; only the beneficiary may redirect it. Exact acquisition plus exercise funding avoids refund credits left inside the consumer. Its postcondition checks the desired resulting setting; the setting may already have had that value before execution.
 
 ## Bounds and dependency assumptions
 

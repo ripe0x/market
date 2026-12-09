@@ -4,7 +4,7 @@ pragma solidity ^0.8.30;
 import {ActionAccount} from "../ActionAccount.sol";
 import {IMarket} from "../IMarket.sol";
 import {BoundedCall} from "../BoundedCall.sol";
-import {AccountState, ExecutionAccess} from "../MarketTypes.sol";
+import {AccountState, ExecutionAccess, Payout} from "../MarketTypes.sol";
 import {IReservedActionTarget} from "../reservations/IReservedActionTarget.sol";
 import {IReservedActionConsent} from "../reservations/IReservedActionConsent.sol";
 import {IReservedActionDiscovery} from "../reservations/IReservedActionDiscovery.sol";
@@ -49,7 +49,9 @@ contract ReservedAction is ActionBase {
     error NotReleased();
 
     event ActionPerformed(address indexed account, address indexed actor, address indexed target, uint256 price);
-    event ReservationReleased(address indexed account, address indexed target);
+    event ReservationCleanup(
+        address indexed account, address indexed target, IReservedActionTarget.ReservationState state
+    );
 
     constructor(IMarket market_) ActionBase(market_) {}
 
@@ -103,6 +105,22 @@ contract ReservedAction is ActionBase {
         ) return address(0);
     }
 
+    /// @notice Quotes and settlement require the exact current grant and committed target code.
+    /// Ownership resale has no deduction. Present backing does not guarantee a future outcome.
+    function ownershipSalePayouts(address account, address seller, address, uint256, bytes calldata)
+        external
+        view
+        override
+        returns (Payout[] memory payouts)
+    {
+        ActionAccount a = _read(account);
+        _requireSeller(a, seller);
+        Config memory c = abi.decode(a.config(), (Config));
+        _requireTarget(c, a.activationTerms());
+        _requireReservation(c, a, IReservedActionTarget.ReservationState.Reserved);
+        return new Payout[](0);
+    }
+
     /// @notice The account first consents to the exact request. The module then reserves as
     /// the issuer's authorized operator. Targets must implement IReservedActionConsent.
     /// @return terms abi.encode(bytes32 targetCodehash).
@@ -153,7 +171,8 @@ contract ReservedAction is ActionBase {
     }
 
     /// @notice Anyone may trigger the committed target's idempotent reservation release after
-    /// closure. Empty input only; no asset destination is selected by this module.
+    /// closure. The cleanup event reports the observed state, including earlier consumption
+    /// or release. Empty input only; no asset destination is selected by this module.
     function onRelease(address actor, bytes calldata config, bytes calldata terms, bytes calldata input)
         external
         callback
@@ -166,11 +185,11 @@ contract ReservedAction is ActionBase {
         a.call(address(c.target), 0, abi.encodeCall(IReservedActionTarget.releaseReservation, ()));
         (bool known,,,, IReservedActionTarget.ReservationState s) = _reservation(c.target, address(a));
         if (!known || s == IReservedActionTarget.ReservationState.Reserved) revert NotReleased();
-        emit ReservationReleased(address(a), address(c.target));
+        emit ReservationCleanup(address(a), address(c.target), s);
         return abi.encode(s);
     }
 
-    function _requireTarget(Config memory c, bytes calldata terms) private view {
+    function _requireTarget(Config memory c, bytes memory terms) private view {
         if (address(c.target).codehash != abi.decode(terms, (bytes32))) revert TargetChanged();
     }
 

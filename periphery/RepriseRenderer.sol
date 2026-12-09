@@ -6,8 +6,8 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 /// @title RepriseRenderer
 /// @notice The neutral Reprise artwork of a 20-byte address, drawn onchain as SVG: mapping
 /// `reprise-neutral-solidity-v1`. Stateless, ownerless and pure: the address is the only input,
-/// so for an Actions token the image depends on the order's address alone, never on its issuer,
-/// owner, caller, action, state, block or chain. `reprise/reference_v1.py` is the matching
+/// so for a Market action token the image depends on its account address alone, never on its
+/// issuer, owner, caller, operation, state, block or chain. `reprise/reference_v1.py` is the matching
 /// reference and `reprise/MAPPING.md` documents every substitution from the approved Python
 /// visual reference (`reprise-02.6-neutral`). Output is byte-identical to the reference.
 ///

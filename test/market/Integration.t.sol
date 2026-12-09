@@ -48,11 +48,18 @@ contract IntegrationTest is CoreBase {
         internal
         returns (ActionAccount account)
     {
+        return _reservedAt(factory, module, resource, end, 0);
+    }
+
+    function _reservedAt(Market factory, ReservedAction module, bytes32 resource, uint64 end, uint256 targetValue)
+        internal
+        returns (ActionAccount account)
+    {
         ReservedAction.Config memory config = ReservedAction.Config({
             target: IReservedActionTarget(address(target)),
             operation: abi.encode(resource, true),
             price: 0.05 ether,
-            targetValue: 0.02 ether
+            targetValue: targetValue
         });
         CreateSpec memory spec = CreateSpec({
             module: address(module),
@@ -80,10 +87,10 @@ contract IntegrationTest is CoreBase {
         ActionAccount acquired = consumer.acquireAndSet{value: 0.15 ether}(target, RESOURCE, true, 0.1 ether, 1_000_100);
         assertEq(address(acquired), address(account));
         assertTrue(target.enabled(RESOURCE));
-        assertEq(target.totalValueReceived(RESOURCE), 0.02 ether);
-        assertEq(account.creditOf(issuer), 0.13 ether);
+        assertEq(address(target).balance, 0);
+        assertEq(account.creditOf(issuer), 0.15 ether);
         assertEq(account.creditOf(address(consumer)), 0);
-        assertEq(account.totalCredits(), 0.13 ether);
+        assertEq(account.totalCredits(), 0.15 ether);
         assertEq(account.availableCapital(), 0);
         assertEq(uint256(account.state()), uint256(AccountState.Completed));
         assertEq(account.tokenOwner(), address(consumer));
@@ -131,8 +138,8 @@ contract IntegrationTest is CoreBase {
         uint256 before = buyer.balance;
         consumer.recoverCapital(account, buyer);
         assertEq(buyer.balance, before + 0.4 ether);
-        assertEq(account.creditOf(issuer), 0.13 ether);
-        assertEq(address(account).balance, 0.13 ether);
+        assertEq(account.creditOf(issuer), 0.15 ether);
+        assertEq(address(account).balance, 0.15 ether);
 
         // Later donations use the same fixed entitlement; the beneficiary may redirect them.
         (donated,) = address(account).call{value: 0.2 ether}("");
@@ -142,7 +149,7 @@ contract IntegrationTest is CoreBase {
         consumer.recoverCapital(account, other);
         assertEq(other.balance, before + 0.2 ether);
         assertEq(account.availableCapital(), 0);
-        assertEq(account.totalCredits(), 0.13 ether);
+        assertEq(account.totalCredits(), 0.15 ether);
     }
 
     function testConsumerChecksCommittedActionBeforeSpending() public {
@@ -243,7 +250,7 @@ contract IntegrationTest is CoreBase {
         assertEq(account.controller(), issuer);
         assertEq(account.totalCredits(), 0);
         assertEq(address(account).balance, 0);
-        assertEq(target.totalValueReceived(RESOURCE), 0);
+        assertEq(address(target).balance, 0);
         assertFalse(target.enabled(RESOURCE));
         assertTrue(target.isReservationLive(address(account)));
         (, bool available, bytes32 currentHash) = account.offer();
@@ -289,7 +296,7 @@ contract IntegrationTest is CoreBase {
     {
         fixture = new ReservationPostconditionTarget(issuer, address(reservationModule), RESOURCE, mode);
         target = ReservedSwitchboard(address(fixture));
-        account = _reserved(1_000_100);
+        account = _reservedAt(market, reservationModule, RESOURCE, 1_000_100, 0.02 ether);
 
         // An earlier purchase leaves protected credit even after ownership returns to the issuer.
         (,, bytes32 offerHash) = account.offer();
@@ -362,5 +369,41 @@ contract IntegrationTest is CoreBase {
         _reserved(1_000_100);
         assertEq(target.scopeExecutor(target.scopeOf(RESOURCE)), address(first));
         assertTrue(target.isReservationLive(address(first)));
+    }
+
+    function testCleanupReportsReleasedStateOnFirstAndRepeatedRelease() public {
+        ActionAccount account = _reserved(1_000_100);
+        vm.prank(issuer);
+        account.cancel();
+        for (uint256 i; i < 2; ++i) {
+            vm.expectEmit(true, true, false, true, address(reservationModule));
+            emit ReservedAction.ReservationCleanup(
+                address(account), address(target), IReservedActionTarget.ReservationState.Released
+            );
+            bytes memory result = account.release("");
+            assertEq(
+                uint256(abi.decode(result, (IReservedActionTarget.ReservationState))),
+                uint256(IReservedActionTarget.ReservationState.Released)
+            );
+        }
+    }
+
+    function testCleanupReportsConsumedStateAfterExecutionAndRepeatedRelease() public {
+        ActionAccount account = _reserved(1_000_100);
+        vm.prank(issuer);
+        account.execute{value: 0.05 ether}("");
+        for (uint256 i; i < 2; ++i) {
+            vm.expectEmit(true, true, false, true, address(reservationModule));
+            emit ReservedAction.ReservationCleanup(
+                address(account), address(target), IReservedActionTarget.ReservationState.Consumed
+            );
+            bytes memory result = account.release("");
+            assertEq(
+                uint256(abi.decode(result, (IReservedActionTarget.ReservationState))),
+                uint256(IReservedActionTarget.ReservationState.Consumed)
+            );
+        }
+        (,,, IReservedActionTarget.ReservationState state) = target.reservationOf(address(account));
+        assertEq(uint256(state), uint256(IReservedActionTarget.ReservationState.Consumed));
     }
 }

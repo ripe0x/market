@@ -59,7 +59,7 @@ abstract contract ReservedActionTarget is IReservedActionTarget, IReservedAction
     {
         bytes32 requestHash = keccak256(abi.encode(owner, msg.sender, keccak256(operation), deadline, value));
         if (reservationApproval[executor] != requestHash) revert MissingExecutorConsent();
-        bytes32 scope = _authorizeReservation(owner, msg.sender, operation);
+        bytes32 scope = _authorizeReservation(owner, msg.sender, operation, value);
         if (executor == address(0) || operation.length == 0 || (deadline != 0 && deadline <= block.timestamp)) {
             revert BadReservation();
         }
@@ -115,8 +115,9 @@ abstract contract ReservedActionTarget is IReservedActionTarget, IReservedAction
     }
 
     /// @dev Require owner to control the resource and caller to be that owner or its
-    /// authorized operator. Executor consent has already been checked separately.
-    function _authorizeReservation(address owner, address caller, bytes calldata operation)
+    /// authorized operator, and validate the operation and its required call value.
+    /// Executor consent has already been checked separately.
+    function _authorizeReservation(address owner, address caller, bytes calldata operation, uint256 value)
         internal
         view
         virtual

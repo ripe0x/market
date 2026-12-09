@@ -2,9 +2,9 @@
 
 Market is an onchain marketplace for authorized contract actions. Each action has an isolated account, readable terms and an ownership token. Its holder can list that position for ETH, and another contract can discover it, acquire it and execute the underlying operation in one transaction.
 
-An action can deliver an NFT, purchase an NFT with committed capital, or exercise a permission reserved by another contract. The account and trading rules are shared. A bound module defines the actual operation and verifies its outcome.
+An action can deliver an NFT, purchase an NFT with committed capital, or exercise a permission reserved by another contract. The account and trading rules are shared. A bound module defines the actual operation and its validation rules.
 
-**This is the first canonical Market release candidate, `1.0.0`.** Independent model review reports informed the implementation and its corrections. Current verification is recorded in [STATUS.md](docs/market/STATUS.md); the [architecture reference](docs/market/README.md) and [specification](docs/market/SPEC.md) describe the system. The canonical release has not been publicly deployed. Earlier experiments and their deployment records remain [historical](docs/market/HISTORY.md).
+**This is the first canonical Market release candidate, `1.0.0`.** Independent model review reports informed the implementation and its corrections. The [finding closure record](docs/market/AUDIT-CLOSURE.md) maps the current corrections and accepted boundaries. Current verification is recorded in [STATUS.md](docs/market/STATUS.md); the [architecture reference](docs/market/README.md) and [specification](docs/market/SPEC.md) describe the system. The canonical release has not been publicly deployed. Earlier experiments and their deployment records remain [historical](docs/market/HISTORY.md).
 
 ## What this version provides
 

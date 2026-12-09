@@ -1,6 +1,6 @@
 # Reprise neutral onchain: mapping `reprise-neutral-solidity-v1`
 
-`periphery/RepriseRenderer.sol` implements the approved neutral Reprise composition rules (`handoff/`, Python `reprise-02.6-neutral`) onchain for any address of 20 bytes, using the separately named mapping below. In V1, an Actions token uses its order's address (`Actions.orderOf(id)` is `address(uint160(id))`, checked against `Market.isOrder`). For Market `1.0.0`, the `Market` core passes its authenticated account address to an immutable metadata adapter that calls this renderer. Decisions: `docs/DECISIONS.md` D525, D617 and D623. Current verification: [Market status](../docs/market/STATUS.md). Original PR30 verification: `docs/STATUS.md`.
+`periphery/RepriseRenderer.sol` implements the approved neutral Reprise composition rules (`handoff/`, Python `reprise-02.6-neutral`) onchain for any address of 20 bytes, using the separately named mapping below. Canonical Market `1.0.0` uses `contracts/Market.sol` to authenticate the account and `contracts/metadata/ActionsRenderer.sol` to call the renderer through its immutable artwork binding. The historical Actions integration uses an order's address (`Actions.orderOf(id)` is `address(uint160(id))`, checked against its historical `Market.isOrder`). Decisions: `docs/DECISIONS.md` D525, D617 and D623. Current verification: [Market status](../docs/market/STATUS.md). Original PR30 verification: `docs/STATUS.md`.
 
 ## Why a new mapping
 
@@ -35,7 +35,8 @@ Unchanged: canvas `viewBox 0 0 300 420`, field 120 × 104 at `translate(30 48) s
 - `punctuate` uses those rectangles: groups of 1 to 3 rects with the same top and height in x order, ordered by (x, y, length) through a per-column count, then sets accent masks per segment. Occupied cells never change.
 - A per-render memo (64 entries) keeps each distinct (word, shade, inverse) drawing; rows repeat the same few words.
 - Bounds: 16 segments × 60 spans = 960 rectangles of at most 22 bytes; buffer 21,504 bytes plus 32 bytes of slack for the one-word store per rectangle (the only assembly besides setting the buffer length).
-- Integration: the deployed `ActionsRenderer` source is reused unchanged, constructed with `RepriseRenderer` in the place of `ScoreRenderer` (both answer `svg(address)`). Names, description and traits are byte for byte the current card; only the image differs. `Actions`, `Order`, `Market`, `ActionsMetadata` are unchanged.
+- Canonical integration: `contracts/Market.sol:Market` binds `contracts/metadata/ActionsRenderer.sol:ActionsRenderer`, which binds `periphery/RepriseRenderer.sol:RepriseRenderer`. The adapter calls `svg(address)` with the authenticated action account. Both bindings are immutable; canonical lifecycle descriptions and traits come from the current metadata contracts.
+- Historical PR30 integration: `periphery/ActionsRenderer.sol:ActionsRenderer` was reused with `RepriseRenderer` in place of `ScoreRenderer` (both answer `svg(address)`). That integration preserved its existing card names, description and traits and changed only the image. Historical `Actions`, `Order`, `Market` and `ActionsMetadata` remained unchanged.
 
 ## Results
 

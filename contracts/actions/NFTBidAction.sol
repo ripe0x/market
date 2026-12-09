@@ -65,6 +65,7 @@ contract NFTBidAction is NFTTradeBase {
     error NotStarted();
     error NoCapacity();
     error InsufficientFunding();
+    error DeliveryFailed();
     error BelowMinimumProceeds(uint256 proceeds, uint256 minimum);
     error InvalidInput();
     error InvalidPageSize();
@@ -182,7 +183,7 @@ contract NFTBidAction is NFTTradeBase {
         _credit(a, feeRecipient, d.fee);
         c.nft.transferFrom(actor, recipient, tokenId);
         (known, owner) = _ownerOf(c.nft, tokenId);
-        if (!known || owner != recipient) revert NotEscrowed();
+        if (!known || owner != recipient) revert DeliveryFailed();
         emit Filled(address(a), actor, tokenId, recipient, proceedsTo, d.price, d.fee, d.royalty, capacity - 1);
         return (complete, abi.encode(tokenId, recipient, d.proceeds));
     }

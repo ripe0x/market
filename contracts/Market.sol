@@ -173,7 +173,7 @@ contract Market is ERC721, IERC2981, IMarket {
         from = _ownerOf(id);
         AccountPhase phase = account.phase();
         AccountState state = account.state();
-        if (to == address(account)) revert InvalidTransfer();
+        if (to == address(account) || to == address(payoutRelay)) revert InvalidTransfer();
 
         if (from == address(0)) {
             if (

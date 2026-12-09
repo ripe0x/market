@@ -4,7 +4,7 @@ Market `1.0.0` is the first canonical release of the immutable market for author
 
 ## A minimal contract system
 
-`Market` combines the factory and ERC721 ledger. Its constructor deploys a fixed `ActionAccount` implementation and a stateless `PayoutRelay`, and commits a renderer address. Creation deploys an OpenZeppelin immutable argument clone, registers canonical membership, runs authenticated module activation, mints internally, and finishes activation atomically. No public mint endpoint or pending setup state is exposed.
+`Market` combines the factory and ERC721 ledger. Its constructor deploys a fixed `ActionAccount` implementation and a stateless `PayoutRelay`, and commits a renderer address. Creation deploys an OpenZeppelin immutable argument clone, registers canonical membership, runs authenticated module activation, mints internally, and finishes activation atomically. There is no public mint endpoint. Callbacks can inspect membership and the current setup phase, but no unfinished issuance persists between successful transactions. Membership during activation does not imply an active, owned or tradable position.
 
 `isAccount(account)` authenticates membership in this specific core. `accountOf(tokenId)` authenticates both the address sized identifier and membership. `tokenOwner(account)` returns zero after burn. Ordinary ERC721 `ownerOf` retains its standard nonexistent token revert.
 
@@ -67,7 +67,7 @@ Settlement creates credits. It does not promise that every recipient's wallet ha
 
 The relay forwards exactly `msg.value` with empty calldata. A payout recipient sees the relay as caller. Intentional module operation calls still originate from the action account. An NFT bid's authorized `transferFrom` originates from its bound module, which holds the seller's token approval.
 
-Positive credits cannot name zero, the paying account or its canonical payout relay as beneficiary. The relay has no authority to claim or redirect a liability. Fixed ETH recovery cannot name that relay either. Zero amount payout entries create no liability. Another action account remains a valid beneficiary when its own logic can manage the proceeds.
+Positive credits cannot name zero, the paying account or its canonical payout relay as beneficiary. The relay has no authority to claim or redirect a liability. Fixed ETH recovery cannot name that relay either, and the ledger rejects it as an ownership destination on issuance and every transfer route. Zero amount payout entries create no liability. Another action account remains a valid beneficiary when its own logic can manage the proceeds.
 
 After closure, `HolderAtClose` resolves unallocated ETH to the closing holder. `FixedBeneficiary` resolves it to the committed beneficiary. The beneficiary can call `withdrawUnallocatedEth(recipient, amount)`; anyone can call `releaseUnallocatedEth()` to pay the fixed destination. Neither path can spend credits.
 
@@ -77,9 +77,9 @@ Non-ETH cleanup is separate: `release(input)` invokes the bound module under the
 
 Persistent states are None, Active, Completed, Canceled and Expired. Expiry makes an Active account unexecutable and untransferable immediately, before someone calls `finalizeExpiry`. Completion preserves a receipt. Cancellation and finalized expiry burn it. Core closure does not depend on a successful module cleanup callback.
 
-Transient phases are Idle, Activating, Acquiring, Executing, Releasing, Withdrawing and Finalizing. Public operations require Idle. The bound module may call through the account only during activation, execution or zero value cleanup; it may allocate credits only during execution. It never gains privileged ownership or terminal transition authority merely by calling the Market from an account.
+Transient phases are Idle, Activating, Acquiring, Executing, Releasing, Withdrawing and Finalizing. Setting or canceling an ask, acquisition, execution, cancellation, expiry finalization, cleanup and ETH withdrawals require Idle at their public account entrypoints. Authenticated module callbacks and core transitions operate in their assigned phases. Structural reads, passive receivers, ERC721 approval changes and metadata refresh do not impose that account phase gate. The bound module may call through the account only during activation, execution or zero value cleanup; it may allocate credits only during execution. It never gains privileged ownership or terminal transition authority merely by calling the Market from an account.
 
-Receiver hooks for ETH, ERC721 and ERC1155 are passive and available in every phase. Receiving a token does not guarantee that the configured module can manage it. Self ownership is rejected. Other contracts and accounts may own positions when their own logic supports them; arbitrary custody cycles have no generic recovery guarantee.
+Receiver hooks for ETH, ERC721 and ERC1155 are passive and available in every phase. Receiving a token does not guarantee that the configured module can manage it. Self ownership and ownership by the canonical payout relay are rejected. Other contracts and accounts may own positions when their own logic supports them; arbitrary custody cycles have no generic recovery guarantee.
 
 First party module callbacks validate canonical membership, binding, phase, actor, supplied value, exact config, activation terms and input hash. A guard is keyed by the authenticated calling account across activation, execution and release. Independent accounts can compose through the same module within one transaction.
 
@@ -89,11 +89,17 @@ First party module callbacks validate canonical membership, binding, phase, acto
 | --- | --- | --- | --- |
 | NFT delivery | Fixed module fee and strict underlying royalty, within seller limits | Zero supplied ETH; deliver configured NFT to selected recipient | Authoritative `ownerOf`, followed by canonical account and typed module validation |
 | Funded NFT bid | Explicit empty deduction policy | Zero supplied ETH; funded price, fee, royalty and seller minimum | Separate token and collection candidate scopes with bounded pages |
-| Reserved operation | Explicit empty deduction policy | Exact exercise price; exact target value; explicit remainder beneficiary | Target resource scope and recorded executor, followed by terms and reservation validation |
+| Reserved operation | No deductions; requires the committed target code and a readable matching Reserved grant | Exact exercise price; exact target value; explicit remainder beneficiary | Target resource scope and recorded executor, followed by terms and reservation validation |
 
 NFT fee rate and recipient are immutable module constructor terms, also exposed in activation terms. The default deployment rate is 100 basis points; the constructor maximum is 100. Changing those terms requires a new module. The core has no fee.
 
 Ownership sale policies use a static call with a 500,000 gas limit and at most eight total payout entries, including zero amounts. Invalid, oversized or reverting results fail. Seller minimum proceeds applies to base proceeds after every deduction, even when the seller is also another payout beneficiary. Required royalties are queried with bounded gas and return data, validated and capped at price less the NFT fee.
+
+The reservation sale policy verifies current backing in both the ownership quote and settlement. It checks the target code commitment and the grant's operation hash, deadline, target value and Reserved state. This establishes the target's current recorded grant; it does not freeze later target behavior or prove an arbitrary business outcome. A consumer acquiring for immediate use can require its own outcome after `buyAndExecute` in the same transaction.
+
+An ownership quote for a bid position does not certify its capital, remaining fills or current fillability. Consumers acquiring a position for those properties check the typed bid views and their required conditions in the acquisition transaction. The [module economic outcomes](MODULES.md#economic-outcomes) distinguish ownership purchase, execution, credits and terminal recovery for each supported mode.
+
+Market's ERC2981 response advertises the bound module's ownership royalty. Native sale settlement instead uses the mandatory payout policy, including its module fees and seller limits. An advertised royalty is neither the total native deduction nor evidence that an outside venue paid it.
 
 Bid pages bound entries examined. They are candidate enumeration, not a best price oracle or a snapshot across transactions. A stale cursor is reported explicitly. A consumer checks present liveness, price, capital, capacity, resource eligibility and its own proceeds limits immediately before filling.
 

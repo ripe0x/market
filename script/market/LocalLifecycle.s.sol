@@ -52,14 +52,14 @@ contract LocalLifecycle is Script {
         });
         vm.startPrank(issuer);
         nft.approve(address(delivery), 7);
-        ActionAccount account =
+        ActionAccount created =
             market.createAndList(spec, address(0), AskParams(1 ether, 0, 0.99 ether, abi.encode(uint16(10_000))));
         vm.stopPrank();
-        require(nft.ownerOf(7) == address(account), "backing custody");
-        // Starting with the NFT alone gives the account address; authenticate all committed terms.
-        address discovered = nft.ownerOf(7);
-        require(market.isAccount(discovered), "provenance");
-        require(ActionAccount(payable(discovered)).module() == address(delivery), "module");
+        require(nft.ownerOf(7) == address(created), "backing custody");
+        // The resource lookup authenticates custody, canonical membership, module and NFT terms.
+        address discovered = delivery.accountForToken(IERC721(address(nft)), 7);
+        require(discovered != address(0), "no live delivery");
+        ActionAccount account = ActionAccount(payable(discovered));
         (, bool available, bytes32 offerHash) = account.offer();
         require(available, "listed");
         vm.prank(buyer);

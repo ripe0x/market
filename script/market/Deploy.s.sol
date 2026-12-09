@@ -99,6 +99,7 @@ contract Deploy is Script {
     }
 
     function _verifyBindings(Release memory r, address feeRecipient) private view {
+        require(keccak256(bytes(r.market.VERSION())) == keccak256("1.0.0"), "core version");
         require(r.market.supportsInterface(type(IMarket).interfaceId), "core interface");
         ActionAccount implementation = ActionAccount(payable(r.market.implementation()));
         require(implementation.market() == address(r.market), "implementation Market binding");
@@ -129,7 +130,9 @@ contract Deploy is Script {
         returns (string memory)
     {
         bytes memory data = abi.encodePacked(
-            '{"version":"1.0.0","chainId":',
+            '{"version":"',
+            r.market.VERSION(),
+            '","chainId":',
             block.chainid.toString(),
             ',"sourceRevision":"',
             sourceRevision,

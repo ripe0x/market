@@ -26,7 +26,7 @@ forge script script/market/Measure.s.sol:Measure
 
 `Measure` runs locally and has no broadcast path. It reports operation execution gas with cold accesses, including required royalty queries and a full bounded bid page. Measurements exclude transaction intrinsic/calldata gas and refunds. They are not wallet transaction cost quotes.
 
-Keep source and compiler inputs unchanged between that build, the tests, the measurements and deployment simulation. Do not combine runtime sizes or address predictions from unrelated incremental compilation sessions. The compiler input inventory and artifact digests in the verification record describe the complete release build; build caches are not release provenance.
+Keep source and compiler inputs unchanged between that build, the tests, the measurements and deployment simulation. Do not combine runtime sizes or address predictions from unrelated incremental compilation sessions. The compiler input inventory and artifact digests in the verification record describe the complete release build; build caches are not release provenance. The checked-in [evidence generator and verifier](../../script/market/release_evidence.py) archives the complete compiler standard JSON input and defines the exact JSON serialization and portable fingerprint. Follow [REPRODUCIBILITY.md](REPRODUCIBILITY.md) to generate or independently check the bundle. The recorded build ID and exact input hash identify one build invocation; the portable fingerprint and artifact comparisons are the cross-environment checks.
 
 The deployment script accepts `MARKET_FEE_RECIPIENT` and `MARKET_SOURCE_REVISION` from the environment, or explicit `run(address,string)` arguments. The source revision must be the full lowercase 40 character SHA of the actual clean candidate. It is an input claim, so the operator must verify it against the checkout; validating its format does not prove source provenance.
 
@@ -50,7 +50,7 @@ Follow the unchanged repository deployment policy: deploy only from up-to-date `
 
 ## Manifest fields
 
-`ReleaseManifest` emits JSON with these groups:
+The script emits `ReleaseManifest` after its broadcast scope has ended. This is a script execution log, not an onchain registry event. The script checks the core version against the release it supports and reads `Market.VERSION()` into the manifest. Account and module interface versions are declared compatibility labels; ERC165 IDs, module schemas and artifact ABI hashes provide the derived interface evidence. The JSON has these groups:
 
 | Group | Fields |
 | --- | --- |
