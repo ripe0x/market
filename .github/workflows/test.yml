@@ -16,7 +16,7 @@ jobs:
         with:
           submodules: recursive
 
-      # Same Foundry release as the V2 evidence in docs/v2/STATUS.md.
+      # Same Foundry release as the canonical evidence in docs/market/STATUS.md.
       - uses: foundry-rs/foundry-toolchain@v1.9.1
         with:
           version: v1.10.1

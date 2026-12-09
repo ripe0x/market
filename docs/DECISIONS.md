@@ -1,5 +1,13 @@
 # Decisions
 
+## Canonical first release naming, 2026-12-09
+
+The owner identified the intended public deployment as the canonical Market release. The dated decisions below retain their original names and paths. [The preceding remediation snapshot](https://github.com/ripe0x/market/tree/1cc4497f1495b5a281e5c666cf327658210c951b) preserves those records alongside their source and verification evidence.
+
+| ID | Decision | Reason and boundary |
+| --- | --- | --- |
+| D623 | Publish Market `1.0.0` with plain contract and interface names under `contracts/`, scripts under `script/market/`, tests under `test/market/`, examples under `examples/market/` and current documentation under `docs/market/`. Start canonical module schema identifiers at `market.*.config.1` and use canonical commitment, offer, callback and deployment domains. | Supersedes D615's versioned source layout and the earlier development naming before public release. The economic and authority behavior recorded in D601 through D622 remains in force. New domains and compiler metadata change hashes and predicted addresses, so the release requires fresh build and deployment evidence. Historical implementations, records, artwork mappings and original handoffs retain their existing identities. |
+
 ## V2 audit remediation, 2026-12-08
 
 These changes apply to the unpublished V2 candidate and supersede the corresponding initial V2 design assumptions. The owner authorized implementation after reviewing the independent reports. Historical V1 source, deployments and decisions remain unchanged.

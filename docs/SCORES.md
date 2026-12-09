@@ -1,4 +1,4 @@
-> Generation reference: this document describes the existing V1 deployment. The V2 candidate is documented in [docs/v2](v2/README.md). Historical deployment addresses and evidence below remain V1 records.
+> Historical reference: this document describes the earlier implementation. The canonical Market release and its current verification are documented in [docs/market](market/README.md). Addresses and verification records below retain their original scope.
 
 # Scores
 

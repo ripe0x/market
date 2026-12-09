@@ -97,7 +97,7 @@ R26. Regenerate artifacts after final source/comments; public deployment, merges
 
 ## V2 implementation direction, 2026-12-08
 
-The owner requested a fresh architectural review for a fully onchain market covering actions beyond NFTs, accepted the resulting direction, requested the complete change specification, then asked: "Can you implement these changes directly in the repo yourself?" The accepted design is recorded in [docs/v2/SPEC.md](docs/v2/SPEC.md). The following acceptance outcomes apply to V2 and explicitly supersede conflicting historical generation-specific behavior. They do not rewrite earlier deployment records or authorize a public deployment or merge.
+The owner requested a fresh architectural review for a fully onchain market covering actions beyond NFTs, accepted the resulting direction, requested the complete change specification, then asked: "Can you implement these changes directly in the repo yourself?" The accepted design is recorded in [the historical design specification](https://github.com/ripe0x/market/blob/1cc4497f1495b5a281e5c666cf327658210c951b/docs/v2/SPEC.md). The following acceptance outcomes apply to V2 and explicitly supersede conflicting historical generation-specific behavior. They do not rewrite earlier deployment records or authorize a public deployment or merge.
 
 | ID | V2 acceptance outcome | Evidence location |
 | --- | --- | --- |
@@ -110,4 +110,12 @@ The owner requested a fresh architectural review for a fully onchain market cove
 | R33 | New compatible modules deploy at new addresses. Common rule changes deploy a new core and collection. Existing accounts never switch automatically; consumers explicitly accept new versions. | Generation compatibility tests and release manifest |
 | R34 | Preserve the approved artwork while removing mutable metadata indirection from the default deployment. Rendering failure cannot affect required economic operations. | Renderer fallback tests and unchanged artwork source |
 
-The implemented candidate, exact validation commands, measured costs and remaining limitations are recorded in [docs/v2/STATUS.md](docs/v2/STATUS.md). Historical gas numbers and source verification claims do not apply to V2. Public broadcasting, funded signing, real asset operations, merging into main and production cutover remain separate decisions.
+The implemented candidate, exact validation commands, measured costs and remaining limitations are recorded in [the historical verification record](https://github.com/ripe0x/market/blob/1cc4497f1495b5a281e5c666cf327658210c951b/docs/v2/STATUS.md). Historical gas numbers and source verification claims do not apply to V2. Public broadcasting, funded signing, real asset operations, merging into main and production cutover remain separate decisions.
+
+## Canonical first release naming, 2026-12-09
+
+The owner identified this implementation as the canonical first release before public launch. This decision supersedes the development label and source layout in the preceding section. The accepted behavior in R27 through R34 continues to apply.
+
+| ID | Acceptance outcome | Evidence location |
+| --- | --- | --- |
+| R35 | Publish the first canonical release as Market, version `1.0.0`. Use plain contract and interface names in `contracts/`, current scripts in `script/market/` and current documentation in `docs/market/`. Keep prior implementations, deployment records, review snapshots and artwork handoffs as historical records. Regenerate release evidence for the canonical names and identity domains. | D623 in [docs/DECISIONS.md](docs/DECISIONS.md), canonical source and [current verification](docs/market/STATUS.md) |

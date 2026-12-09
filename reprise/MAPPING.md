@@ -1,6 +1,6 @@
 # Reprise neutral onchain: mapping `reprise-neutral-solidity-v1`
 
-`periphery/RepriseRenderer.sol` implements the approved neutral Reprise composition rules (`handoff/`, Python `reprise-02.6-neutral`) onchain for any address of 20 bytes, using the separately named mapping below. In V1, an Actions token uses its order's address (`Actions.orderOf(id)` is `address(uint160(id))`, checked against `Market.isOrder`). In V2, `MarketV2` passes its authenticated account address to an immutable metadata adapter that calls this renderer. Decisions: `docs/DECISIONS.md` D525 and D617. Current V2 verification: `docs/v2/STATUS.md`. Original PR30 verification: `docs/STATUS.md`.
+`periphery/RepriseRenderer.sol` implements the approved neutral Reprise composition rules (`handoff/`, Python `reprise-02.6-neutral`) onchain for any address of 20 bytes, using the separately named mapping below. In V1, an Actions token uses its order's address (`Actions.orderOf(id)` is `address(uint160(id))`, checked against `Market.isOrder`). For Market `1.0.0`, the `Market` core passes its authenticated account address to an immutable metadata adapter that calls this renderer. Decisions: `docs/DECISIONS.md` D525, D617 and D623. Current verification: [Market status](../docs/market/STATUS.md). Original PR30 verification: `docs/STATUS.md`.
 
 ## Why a new mapping
 
@@ -39,7 +39,7 @@ Unchanged: canvas `viewBox 0 0 300 420`, field 120 × 104 at `translate(30 48) s
 
 ## Results
 
-The figures below record the renderer validation supplied with PR30. Validation for the integrated branch is recorded in `docs/v2/STATUS.md`; current V2 bytecode sizes and `tokenURI` measurements are in `docs/v2/MEASUREMENTS.md`. The original measurements are retained as history and are not substituted for the current branch's results.
+The figures below record the renderer validation supplied with PR30. Current integration verification is recorded in [Market status](../docs/market/STATUS.md); release bytecode sizes and `tokenURI` measurements are in [Market measurements](../docs/market/MEASUREMENTS.md). The original measurements are retained as history and are not substituted for the current branch's results.
 
 | Check | Result |
 | --- | --- |
@@ -90,4 +90,4 @@ Python tools need Pillow and CairoSVG (`handoff/requirements.txt`). The `-I` com
 - Gas is measured in Foundry and on one fork call, not against any particular RPC's `eth_call` cap or a marketplace indexer. Marketplace ingestion is not verified.
 - The 21,504-byte and 960-rectangle bounds are proven from the structure; the largest observed SVG is 3,343 bytes.
 - In V1, switching an executed order's Actions record to Reprise leaves its Scores archive using `ScoreRenderer`: the two tokens no longer share an image (D518 assumed they do).
-- V1 `ActionsMetadata` stays replaceable until its admin freezes it; switching the live image is the owner's decision and broadcast. V2 fixes both metadata and artwork bindings during deployment and has no replacement mechanism.
+- V1 `ActionsMetadata` stays replaceable until its admin freezes it; switching the live image is the owner's decision and broadcast. Market `1.0.0` fixes both metadata and artwork bindings during deployment and has no replacement mechanism.

@@ -1,12 +1,12 @@
 # Status
 
-## V2 candidate, 2026-12-08
+## Canonical Market release, 2026-12-09
 
-The new implementation and its current verification are recorded in [v2/STATUS.md](v2/STATUS.md). V2 uses versioned source paths and has not been publicly deployed. The entries below remain the historical verification record for the previous generation.
+Current source and verification for Market `1.0.0` are recorded in [market/STATUS.md](market/STATUS.md). The canonical contracts are in `contracts/`. This release has not been publicly deployed. The entries below remain the historical verification record for earlier implementations.
 
 ## Neutral Reprise renderer (D525), 2026-12-08
 
-Original PR #30 verification on branch `claude/mystifying-mirzakhani-a547ff`, commit `045d318ca3280d828008d2c676b0738c9619f150`; not deployed on any chain. These are that PR's recorded results. Current V2 integration measurements and verification are in [v2/STATUS.md](v2/STATUS.md). Details and distribution tables are in `reprise/MAPPING.md`.
+Original PR #30 verification on branch `claude/mystifying-mirzakhani-a547ff`, commit `045d318ca3280d828008d2c676b0738c9619f150`; not deployed on any chain. These are that PR's recorded results. Current Market integration measurements and verification are in [market/STATUS.md](market/STATUS.md). Details and distribution tables are in `reprise/MAPPING.md`.
 
 | Check | Command | Result |
 | --- | --- | --- |

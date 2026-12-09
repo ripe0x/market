@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.30;
+
+import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
+import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+import {ActionAccount} from "../ActionAccount.sol";
+import {ActionMetadata} from "../ActionMetadata.sol";
+import {IActionRenderer} from "../IActionModule.sol";
+import {IAddressArtwork} from "./IAddressArtwork.sol";
+
+/// @notice Stateless metadata adapter with immutable address-derived artwork.
+/// Market passes its authenticated account; rendering carries no account authority.
+contract ActionsRenderer is IActionRenderer {
+    using Strings for address;
+    using Strings for uint256;
+
+    IAddressArtwork public immutable artwork;
+    error InvalidArtworkRenderer();
+
+    constructor(address artwork_) {
+        if (artwork_.code.length == 0) revert InvalidArtworkRenderer();
+        artwork = IAddressArtwork(artwork_);
+    }
+
+    function tokenURI(address account_) external view returns (string memory) {
+        ActionAccount account = ActionAccount(payable(account_));
+        (string memory status, string memory description) =
+            ActionMetadata.describe(account.state(), account.phase(), account.isExpired());
+        bytes memory json = abi.encodePacked(
+            '{"name":"Market Action ',
+            account_.toHexString(),
+            '","description":"',
+            description,
+            '",',
+            '"image":"data:image/svg+xml;base64,',
+            Base64.encode(bytes(artwork.svg(account_))),
+            '","attributes":[{"trait_type":"core","value":"',
+            account.market().toHexString(),
+            '"},{"trait_type":"issuer","value":"',
+            account.issuer().toHexString(),
+            '"},{"trait_type":"module","value":"',
+            account.module().toHexString(),
+            '"},{"trait_type":"commitment","value":"',
+            uint256(account.commitmentHash()).toHexString(32),
+            '"},{"trait_type":"status","value":"',
+            status,
+            '"}]}'
+        );
+        return string.concat("data:application/json;base64,", Base64.encode(json));
+    }
+}
