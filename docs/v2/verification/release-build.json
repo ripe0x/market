@@ -1,0 +1,1622 @@
+{
+  "kind": "complete local release build",
+  "compiler": "0.8.30",
+  "foundryVersion": "1.10.1",
+  "foundryCommit": "7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378",
+  "command": "forge build --force --build-info --use /path/to/solc-0.8.30 --offline",
+  "buildId": "e03cd323f1ff31e4",
+  "compilerInputSha256": "1a99003ec1f1477f0398b99bd3c500321ec9660bf2b8b624d7dbf514f4a81bec",
+  "compilerBinarySha256": "f3e987dc6ecebd4bd350c48edcbc320b46cf9e3109bd3fc3d88f1acaf4c428f7",
+  "repositorySourceCount": 182,
+  "compilerSourceCount": 184,
+  "compilerSettings": {
+    "remappings": [
+      "forge-std/=lib/forge-std/src/",
+      "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+      "openzeppelin-contracts/=lib/openzeppelin-contracts/"
+    ],
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "metadata": {
+      "useLiteralContent": false,
+      "bytecodeHash": "ipfs",
+      "appendCBOR": true
+    },
+    "outputSelection": {
+      "*": {
+        "": [
+          "ast"
+        ],
+        "*": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      }
+    },
+    "evmVersion": "prague",
+    "viaIR": true,
+    "libraries": {}
+  },
+  "sources": {
+    "actions/ActionBase.sol": {
+      "compilerInputSha256": "d0356484e5669fd7162ce3f0e7ba89230aa150d074cf4946be9c27417b38e5ae",
+      "repositorySha256": "d0356484e5669fd7162ce3f0e7ba89230aa150d074cf4946be9c27417b38e5ae",
+      "preprocessed": false
+    },
+    "actions/ExchangeAction.sol": {
+      "compilerInputSha256": "88217bf302e5a3e4bc729a74eaf6e1c226ec7599eba7fe243db35b18afa613e8",
+      "repositorySha256": "88217bf302e5a3e4bc729a74eaf6e1c226ec7599eba7fe243db35b18afa613e8",
+      "preprocessed": false
+    },
+    "actions/FeeConfig.sol": {
+      "compilerInputSha256": "9eecfc38515fbcdde1442704c59f996862f147ac31682ab31df20b1b2b4533a1",
+      "repositorySha256": "9eecfc38515fbcdde1442704c59f996862f147ac31682ab31df20b1b2b4533a1",
+      "preprocessed": false
+    },
+    "actions/ReservedAction.sol": {
+      "compilerInputSha256": "c7e0ccb45ca892c4f1f465c0da5bd2331c5e6f31b3ac6e6e9d8bcc00879f83e0",
+      "repositorySha256": "c7e0ccb45ca892c4f1f465c0da5bd2331c5e6f31b3ac6e6e9d8bcc00879f83e0",
+      "preprocessed": false
+    },
+    "actions/v2/ActionBaseV2.sol": {
+      "compilerInputSha256": "4f83ea1371b7fc7ca19a0d442867918b6feaeb45df28e0e74e356e285cc0487b",
+      "repositorySha256": "4f83ea1371b7fc7ca19a0d442867918b6feaeb45df28e0e74e356e285cc0487b",
+      "preprocessed": false
+    },
+    "actions/v2/NFTBidAction.sol": {
+      "compilerInputSha256": "550557376aa2f938eef99d8b0018e151959df46b522def742c2e8742c84baf91",
+      "repositorySha256": "550557376aa2f938eef99d8b0018e151959df46b522def742c2e8742c84baf91",
+      "preprocessed": false
+    },
+    "actions/v2/NFTDeliveryAction.sol": {
+      "compilerInputSha256": "6ebd989baadc1eadb2dd4b98e9a5661f81fc8e095b46cc60fcc1bd444909f7b1",
+      "repositorySha256": "6ebd989baadc1eadb2dd4b98e9a5661f81fc8e095b46cc60fcc1bd444909f7b1",
+      "preprocessed": false
+    },
+    "actions/v2/NFTTradeBaseV2.sol": {
+      "compilerInputSha256": "8ed6c39cbb627854b6380e2756547d90cee77f8221ab9745c1d7c5aa83514050",
+      "repositorySha256": "8ed6c39cbb627854b6380e2756547d90cee77f8221ab9745c1d7c5aa83514050",
+      "preprocessed": false
+    },
+    "actions/v2/ReservedActionV2.sol": {
+      "compilerInputSha256": "6353f100bda83aef3fbe34d92f4e1b56714a60335a01e0302dba9b1fe3d13828",
+      "repositorySha256": "6353f100bda83aef3fbe34d92f4e1b56714a60335a01e0302dba9b1fe3d13828",
+      "preprocessed": false
+    },
+    "examples/Artwork.sol": {
+      "compilerInputSha256": "70e793643383586c3e7edefdbea70efbd82d015ce599781ba63f90b2aae1e0b5",
+      "repositorySha256": "70e793643383586c3e7edefdbea70efbd82d015ce599781ba63f90b2aae1e0b5",
+      "preprocessed": false
+    },
+    "examples/v2/ReservedSwitchConsumer.sol": {
+      "compilerInputSha256": "440a5a4b0faaad6480e1cfb9d484f9dba197e0600ceff768ba394b980b974f23",
+      "repositorySha256": "440a5a4b0faaad6480e1cfb9d484f9dba197e0600ceff768ba394b980b974f23",
+      "preprocessed": false
+    },
+    "examples/v2/ReservedSwitchboard.sol": {
+      "compilerInputSha256": "b5efb6dbb3b5850d6b9a4d0cae8fdf100d3d5af5429155fbddfdc62a300b6892",
+      "repositorySha256": "b5efb6dbb3b5850d6b9a4d0cae8fdf100d3d5af5429155fbddfdc62a300b6892",
+      "preprocessed": false
+    },
+    "foundry-pp/DeployHelper36a8adc4ffc73be29349d08b34fa042f16cdb7881aaec32c7e3b48a8e7e753b2.sol": {
+      "compilerInputSha256": "9fdf4438a7f413ba59c911f9505f91df528aca22e2839b32355a16bf4479ba3f",
+      "generatedByFoundry": true
+    },
+    "foundry-pp/DeployHelper47de0159dfee502478fe438595ab672a31ef40a8485cf2022c114b534599f9c4.sol": {
+      "compilerInputSha256": "d2ca0ffc8df4dfc3eea3fb91d3c39ed9b3ab650a64b4904ac977c77bf0c90d4f",
+      "generatedByFoundry": true
+    },
+    "lib/forge-std/src/Base.sol": {
+      "compilerInputSha256": "76b05dda37981797d3d403f29fc6cad79b46e2fc11da47d649ff13acb69158b2",
+      "repositorySha256": "76b05dda37981797d3d403f29fc6cad79b46e2fc11da47d649ff13acb69158b2",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/Script.sol": {
+      "compilerInputSha256": "172a6201241215bdc1f552197f9950e4d2ab7f56dd1e1b992dc51dc71d4e17a1",
+      "repositorySha256": "172a6201241215bdc1f552197f9950e4d2ab7f56dd1e1b992dc51dc71d4e17a1",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdAssertions.sol": {
+      "compilerInputSha256": "203de35565c3d68b6599f84e88068f79c23b53a80d18c46056e85d4c5f48613c",
+      "repositorySha256": "203de35565c3d68b6599f84e88068f79c23b53a80d18c46056e85d4c5f48613c",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdChains.sol": {
+      "compilerInputSha256": "981b7ce12f4bc3193c7914c68f51be74d1d03c33732db894f5d36ad8025ab4f5",
+      "repositorySha256": "981b7ce12f4bc3193c7914c68f51be74d1d03c33732db894f5d36ad8025ab4f5",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdCheats.sol": {
+      "compilerInputSha256": "988843996b3e8ebab594c659fba9502bab437220f84e7ded9a9e3f6e730d358e",
+      "repositorySha256": "988843996b3e8ebab594c659fba9502bab437220f84e7ded9a9e3f6e730d358e",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdConstants.sol": {
+      "compilerInputSha256": "17dfd996881264de1e6af6697a3dc7a56ae8ff0717e4cb4f1685bd7fb3a45147",
+      "repositorySha256": "17dfd996881264de1e6af6697a3dc7a56ae8ff0717e4cb4f1685bd7fb3a45147",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdError.sol": {
+      "compilerInputSha256": "c1f7271f11a44628810ef6beb2da0c43add131ff9cfcac4d7acd633c269ccf7d",
+      "repositorySha256": "c1f7271f11a44628810ef6beb2da0c43add131ff9cfcac4d7acd633c269ccf7d",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdInvariant.sol": {
+      "compilerInputSha256": "7d3a62087c7d06766e99f8e4f4e50997b0ff8730fb304986f2c4cd895a67fbbd",
+      "repositorySha256": "7d3a62087c7d06766e99f8e4f4e50997b0ff8730fb304986f2c4cd895a67fbbd",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdJson.sol": {
+      "compilerInputSha256": "433c8ca2b3ae87e2f8a5b5902dc55446528ffd6b8e1af8a333f2eff4403e5620",
+      "repositorySha256": "433c8ca2b3ae87e2f8a5b5902dc55446528ffd6b8e1af8a333f2eff4403e5620",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdMath.sol": {
+      "compilerInputSha256": "7224cea66fc06c7a9d303084cccb14eaedffe4b21b3f9695d06dc590d2894d7d",
+      "repositorySha256": "7224cea66fc06c7a9d303084cccb14eaedffe4b21b3f9695d06dc590d2894d7d",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdStorage.sol": {
+      "compilerInputSha256": "cd3e30147de813618446c9eed8c07b8c14ee6989c3b5ad608f72af3b17adedf9",
+      "repositorySha256": "cd3e30147de813618446c9eed8c07b8c14ee6989c3b5ad608f72af3b17adedf9",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdStyle.sol": {
+      "compilerInputSha256": "903ea6f4e4aa31e416b5043abecc09ced41dc78c9ce9dabb5c745337ee13139d",
+      "repositorySha256": "903ea6f4e4aa31e416b5043abecc09ced41dc78c9ce9dabb5c745337ee13139d",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdToml.sol": {
+      "compilerInputSha256": "682e9c74bd02de5df7be595d27fa44eeaf0a5d96ad5c2db507065386d35eb433",
+      "repositorySha256": "682e9c74bd02de5df7be595d27fa44eeaf0a5d96ad5c2db507065386d35eb433",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/StdUtils.sol": {
+      "compilerInputSha256": "52d713d886305184e7ed3b3a2e5941ea1440f071d9c9a4d6fea618135e1d3f67",
+      "repositorySha256": "52d713d886305184e7ed3b3a2e5941ea1440f071d9c9a4d6fea618135e1d3f67",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/Test.sol": {
+      "compilerInputSha256": "6ac6a04a9723f3b51a86fcd0c4cf02e8011f112df052a8eea8e986d85b0bb3d7",
+      "repositorySha256": "6ac6a04a9723f3b51a86fcd0c4cf02e8011f112df052a8eea8e986d85b0bb3d7",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/Vm.sol": {
+      "compilerInputSha256": "cd0cd6ce532f99e9d6e21a97a3f188804537ceb91540226b5e7e922b2e3b4923",
+      "repositorySha256": "cd0cd6ce532f99e9d6e21a97a3f188804537ceb91540226b5e7e922b2e3b4923",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/console.sol": {
+      "compilerInputSha256": "894dc6e40fe62d887df6243112d8c775df2db60babc3024ee04a5564b90af64d",
+      "repositorySha256": "894dc6e40fe62d887df6243112d8c775df2db60babc3024ee04a5564b90af64d",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/console2.sol": {
+      "compilerInputSha256": "62d8ccbd118fec4f99c5e847322d6ca0d7fbe6a0a16e5a26b0590869fcd69357",
+      "repositorySha256": "62d8ccbd118fec4f99c5e847322d6ca0d7fbe6a0a16e5a26b0590869fcd69357",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/interfaces/IMulticall3.sol": {
+      "compilerInputSha256": "890a5b361034daa6006b3ba2275e743cd6197c4d81e3df5732cdce731d3c0868",
+      "repositorySha256": "890a5b361034daa6006b3ba2275e743cd6197c4d81e3df5732cdce731d3c0868",
+      "preprocessed": false
+    },
+    "lib/forge-std/src/safeconsole.sol": {
+      "compilerInputSha256": "fd74d8ed377e1470217cd6dce7699dcbc4e79b3893f17ae2a298c0e7e4418181",
+      "repositorySha256": "fd74d8ed377e1470217cd6dce7699dcbc4e79b3893f17ae2a298c0e7e4418181",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/interfaces/IERC1271.sol": {
+      "compilerInputSha256": "2d17bba201aa2f9c55e317315b872272a60361848dfceb6b1e77081265c79a27",
+      "repositorySha256": "2d17bba201aa2f9c55e317315b872272a60361848dfceb6b1e77081265c79a27",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/interfaces/IERC2981.sol": {
+      "compilerInputSha256": "ea5f52ef580b9cb7c97091fd8164ec3ff211f5bdec359d18191eac4fcf7fcf76",
+      "repositorySha256": "ea5f52ef580b9cb7c97091fd8164ec3ff211f5bdec359d18191eac4fcf7fcf76",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/interfaces/IERC5267.sol": {
+      "compilerInputSha256": "f89772d2d4fafcbef8b73bb10ee9a3373edec2eedb2f1b302320915b351dc3d1",
+      "repositorySha256": "f89772d2d4fafcbef8b73bb10ee9a3373edec2eedb2f1b302320915b351dc3d1",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/interfaces/IERC7913.sol": {
+      "compilerInputSha256": "f66aad4249885b0f11369bfa825dded60aa4baa0d76d9becdac9daa48c350350",
+      "repositorySha256": "f66aad4249885b0f11369bfa825dded60aa4baa0d76d9becdac9daa48c350350",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/interfaces/draft-IERC6093.sol": {
+      "compilerInputSha256": "fa7068f56bc180571a6095be6eaef06d51dbe81e30cb128397d993c9599ecc30",
+      "repositorySha256": "fa7068f56bc180571a6095be6eaef06d51dbe81e30cb128397d993c9599ecc30",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/proxy/Clones.sol": {
+      "compilerInputSha256": "06c768a2b794ea59dd6d6c1bfe33cf5098a4a8921aec14cf066576a2bffafce6",
+      "repositorySha256": "06c768a2b794ea59dd6d6c1bfe33cf5098a4a8921aec14cf066576a2bffafce6",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/ERC1155.sol": {
+      "compilerInputSha256": "35ad182b74ce08152cde00fd41226850c635e1b9445f3a9d7b4888f2ba55717e",
+      "repositorySha256": "35ad182b74ce08152cde00fd41226850c635e1b9445f3a9d7b4888f2ba55717e",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/IERC1155.sol": {
+      "compilerInputSha256": "62760e5ca354484140a29dddfa03b576c2e9e3adea6eb021eb28b394c085f3e4",
+      "repositorySha256": "62760e5ca354484140a29dddfa03b576c2e9e3adea6eb021eb28b394c085f3e4",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/IERC1155Receiver.sol": {
+      "compilerInputSha256": "3df310870e0187a59020ea48e910ed2693778b1f758b57b97a47365d74b92af5",
+      "repositorySha256": "3df310870e0187a59020ea48e910ed2693778b1f758b57b97a47365d74b92af5",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/extensions/IERC1155MetadataURI.sol": {
+      "compilerInputSha256": "d5a148ccf8ac24f69f734cb2bcfba55ecc1d24209bf7aaa022cf3bde4bbe274f",
+      "repositorySha256": "d5a148ccf8ac24f69f734cb2bcfba55ecc1d24209bf7aaa022cf3bde4bbe274f",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/utils/ERC1155Utils.sol": {
+      "compilerInputSha256": "a27abe4f5412746610df6653c88cc9655c3dc59e2bb4a73c9dd381c8e0e9f370",
+      "repositorySha256": "a27abe4f5412746610df6653c88cc9655c3dc59e2bb4a73c9dd381c8e0e9f370",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol": {
+      "compilerInputSha256": "50f34ae16a067a41c2c1091445d11d63788e54c717677cb6d6b0e4cdea2ad21d",
+      "repositorySha256": "50f34ae16a067a41c2c1091445d11d63788e54c717677cb6d6b0e4cdea2ad21d",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol": {
+      "compilerInputSha256": "01b6f5c4fa45fd38822b286ecef6daf983d27306dd6362496fa71b3e4600b72c",
+      "repositorySha256": "01b6f5c4fa45fd38822b286ecef6daf983d27306dd6362496fa71b3e4600b72c",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC20/extensions/IERC20Metadata.sol": {
+      "compilerInputSha256": "0b7132f17d14d1d84b41b0bb429be62dafdff00fd3470f68724d8018eb07f57a",
+      "repositorySha256": "0b7132f17d14d1d84b41b0bb429be62dafdff00fd3470f68724d8018eb07f57a",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/ERC721.sol": {
+      "compilerInputSha256": "ef8e2398c78851bd2ec12bc48d923058c557889d5a3d5ee4919c17ff0fb3517e",
+      "repositorySha256": "ef8e2398c78851bd2ec12bc48d923058c557889d5a3d5ee4919c17ff0fb3517e",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721.sol": {
+      "compilerInputSha256": "ff0eb9902bf0ac099205615fac90eacf34fae637571b05aab3ea35dea53d5f17",
+      "repositorySha256": "ff0eb9902bf0ac099205615fac90eacf34fae637571b05aab3ea35dea53d5f17",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721Receiver.sol": {
+      "compilerInputSha256": "eafee3ffdc7cb2fba4bf6bd16fb28f8e5b4679742e81c2ad42a1b1df5c179feb",
+      "repositorySha256": "eafee3ffdc7cb2fba4bf6bd16fb28f8e5b4679742e81c2ad42a1b1df5c179feb",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/extensions/ERC721Royalty.sol": {
+      "compilerInputSha256": "de8bed7f9d3c9fa450f61df1c83a0ecc3433d5505ea7c4df2d13e959c8365343",
+      "repositorySha256": "de8bed7f9d3c9fa450f61df1c83a0ecc3433d5505ea7c4df2d13e959c8365343",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/extensions/IERC721Metadata.sol": {
+      "compilerInputSha256": "33223782ea652dca413702ce92f9f59d91d758a035065b24bbedb7dc60c63a78",
+      "repositorySha256": "33223782ea652dca413702ce92f9f59d91d758a035065b24bbedb7dc60c63a78",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/utils/ERC721Utils.sol": {
+      "compilerInputSha256": "b48e95db8c85866c1d88af8e82f346e0d22d24b5aac5b936079d958c72e13b9f",
+      "repositorySha256": "b48e95db8c85866c1d88af8e82f346e0d22d24b5aac5b936079d958c72e13b9f",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/common/ERC2981.sol": {
+      "compilerInputSha256": "7a39532ec9334641b673ff2ae5e9f58157f82960dee6ed6f695bdb4ef0be9e08",
+      "repositorySha256": "7a39532ec9334641b673ff2ae5e9f58157f82960dee6ed6f695bdb4ef0be9e08",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Arrays.sol": {
+      "compilerInputSha256": "8e47307eebdf6607015101a2940cc7bf762e1037b55866176c6032d31263ddfc",
+      "repositorySha256": "8e47307eebdf6607015101a2940cc7bf762e1037b55866176c6032d31263ddfc",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Base64.sol": {
+      "compilerInputSha256": "1c143572893f50f04fe8e507d89f9997cd3242102ba4200c8de0803ecbaf8cec",
+      "repositorySha256": "1c143572893f50f04fe8e507d89f9997cd3242102ba4200c8de0803ecbaf8cec",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Bytes.sol": {
+      "compilerInputSha256": "78b01e1da6f6e6aaa8ef97b5d5ed885f638520bfdafb65e813b900a14c9d4eac",
+      "repositorySha256": "78b01e1da6f6e6aaa8ef97b5d5ed885f638520bfdafb65e813b900a14c9d4eac",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Comparators.sol": {
+      "compilerInputSha256": "52fb1c8f57967d42a3214bde4a8a414ab25c2e3a844d00e171ca56487024e009",
+      "repositorySha256": "52fb1c8f57967d42a3214bde4a8a414ab25c2e3a844d00e171ca56487024e009",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Context.sol": {
+      "compilerInputSha256": "847fda5460fee70f56f4200f59b82ae622bb03c79c77e67af010e31b7e2cc5b6",
+      "repositorySha256": "847fda5460fee70f56f4200f59b82ae622bb03c79c77e67af010e31b7e2cc5b6",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Create2.sol": {
+      "compilerInputSha256": "9623aa59745a23a72f313adc5adbf583968bf366a7cbf3fc43c1148d7d2c3c86",
+      "repositorySha256": "9623aa59745a23a72f313adc5adbf583968bf366a7cbf3fc43c1148d7d2c3c86",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Errors.sol": {
+      "compilerInputSha256": "0704b9d6c032cca8512a3bc3f30f49f86f1f03102d2896a3d23e794b82efea66",
+      "repositorySha256": "0704b9d6c032cca8512a3bc3f30f49f86f1f03102d2896a3d23e794b82efea66",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/LowLevelCall.sol": {
+      "compilerInputSha256": "e128cbe9c6c406d5a42c26e4079c0a95b369ce552f2d0c3dfd2fcb836c5708f2",
+      "repositorySha256": "e128cbe9c6c406d5a42c26e4079c0a95b369ce552f2d0c3dfd2fcb836c5708f2",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Panic.sol": {
+      "compilerInputSha256": "270fc8401c1a13fae6a7a4a2dd6e381b95d658896701e51f0d3e2688acab3dec",
+      "repositorySha256": "270fc8401c1a13fae6a7a4a2dd6e381b95d658896701e51f0d3e2688acab3dec",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/ShortStrings.sol": {
+      "compilerInputSha256": "0b66f6166641f1951f7a412d55df071224f1ba3a629bab73d185505026851c06",
+      "repositorySha256": "0b66f6166641f1951f7a412d55df071224f1ba3a629bab73d185505026851c06",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/SlotDerivation.sol": {
+      "compilerInputSha256": "f8e5f2c672918a21720ce3b5e2637c6366aa0652d085c0478fc0d0d6edb76386",
+      "repositorySha256": "f8e5f2c672918a21720ce3b5e2637c6366aa0652d085c0478fc0d0d6edb76386",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/StorageSlot.sol": {
+      "compilerInputSha256": "75704538dcb223239280c6726d9a31cf769a7816718517c997fc7d63bdb70778",
+      "repositorySha256": "75704538dcb223239280c6726d9a31cf769a7816718517c997fc7d63bdb70778",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Strings.sol": {
+      "compilerInputSha256": "e318709bbe73a7831d64c1351e8bdc43780b245f25191234e361e6ab9b98c67b",
+      "repositorySha256": "e318709bbe73a7831d64c1351e8bdc43780b245f25191234e361e6ab9b98c67b",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/cryptography/ECDSA.sol": {
+      "compilerInputSha256": "e3758f08ce5e53ada22c743450d3b61d965c92d4c76fcc8633a7eebd0455eb7c",
+      "repositorySha256": "e3758f08ce5e53ada22c743450d3b61d965c92d4c76fcc8633a7eebd0455eb7c",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol": {
+      "compilerInputSha256": "1023ca2a7f9590767a9cf7b7ed1259801d81c576787b7e25d5a40683c8c3fd97",
+      "repositorySha256": "1023ca2a7f9590767a9cf7b7ed1259801d81c576787b7e25d5a40683c8c3fd97",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/cryptography/MessageHashUtils.sol": {
+      "compilerInputSha256": "538a0d7c4f0ec5a8562f58561890f7b49d14580674ecf58bc5f505b45c73df65",
+      "repositorySha256": "538a0d7c4f0ec5a8562f58561890f7b49d14580674ecf58bc5f505b45c73df65",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/cryptography/SignatureChecker.sol": {
+      "compilerInputSha256": "47d1946002462b91cf656aada822d1ea862f82af27358a83b10d835c086dc4b9",
+      "repositorySha256": "47d1946002462b91cf656aada822d1ea862f82af27358a83b10d835c086dc4b9",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/introspection/ERC165.sol": {
+      "compilerInputSha256": "61a2b12c96857aaa35f48aeda67a4281637a42494c0b3795be0ae976aa7b3793",
+      "repositorySha256": "61a2b12c96857aaa35f48aeda67a4281637a42494c0b3795be0ae976aa7b3793",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/introspection/ERC165Checker.sol": {
+      "compilerInputSha256": "b42cd10397f404b8383363f646c21d59ff4decc7bca3de8c5b84773806605e14",
+      "repositorySha256": "b42cd10397f404b8383363f646c21d59ff4decc7bca3de8c5b84773806605e14",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/introspection/IERC165.sol": {
+      "compilerInputSha256": "9055c2994b37dea1a41b7b7926dcb510f05dbe2540b0aafc5fbee9558fffd0ca",
+      "repositorySha256": "9055c2994b37dea1a41b7b7926dcb510f05dbe2540b0aafc5fbee9558fffd0ca",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/Math.sol": {
+      "compilerInputSha256": "bdfdbe133991c0c78042957ff5cd97167926fcaf6d15664f3835a076cb066457",
+      "repositorySha256": "bdfdbe133991c0c78042957ff5cd97167926fcaf6d15664f3835a076cb066457",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/SafeCast.sol": {
+      "compilerInputSha256": "5779bc848bde39f1ad7bc02b4f708a0040888e0083b1a33f119cd94639350134",
+      "repositorySha256": "5779bc848bde39f1ad7bc02b4f708a0040888e0083b1a33f119cd94639350134",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/SignedMath.sol": {
+      "compilerInputSha256": "1ed50b1056af886752f0fb48a0165d381e69bb4a4b18b893b066dc144a7e08d7",
+      "repositorySha256": "1ed50b1056af886752f0fb48a0165d381e69bb4a4b18b893b066dc144a7e08d7",
+      "preprocessed": false
+    },
+    "periphery/ActionsMetadata.sol": {
+      "compilerInputSha256": "6abcb5ff6e23a4438e00ed5f4048e46a7b7d746aaa778a0d074dba57f4ff5bd3",
+      "repositorySha256": "6abcb5ff6e23a4438e00ed5f4048e46a7b7d746aaa778a0d074dba57f4ff5bd3",
+      "preprocessed": false
+    },
+    "periphery/ActionsRenderer.sol": {
+      "compilerInputSha256": "99f236a4ac17fea20babe194e5f7c6efcd4e3896b4d3c0663312baebd4d37bc7",
+      "repositorySha256": "99f236a4ac17fea20babe194e5f7c6efcd4e3896b4d3c0663312baebd4d37bc7",
+      "preprocessed": false
+    },
+    "periphery/FillVerifier.sol": {
+      "compilerInputSha256": "5c46cb15dbfdcf62d3d7389f63764193406277a8eaa97a31a86fd4390228ec07",
+      "repositorySha256": "5c46cb15dbfdcf62d3d7389f63764193406277a8eaa97a31a86fd4390228ec07",
+      "preprocessed": false
+    },
+    "periphery/RepriseRenderer.sol": {
+      "compilerInputSha256": "2d30b77c146ecf5b305ddccde1a123f0c0e24db70bf3504b3b0cff9b7703a6a0",
+      "repositorySha256": "2d30b77c146ecf5b305ddccde1a123f0c0e24db70bf3504b3b0cff9b7703a6a0",
+      "preprocessed": false
+    },
+    "periphery/v2/ActionsRendererV2.sol": {
+      "compilerInputSha256": "b617336234e9c3791065cbfdff34c90a6a3df3b2af3813eaf6a192445b010dd0",
+      "repositorySha256": "b617336234e9c3791065cbfdff34c90a6a3df3b2af3813eaf6a192445b010dd0",
+      "preprocessed": false
+    },
+    "periphery/v2/IAddressArtworkV2.sol": {
+      "compilerInputSha256": "4e41654e62202b6d0d156ee3582110c5802adf50929288a32aadbc472260feed",
+      "repositorySha256": "4e41654e62202b6d0d156ee3582110c5802adf50929288a32aadbc472260feed",
+      "preprocessed": false
+    },
+    "reservations/IReservedActionTarget.sol": {
+      "compilerInputSha256": "533438243b0bb5cc18e6b88eaa9e2ca2149b6478ec81563921d39f0162ce27fe",
+      "repositorySha256": "533438243b0bb5cc18e6b88eaa9e2ca2149b6478ec81563921d39f0162ce27fe",
+      "preprocessed": false
+    },
+    "reservations/ReservedActionTarget.sol": {
+      "compilerInputSha256": "69baba477bff8292db2d90da57d2b6f370407bf1c838939e963a7512793b6e8d",
+      "repositorySha256": "69baba477bff8292db2d90da57d2b6f370407bf1c838939e963a7512793b6e8d",
+      "preprocessed": false
+    },
+    "reservations/v2/IReservedActionConsent.sol": {
+      "compilerInputSha256": "075d91f5d250e668c33fa0399997c8dfea2aaec269f43e0846d148c455923793",
+      "repositorySha256": "075d91f5d250e668c33fa0399997c8dfea2aaec269f43e0846d148c455923793",
+      "preprocessed": false
+    },
+    "reservations/v2/IReservedActionDiscovery.sol": {
+      "compilerInputSha256": "2e7307a309d5a85c63cd609739d5215f7f6f1e7b38a579d95199ccd00067980e",
+      "repositorySha256": "2e7307a309d5a85c63cd609739d5215f7f6f1e7b38a579d95199ccd00067980e",
+      "preprocessed": false
+    },
+    "reservations/v2/ReservedActionTargetV2.sol": {
+      "compilerInputSha256": "340a90d41507d8d3bb4ddf88ee1d7b69c27a33412725d2ebc1a549492e7fb318",
+      "repositorySha256": "340a90d41507d8d3bb4ddf88ee1d7b69c27a33412725d2ebc1a549492e7fb318",
+      "preprocessed": false
+    },
+    "scores/ScoreRenderer.sol": {
+      "compilerInputSha256": "b8bcb50c1165fdab2b8ce5292d553ffbe532cd6eb3d6068d5fd6035f360cc7b2",
+      "repositorySha256": "b8bcb50c1165fdab2b8ce5292d553ffbe532cd6eb3d6068d5fd6035f360cc7b2",
+      "preprocessed": false
+    },
+    "scores/Scores.sol": {
+      "compilerInputSha256": "65c2dcb8b0fee1b80c6bbfbd3ba30a2568c4dd71a7ec70c11c1584ad9d412422",
+      "repositorySha256": "65c2dcb8b0fee1b80c6bbfbd3ba30a2568c4dd71a7ec70c11c1584ad9d412422",
+      "preprocessed": false
+    },
+    "script/ActionsLifecycle.s.sol": {
+      "compilerInputSha256": "462611387a1abe549f7b02b093bb1120636d1d641800f719cf155d188bb1636c",
+      "repositorySha256": "462611387a1abe549f7b02b093bb1120636d1d641800f719cf155d188bb1636c",
+      "preprocessed": false
+    },
+    "script/Deploy.s.sol": {
+      "compilerInputSha256": "198e4a39449e54d39e50d991112087ffcd997849b74b0df3735c4bd5d21cc4f7",
+      "repositorySha256": "198e4a39449e54d39e50d991112087ffcd997849b74b0df3735c4bd5d21cc4f7",
+      "preprocessed": false
+    },
+    "script/LocalShowcase.s.sol": {
+      "compilerInputSha256": "ce80cb58711acf3f70902f1a804eb4a259cf0c97a2ceed7c90c0e2cc3fbb960a",
+      "repositorySha256": "ce80cb58711acf3f70902f1a804eb4a259cf0c97a2ceed7c90c0e2cc3fbb960a",
+      "preprocessed": false
+    },
+    "script/ReprisePreviews.s.sol": {
+      "compilerInputSha256": "edfda4a9e48a346be266b2498adea8be3e983416f14a8ff57adf904e606c70ec",
+      "repositorySha256": "edfda4a9e48a346be266b2498adea8be3e983416f14a8ff57adf904e606c70ec",
+      "preprocessed": false
+    },
+    "script/ScorePreviews.s.sol": {
+      "compilerInputSha256": "3109e9454b462845964954eb3a0d769d6fdfb29c4bbce3af650d624e509f5f20",
+      "repositorySha256": "3109e9454b462845964954eb3a0d769d6fdfb29c4bbce3af650d624e509f5f20",
+      "preprocessed": false
+    },
+    "script/ScoresDemo.s.sol": {
+      "compilerInputSha256": "551dbd52dd4bd4a1126be5e5975dc35eef612df341759e69d002e7f72bc531c6",
+      "repositorySha256": "551dbd52dd4bd4a1126be5e5975dc35eef612df341759e69d002e7f72bc531c6",
+      "preprocessed": false
+    },
+    "script/SepoliaLifecycle.s.sol": {
+      "compilerInputSha256": "933a45effb2a6aab1dfacf97bec92e6079bc7df9046d1bccedd8c068b1618ac1",
+      "repositorySha256": "933a45effb2a6aab1dfacf97bec92e6079bc7df9046d1bccedd8c068b1618ac1",
+      "preprocessed": false
+    },
+    "script/v2/DeployV2.s.sol": {
+      "compilerInputSha256": "eda3c4701979f703def6d84fe7f3c5801474c678c686c63704d700aa1af0fd7c",
+      "repositorySha256": "eda3c4701979f703def6d84fe7f3c5801474c678c686c63704d700aa1af0fd7c",
+      "preprocessed": false
+    },
+    "script/v2/LocalLifecycleV2.s.sol": {
+      "compilerInputSha256": "74952ee0e37feb667d56b4da4314a58c75fbc7462b60430373cb3d372a936cea",
+      "repositorySha256": "74952ee0e37feb667d56b4da4314a58c75fbc7462b60430373cb3d372a936cea",
+      "preprocessed": false
+    },
+    "script/v2/MeasureV2.s.sol": {
+      "compilerInputSha256": "ad01f6279a87c8baf1c8d7440663c7f3668bd7f1e6001dff737ef97d786077bd",
+      "repositorySha256": "ad01f6279a87c8baf1c8d7440663c7f3668bd7f1e6001dff737ef97d786077bd",
+      "preprocessed": false
+    },
+    "src/Actions.sol": {
+      "compilerInputSha256": "6092f9023bbce82377935c59ca922ec4ce25fb785e7acca40bb9978bfd65f15a",
+      "repositorySha256": "6092f9023bbce82377935c59ca922ec4ce25fb785e7acca40bb9978bfd65f15a",
+      "preprocessed": false
+    },
+    "src/Market.sol": {
+      "compilerInputSha256": "b83ac5038d70bd1b0a1d2a7c34812fa5a2ccdddeed5939968e9f4911e0c01f80",
+      "repositorySha256": "b83ac5038d70bd1b0a1d2a7c34812fa5a2ccdddeed5939968e9f4911e0c01f80",
+      "preprocessed": false
+    },
+    "src/Order.sol": {
+      "compilerInputSha256": "90e862a0a563a307971e2cf93446d46ac7d425d811da9ce7d6748fd92fc83511",
+      "repositorySha256": "90e862a0a563a307971e2cf93446d46ac7d425d811da9ce7d6748fd92fc83511",
+      "preprocessed": false
+    },
+    "src/v2/ActionAccountV2.sol": {
+      "compilerInputSha256": "87880cacaf6d824481f2ba4a584a7aef8672a7e6f16f9245a531a521bcb0009c",
+      "repositorySha256": "87880cacaf6d824481f2ba4a584a7aef8672a7e6f16f9245a531a521bcb0009c",
+      "preprocessed": false
+    },
+    "src/v2/ActionMetadataV2.sol": {
+      "compilerInputSha256": "8ab2beee205e1d1d13fc324d9c4cfcc2abb94da04eb6b22e3aa13514985c138a",
+      "repositorySha256": "8ab2beee205e1d1d13fc324d9c4cfcc2abb94da04eb6b22e3aa13514985c138a",
+      "preprocessed": false
+    },
+    "src/v2/BoundedCall.sol": {
+      "compilerInputSha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "repositorySha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "preprocessed": false
+    },
+    "src/v2/IActionModule.sol": {
+      "compilerInputSha256": "3d4feb5d1c2c1d1c2ad5bb32da9f214e976205ee0164d5f950929c30c4b6cb81",
+      "repositorySha256": "3d4feb5d1c2c1d1c2ad5bb32da9f214e976205ee0164d5f950929c30c4b6cb81",
+      "preprocessed": false
+    },
+    "src/v2/IMarketV2.sol": {
+      "compilerInputSha256": "fa8a525f680d41690c253747d7adc05c8de9236c14ecbd1c82653b4626b574ac",
+      "repositorySha256": "fa8a525f680d41690c253747d7adc05c8de9236c14ecbd1c82653b4626b574ac",
+      "preprocessed": false
+    },
+    "src/v2/MarketTypes.sol": {
+      "compilerInputSha256": "c083a31a685e284af386598d2a0dd0a373dce8a23134da30e4ef8c1ab7188b71",
+      "repositorySha256": "c083a31a685e284af386598d2a0dd0a373dce8a23134da30e4ef8c1ab7188b71",
+      "preprocessed": false
+    },
+    "src/v2/MarketV2.sol": {
+      "compilerInputSha256": "d39d553823dcaff72baaffa9b84cd73a9780417743b2246b8416e409d5421ac9",
+      "repositorySha256": "d39d553823dcaff72baaffa9b84cd73a9780417743b2246b8416e409d5421ac9",
+      "preprocessed": false
+    },
+    "src/v2/PayoutRelay.sol": {
+      "compilerInputSha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "repositorySha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "preprocessed": false
+    },
+    "test/ActionsToken.t.sol": {
+      "compilerInputSha256": "a12f772075906fb231e34819d92b5d4493d568c2026721a677d125c90c071213",
+      "repositorySha256": "a12f772075906fb231e34819d92b5d4493d568c2026721a677d125c90c071213",
+      "preprocessed": false
+    },
+    "test/ActionsTokenSales.t.sol": {
+      "compilerInputSha256": "8be2402ef7ae4f210ed283f761c86ee28488391cebecc5188448061256591b7f",
+      "repositorySha256": "8be2402ef7ae4f210ed283f761c86ee28488391cebecc5188448061256591b7f",
+      "preprocessed": false
+    },
+    "test/ActivationEscrow.t.sol": {
+      "compilerInputSha256": "5729a664169f3ccf6c0e44d4755bf827eb0d2023c6ce6d921c9a9154830b6550",
+      "repositorySha256": "5729a664169f3ccf6c0e44d4755bf827eb0d2023c6ce6d921c9a9154830b6550",
+      "preprocessed": false
+    },
+    "test/BidApproval.t.sol": {
+      "compilerInputSha256": "5d6302d32306dd08f2deac617dd61a963761ac59ba7d4f612e637ac8b603164d",
+      "repositorySha256": "5d6302d32306dd08f2deac617dd61a963761ac59ba7d4f612e637ac8b603164d",
+      "preprocessed": false
+    },
+    "test/Core.t.sol": {
+      "compilerInputSha256": "3c1d5b493ee12fac9720803f1dea2b63bcc2c2e12b44e856634d4c6025c9368d",
+      "repositorySha256": "3c1d5b493ee12fac9720803f1dea2b63bcc2c2e12b44e856634d4c6025c9368d",
+      "preprocessed": false
+    },
+    "test/Credits.t.sol": {
+      "compilerInputSha256": "22c5f343af517654694475b6d012a10a3b2761b8b7b0a44cd4deac81e00b249c",
+      "repositorySha256": "22c5f343af517654694475b6d012a10a3b2761b8b7b0a44cd4deac81e00b249c",
+      "preprocessed": false
+    },
+    "test/D522.t.sol": {
+      "compilerInputSha256": "2d09de0dbb73247add6fc4a232e6f8dfcc5b2d11cd834dddb39e9d430200c30f",
+      "repositorySha256": "2d09de0dbb73247add6fc4a232e6f8dfcc5b2d11cd834dddb39e9d430200c30f",
+      "preprocessed": false
+    },
+    "test/D523.t.sol": {
+      "compilerInputSha256": "5960cbf45c6ec6d086a4ef5411d2262b7ea109dee8e57ac6e595296973ff6a68",
+      "repositorySha256": "5960cbf45c6ec6d086a4ef5411d2262b7ea109dee8e57ac6e595296973ff6a68",
+      "preprocessed": false
+    },
+    "test/Exchange.t.sol": {
+      "compilerInputSha256": "312c81ef3f4856b1706c7ebf7ab47e1c59be046659990d3957a5ec397e5115fa",
+      "repositorySha256": "312c81ef3f4856b1706c7ebf7ab47e1c59be046659990d3957a5ec397e5115fa",
+      "preprocessed": false
+    },
+    "test/FillVerifier.t.sol": {
+      "compilerInputSha256": "f68966155b70a268a281355afee5f7e2399af26fb6dd3c482dc6127ae77b46e4",
+      "repositorySha256": "f68966155b70a268a281355afee5f7e2399af26fb6dd3c482dc6127ae77b46e4",
+      "preprocessed": false
+    },
+    "test/Gas.t.sol": {
+      "compilerInputSha256": "d3880e3a7e2f9beafd19e57270b1ad9a606b7d7a7cbb9fac3821d313450af77e",
+      "repositorySha256": "d3880e3a7e2f9beafd19e57270b1ad9a606b7d7a7cbb9fac3821d313450af77e",
+      "preprocessed": false
+    },
+    "test/Invariant.t.sol": {
+      "compilerInputSha256": "c4ad0a0c68a1763d2634bb02b93dca62e29245b8b3d7e8af808fe72469ea6a46",
+      "repositorySha256": "5ec05225bae90d1bcd66cc014c65b2ece9bb73ed4b4240020cad22dc165255c1",
+      "preprocessed": true
+    },
+    "test/Metadata.t.sol": {
+      "compilerInputSha256": "e40ff83190e7c5887bcd79ce4576cbbcd36b9a15637ebf66ee9f2ae1db21f66f",
+      "repositorySha256": "e40ff83190e7c5887bcd79ce4576cbbcd36b9a15637ebf66ee9f2ae1db21f66f",
+      "preprocessed": false
+    },
+    "test/RepriseRenderer.t.sol": {
+      "compilerInputSha256": "f855e7acc0b6b2454508d6a863ae4a4d1ce2b3ec5d16e07aa956cf6e67005cae",
+      "repositorySha256": "f855e7acc0b6b2454508d6a863ae4a4d1ce2b3ec5d16e07aa956cf6e67005cae",
+      "preprocessed": false
+    },
+    "test/Reserved.t.sol": {
+      "compilerInputSha256": "82f1a1f7811d91285477c3e020d042ce7355b192d20e5d9d5788163c8a47f8be",
+      "repositorySha256": "82f1a1f7811d91285477c3e020d042ce7355b192d20e5d9d5788163c8a47f8be",
+      "preprocessed": false
+    },
+    "test/ScoreRenderer.t.sol": {
+      "compilerInputSha256": "1bc829b3c836bfb9383713a0e7574b99da495d86b1068dddaa96e7446a98ae12",
+      "repositorySha256": "1bc829b3c836bfb9383713a0e7574b99da495d86b1068dddaa96e7446a98ae12",
+      "preprocessed": false
+    },
+    "test/Scores.t.sol": {
+      "compilerInputSha256": "a02bd855101c911a570130b6677439f77285074dc27bd51f62de9ae173ba9618",
+      "repositorySha256": "a02bd855101c911a570130b6677439f77285074dc27bd51f62de9ae173ba9618",
+      "preprocessed": false
+    },
+    "test/ScoresGas.t.sol": {
+      "compilerInputSha256": "5771917dad62fffa228115a5427f7b1da0c8972318bc19eab56b53a81571fa14",
+      "repositorySha256": "3523d30807ca3f8a0469d7be5eadd1f0095e0f3405d87bc42bd29c2cfb0a8f57",
+      "preprocessed": true
+    },
+    "test/Smoke.t.sol": {
+      "compilerInputSha256": "39867c68a520437320c365ac9c0b55c80c395362e462b88758d149c62eefd367",
+      "repositorySha256": "39867c68a520437320c365ac9c0b55c80c395362e462b88758d149c62eefd367",
+      "preprocessed": false
+    },
+    "test/audit-b/economic_flows.t.sol": {
+      "compilerInputSha256": "21fb0307ef898ee518a8f416688532acc69defd1e2d0d9a24a7aa961d94548c6",
+      "repositorySha256": "aadd0d1c97415bd83b62ff6a221b207c6f2e876c178368166cdd940153e90f5f",
+      "preprocessed": true
+    },
+    "test/audit-b/retest_open_choices.t.sol": {
+      "compilerInputSha256": "d3d4a468eddc2b9581bf904851a712b547bc78a1a3853b4b25ec2d33f751c92b",
+      "repositorySha256": "28b6c1593bba7605c1a98211894d59b86aaa3839c977b5e7901aaaa025c6325c",
+      "preprocessed": true
+    },
+    "test/audit-b/retest_security.t.sol": {
+      "compilerInputSha256": "4ff7edea30f1243439dd6a9f55a60b7c68d030afabfa0cde346fa3c1a2a66537",
+      "repositorySha256": "4ff7edea30f1243439dd6a9f55a60b7c68d030afabfa0cde346fa3c1a2a66537",
+      "preprocessed": false
+    },
+    "test/audit-b/retest_self_owner_expiry.t.sol": {
+      "compilerInputSha256": "e0af0e9372586f86edef8c57bbc7ab727a6764f77d7001836954bf71ce8a727f",
+      "repositorySha256": "d0b8527ec802003c798ba64fb761cd3dfc268ab88f32787439fcf2c01897b50e",
+      "preprocessed": true
+    },
+    "test/audit-b/retest_technical.t.sol": {
+      "compilerInputSha256": "e9222e27ec5e56b40a6abe34573c3c55da295852eba50c0644aed158c2ddf7d8",
+      "repositorySha256": "e9222e27ec5e56b40a6abe34573c3c55da295852eba50c0644aed158c2ddf7d8",
+      "preprocessed": false
+    },
+    "test/audit-b/security_exchange_callback.t.sol": {
+      "compilerInputSha256": "7a163c6fcee3ded27da9d5a03a128dbd8831584bf8a81b1a93200053e4b4d9fe",
+      "repositorySha256": "dba498aa82b4243414b03397f033113e44ae5859a17ac8986411d28175c67927",
+      "preprocessed": true
+    },
+    "test/audit-b/security_nested_bid_surplus.t.sol": {
+      "compilerInputSha256": "ad0e42cb9cf9209e930121d23c031c82c381b297104180e6dfbbffb1bdbca700",
+      "repositorySha256": "6949cd7ef9f122ab2d283ad198ab56b9e2978a887cc7fc994d1b48cdaba2be39",
+      "preprocessed": true
+    },
+    "test/audit-b/security_role_overlap.t.sol": {
+      "compilerInputSha256": "cc676a84e7a1548180459a9a3bca8dc45a1d5bc099bc84e3a055dc6b10be4d03",
+      "repositorySha256": "a4ed6644957a83f01a6b428f999dd95ddc90dd0b62ec170ab8f3b5227ac20e0e",
+      "preprocessed": true
+    },
+    "test/audit-b/security_royalty_fallback.t.sol": {
+      "compilerInputSha256": "8b054b87051826030c0659f684e4a5be6748ca44f23c1c5eb431ab012d5896fe",
+      "repositorySha256": "b78da05a2a8276dc032a5e501057edbe44625bccc45fd8f1405dc55d82a70181",
+      "preprocessed": true
+    },
+    "test/audit-b/security_scores_1271.t.sol": {
+      "compilerInputSha256": "01d29327dc5d219aeed0b49b40b5bed5e01f5eea050374e1cc7c6c0c3f4eb089",
+      "repositorySha256": "9b892db98e1e6248fb6d5e3d75753fee6566872e4aaf290808d54d718fa01a59",
+      "preprocessed": true
+    },
+    "test/audit-b/security_self_owned_order.t.sol": {
+      "compilerInputSha256": "43ee007e2d61e5ee059179928487c48d2f91cfe541d3afa253515d15c58ea822",
+      "repositorySha256": "3a92801824fd3493926fc1452712ea04dafaeafe1d704aa6020da1658e0d7a2f",
+      "preprocessed": true
+    },
+    "test/audit-b/technical_composition.t.sol": {
+      "compilerInputSha256": "1e6e2743471559d5bb32f68b3aea2206ccddbb21bb10bb72a6dc222368bfe458",
+      "repositorySha256": "1e6e2743471559d5bb32f68b3aea2206ccddbb21bb10bb72a6dc222368bfe458",
+      "preprocessed": false
+    },
+    "test/audit-b2/CreditRedirect.t.sol": {
+      "compilerInputSha256": "f303af11b3ebe40999447b00bc16ec8ef3a01824f4c41a6136a8739f35b8cb03",
+      "repositorySha256": "f303af11b3ebe40999447b00bc16ec8ef3a01824f4c41a6136a8739f35b8cb03",
+      "preprocessed": false
+    },
+    "test/audit-b2/EconomicFlows.t.sol": {
+      "compilerInputSha256": "e46cf73d16c78d0da628af6dfd23970c64a699fcec768569fe85c4996e1544e9",
+      "repositorySha256": "e46cf73d16c78d0da628af6dfd23970c64a699fcec768569fe85c4996e1544e9",
+      "preprocessed": false
+    },
+    "test/audit-b2/ForwardSurplus.t.sol": {
+      "compilerInputSha256": "bf10d250eefe117edc832ed26a6d0c5b8f93072d0197471f79b44f919778ebcf",
+      "repositorySha256": "bf10d250eefe117edc832ed26a6d0c5b8f93072d0197471f79b44f919778ebcf",
+      "preprocessed": false
+    },
+    "test/audit-b2/OrderRecipient.t.sol": {
+      "compilerInputSha256": "447df6b4eef439c1c6aa3132b9cbfb0516af53eb31bfa5a14f6e7d34fbfec57a",
+      "repositorySha256": "447df6b4eef439c1c6aa3132b9cbfb0516af53eb31bfa5a14f6e7d34fbfec57a",
+      "preprocessed": false
+    },
+    "test/audit-b3/Compatibility.t.sol": {
+      "compilerInputSha256": "2a596098f017fc3cca8bcfd33c5be51573a9fc64b2aed12a78a256115aa802f5",
+      "repositorySha256": "2a596098f017fc3cca8bcfd33c5be51573a9fc64b2aed12a78a256115aa802f5",
+      "preprocessed": false
+    },
+    "test/audit-b3/Economic.t.sol": {
+      "compilerInputSha256": "3133ad921ef67f734768d8854fe451ff5f1cd7c752dbb1e56181f2652f87c1ec",
+      "repositorySha256": "3133ad921ef67f734768d8854fe451ff5f1cd7c752dbb1e56181f2652f87c1ec",
+      "preprocessed": false
+    },
+    "test/audit-b3/Escrow.t.sol": {
+      "compilerInputSha256": "76afab963af1e8e6ece8841df9a66fbf38e4187b1c47df460d23adb1527a8d47",
+      "repositorySha256": "76afab963af1e8e6ece8841df9a66fbf38e4187b1c47df460d23adb1527a8d47",
+      "preprocessed": false
+    },
+    "test/audit-b3/TransferGas.t.sol": {
+      "compilerInputSha256": "f985868ac95330e20c7a131423ce3daa4acf717ddd8a69a584839f2744bf49a3",
+      "repositorySha256": "f985868ac95330e20c7a131423ce3daa4acf717ddd8a69a584839f2744bf49a3",
+      "preprocessed": false
+    },
+    "test/audit/economic_flows.t.sol": {
+      "compilerInputSha256": "1ecfd032b0c0afa7c374ad2a13843a9740e28501532095663024d99b82bf839e",
+      "repositorySha256": "5946cb509f4b1acca0a1fd4e69069c0c31bbc07110300b9abc5fef978f0e8839",
+      "preprocessed": true
+    },
+    "test/audit/prior_comparison.t.sol": {
+      "compilerInputSha256": "35c6ef48a14ae7ab8519a2060fde74899b8bbd9924bd85a421cdbb04dd9a2f44",
+      "repositorySha256": "99202dcb1070e7e70bf4d923f592f8f1a77f6a5e64dc0ff90f39f15502bfa460",
+      "preprocessed": true
+    },
+    "test/audit/security_actions_burn.t.sol": {
+      "compilerInputSha256": "36e8b8be57b5a92762dd56222059481b8c786c1c1f472ee451a5186dc9cb44a6",
+      "repositorySha256": "36e8b8be57b5a92762dd56222059481b8c786c1c1f472ee451a5186dc9cb44a6",
+      "preprocessed": false
+    },
+    "test/audit/security_exchange_callback.t.sol": {
+      "compilerInputSha256": "c5b10abcf41364f23929f20324688dc2c7b0c7ab0cafb5c6e1b708a2178e17be",
+      "repositorySha256": "70262e9a2855d63093aac317f60d0fb1493d34376947b168c0adb2f246f90eb6",
+      "preprocessed": true
+    },
+    "test/audit/security_hostile_target.t.sol": {
+      "compilerInputSha256": "44f18879e2acdfc960750c1ec9a6952b1fd8d0016320bc7bfb494c7921e870e9",
+      "repositorySha256": "d853756dc3a682d48a6d43087c42aecfb7a01d78cd137b31d773ef17cba4c2a4",
+      "preprocessed": true
+    },
+    "test/audit/security_reservation_transfer.t.sol": {
+      "compilerInputSha256": "c7f3708e54e42075c9e22bfa6af9d369f65c58b88d1776d5bb58148129e05ccb",
+      "repositorySha256": "eb8a579b14b47797603db17cd6d330166fca39becb792fb8aefada85da807390",
+      "preprocessed": true
+    },
+    "test/audit/security_scores_archive.t.sol": {
+      "compilerInputSha256": "6ea51ff793ff0316e0649731971a4d46fab6a9694b536a6a9f050bc62aea63e3",
+      "repositorySha256": "705ac5733980ef99a69ecc948b2ee153cef3586ca5fb39518bc3362aa1938cea",
+      "preprocessed": true
+    },
+    "test/audit/technical_receiver_hook.t.sol": {
+      "compilerInputSha256": "8ca18186e6a0ed7545d01a410032e2b27bad758c667b8c36f787ccb20105298d",
+      "repositorySha256": "8c0fccd63a86b70f850102ddac729323fb8490ae8d2a2d61c7337bec95e3e4e6",
+      "preprocessed": true
+    },
+    "test/audit/technical_renderer_gas.t.sol": {
+      "compilerInputSha256": "9be2814f9a716468c26e9d7695ed2bb369e89a022261d2f9562fa735f6cfb8f8",
+      "repositorySha256": "9be2814f9a716468c26e9d7695ed2bb369e89a022261d2f9562fa735f6cfb8f8",
+      "preprocessed": false
+    },
+    "test/audit/technical_royalty_cap.t.sol": {
+      "compilerInputSha256": "040e59bcdb0482e3ecba033225d8a8206c3f1995a9bf5f6ec3919aae320b64bb",
+      "repositorySha256": "6ac049c4bcc0decf279d8d4ed3eedf11b0e72ac4271d7fef1eebeeda28876694",
+      "preprocessed": true
+    },
+    "test/fork/AuditCollections.t.sol": {
+      "compilerInputSha256": "d36f4fda76e69f292df97eddc5eb204a0630617be778791f0b4a7b75e0465a66",
+      "repositorySha256": "828c4bb6e169ad62456f6e1fad16df28fc6ea0dcbe92d2f51724449605f16386",
+      "preprocessed": true
+    },
+    "test/fork/BTechnicalCollections.t.sol": {
+      "compilerInputSha256": "b97de69c11595d574d239235ac57cddd137c86ad70e8d8234d27ba3555d19da0",
+      "repositorySha256": "9c42afeae80d76f3c30ae1387b643e75b834d1ab26e5c001c29d34adea8a7bc9",
+      "preprocessed": true
+    },
+    "test/fork/NFTFork.t.sol": {
+      "compilerInputSha256": "870055feb3ac2889c34fddd823d16593de0c8ee6f3545d308e9a7ef824034981",
+      "repositorySha256": "4cd9eb906877d19cd8b39c29ece2e8834551c718278691df9b691d9b1333da52",
+      "preprocessed": true
+    },
+    "test/fork/RepriseMainnet.t.sol": {
+      "compilerInputSha256": "aa59b90e68d219c53225087cb51b6ea94c3d6830b390cb4398035ee267894124",
+      "repositorySha256": "aa59b90e68d219c53225087cb51b6ea94c3d6830b390cb4398035ee267894124",
+      "preprocessed": false
+    },
+    "test/review/D516Review.t.sol": {
+      "compilerInputSha256": "a5a35bb05b815718cd6b02b90e3790099b5153edd8241831b05d5395b8289610",
+      "repositorySha256": "67dac1f2cb086257f56e6b9ff4c903b10a2c4528e91b4eb70920818b8272dd4e",
+      "preprocessed": true
+    },
+    "test/review/D521/D521Adversarial.t.sol": {
+      "compilerInputSha256": "cb7ce03b55ead918e1bfd9a6fea3f9af9a4518c992969f1104a10ba61481ed8b",
+      "repositorySha256": "75d8f91987c7b99490389a746795eff5fab1027dd147b36524ae5e1e629e57a8",
+      "preprocessed": true
+    },
+    "test/review/D521/D521Economic.t.sol": {
+      "compilerInputSha256": "46257dc54145524b4b48af84f49728d192a920a88653d2442486a3334a90bf11",
+      "repositorySha256": "c9c17ccaefaa02f22c75dd4b71f29f68a7bd8ceca4c14888abf2d6be9224e992",
+      "preprocessed": true
+    },
+    "test/review/D521/TokenURIBomb.t.sol": {
+      "compilerInputSha256": "0870889735c29bf8d72dc1a60f8fe0d55cd25ff12d783191afd62de93ec5bbdd",
+      "repositorySha256": "0870889735c29bf8d72dc1a60f8fe0d55cd25ff12d783191afd62de93ec5bbdd",
+      "preprocessed": false
+    },
+    "test/review/OwnedOrdersReview.t.sol": {
+      "compilerInputSha256": "935a56bb108c42bb6d42c9813c6363432736322510918fb2b641b76b3c1921cf",
+      "repositorySha256": "935a56bb108c42bb6d42c9813c6363432736322510918fb2b641b76b3c1921cf",
+      "preprocessed": false
+    },
+    "test/review/ReviewCore.t.sol": {
+      "compilerInputSha256": "a62c3d9305c965d465367f33c5eaf278e45463eae50c64f6300712e3b2aa6b7c",
+      "repositorySha256": "a62c3d9305c965d465367f33c5eaf278e45463eae50c64f6300712e3b2aa6b7c",
+      "preprocessed": false
+    },
+    "test/review/ReviewReservation.t.sol": {
+      "compilerInputSha256": "be2120d00b988b3fc4869695d56f757dd433634c99cb9e495716a1f17ad6a9ff",
+      "repositorySha256": "988b0a9f6d6a5d72c4b49f717121815077403924405570cf8cb60ba524972416",
+      "preprocessed": true
+    },
+    "test/review/ReviewScorecard.t.sol": {
+      "compilerInputSha256": "c2aa5e7130b8bccde0495f506564c59b106ede9cb17e7d844bf81c3291c39812",
+      "repositorySha256": "1b64dca719aff6e21c8e26835d4f2eb69dd6039cf20e85ee076a73cb5cd6bf40",
+      "preprocessed": true
+    },
+    "test/utils/Base.sol": {
+      "compilerInputSha256": "937ace962f21e4b25b924d3d896234f0666acfaed14be835ab366af7e56b4455",
+      "repositorySha256": "191ec9fd4bc2929a8388616a1dd7e3f8bae80a913132dd222432761a477bcf7c",
+      "preprocessed": true
+    },
+    "test/utils/Mocks.sol": {
+      "compilerInputSha256": "4b375350f2367ed529962a9c371f22aa2bbee03808755d8ddead28424fff07b9",
+      "repositorySha256": "4b375350f2367ed529962a9c371f22aa2bbee03808755d8ddead28424fff07b9",
+      "preprocessed": false
+    },
+    "test/v2/CoreV2.t.sol": {
+      "compilerInputSha256": "302e909f4495f455f8ba3ce78cc3b08906a0bc47ce10ba2371cd6829a905d220",
+      "repositorySha256": "302e909f4495f455f8ba3ce78cc3b08906a0bc47ce10ba2371cd6829a905d220",
+      "preprocessed": false
+    },
+    "test/v2/IntegrationV2.t.sol": {
+      "compilerInputSha256": "46f4b89eb72a8dfae31cd0ecce92f493330a2679240151b2b7c144ead3a2ad4a",
+      "repositorySha256": "13ad82bb034f03fc5aeda3f6af3da62ebf97fb701d4999c0274b18bc3eb8240f",
+      "preprocessed": true
+    },
+    "test/v2/InvariantV2.t.sol": {
+      "compilerInputSha256": "77fe04e0064110b7a209190bfd37d81efb424d5486fab435953e1b02d89d6be7",
+      "repositorySha256": "77fe04e0064110b7a209190bfd37d81efb424d5486fab435953e1b02d89d6be7",
+      "preprocessed": false
+    },
+    "test/v2/MarketLedger.t.sol": {
+      "compilerInputSha256": "0c7dd132e0c6f4129150f3334c3a538180649f37f411ed80aebcc059acc22196",
+      "repositorySha256": "0c7dd132e0c6f4129150f3334c3a538180649f37f411ed80aebcc059acc22196",
+      "preprocessed": false
+    },
+    "test/v2/Modules.t.sol": {
+      "compilerInputSha256": "8ef76fa8fd22892f2e3b97500a2ea11ca27e73727991d1af388fc6dd769bf513",
+      "repositorySha256": "8ef76fa8fd22892f2e3b97500a2ea11ca27e73727991d1af388fc6dd769bf513",
+      "preprocessed": false
+    },
+    "test/v2/RepriseMetadataV2.t.sol": {
+      "compilerInputSha256": "cbedd5dd96882ff37f864ad7532f39d73ed25a3c445fc337f3478cf08e084b74",
+      "repositorySha256": "44326a10faf563ed7cba6566fd696c6e556f22c1ade70067e616c9c04e86dee8",
+      "preprocessed": true
+    },
+    "test/v2/ReservationConsent.t.sol": {
+      "compilerInputSha256": "8f4c833e87b84b4dfc5f81308da855f860c8344bd93b449a4c640e5722cb844f",
+      "repositorySha256": "8f4c833e87b84b4dfc5f81308da855f860c8344bd93b449a4c640e5722cb844f",
+      "preprocessed": false
+    },
+    "test/v2/helpers/CoreFixtures.sol": {
+      "compilerInputSha256": "6fa9d39ccc81d0ac0b18bbb500ce55abf8266f44ed5b035cd49f45aef58ebdb5",
+      "repositorySha256": "6fa9d39ccc81d0ac0b18bbb500ce55abf8266f44ed5b035cd49f45aef58ebdb5",
+      "preprocessed": false
+    },
+    "test/v2/helpers/ReservationPostconditionFixtures.sol": {
+      "compilerInputSha256": "9b3e6c606d39e54bae5e857d1b1410142d85f1a5a2a13511f9074580f073e1b7",
+      "repositorySha256": "9b3e6c606d39e54bae5e857d1b1410142d85f1a5a2a13511f9074580f073e1b7",
+      "preprocessed": false
+    }
+  },
+  "sourceEdits": {
+    "123": [
+      {
+        "start": 6666,
+        "end": 6676,
+        "len": 371
+      },
+      {
+        "start": 6706,
+        "end": 6706,
+        "len": 5
+      },
+      {
+        "start": 45172,
+        "end": 45172,
+        "len": 1262
+      }
+    ],
+    "129": [
+      {
+        "start": 1158,
+        "end": 1168,
+        "len": 371
+      },
+      {
+        "start": 1201,
+        "end": 1201,
+        "len": 5
+      },
+      {
+        "start": 6587,
+        "end": 6587,
+        "len": 1262
+      }
+    ],
+    "131": [
+      {
+        "start": 2856,
+        "end": 2866,
+        "len": 371
+      },
+      {
+        "start": 2896,
+        "end": 2896,
+        "len": 5
+      },
+      {
+        "start": 26208,
+        "end": 26208,
+        "len": 1262
+      }
+    ],
+    "132": [
+      {
+        "start": 5999,
+        "end": 6009,
+        "len": 371
+      },
+      {
+        "start": 6039,
+        "end": 6039,
+        "len": 5
+      },
+      {
+        "start": 12835,
+        "end": 12835,
+        "len": 1262
+      }
+    ],
+    "134": [
+      {
+        "start": 751,
+        "end": 761,
+        "len": 371
+      },
+      {
+        "start": 791,
+        "end": 791,
+        "len": 5
+      },
+      {
+        "start": 1818,
+        "end": 1818,
+        "len": 1262
+      }
+    ],
+    "136": [
+      {
+        "start": 1700,
+        "end": 1710,
+        "len": 371
+      },
+      {
+        "start": 1740,
+        "end": 1740,
+        "len": 5
+      },
+      {
+        "start": 3164,
+        "end": 3164,
+        "len": 1262
+      }
+    ],
+    "137": [
+      {
+        "start": 3253,
+        "end": 3263,
+        "len": 371
+      },
+      {
+        "start": 3293,
+        "end": 3293,
+        "len": 5
+      },
+      {
+        "start": 4930,
+        "end": 4940,
+        "len": 371
+      },
+      {
+        "start": 4970,
+        "end": 4970,
+        "len": 5
+      },
+      {
+        "start": 6392,
+        "end": 6392,
+        "len": 1262
+      }
+    ],
+    "138": [
+      {
+        "start": 1734,
+        "end": 1744,
+        "len": 371
+      },
+      {
+        "start": 1774,
+        "end": 1774,
+        "len": 5
+      },
+      {
+        "start": 3156,
+        "end": 3156,
+        "len": 1262
+      }
+    ],
+    "139": [
+      {
+        "start": 1785,
+        "end": 1795,
+        "len": 371
+      },
+      {
+        "start": 1825,
+        "end": 1825,
+        "len": 5
+      },
+      {
+        "start": 2999,
+        "end": 2999,
+        "len": 1262
+      }
+    ],
+    "140": [
+      {
+        "start": 3550,
+        "end": 3560,
+        "len": 371
+      },
+      {
+        "start": 3590,
+        "end": 3590,
+        "len": 5
+      },
+      {
+        "start": 4829,
+        "end": 4839,
+        "len": 371
+      },
+      {
+        "start": 4869,
+        "end": 4869,
+        "len": 5
+      },
+      {
+        "start": 6645,
+        "end": 6655,
+        "len": 371
+      },
+      {
+        "start": 6685,
+        "end": 6685,
+        "len": 5
+      },
+      {
+        "start": 7595,
+        "end": 7605,
+        "len": 371
+      },
+      {
+        "start": 7635,
+        "end": 7635,
+        "len": 5
+      },
+      {
+        "start": 9781,
+        "end": 9781,
+        "len": 1262
+      }
+    ],
+    "141": [
+      {
+        "start": 871,
+        "end": 881,
+        "len": 371
+      },
+      {
+        "start": 911,
+        "end": 911,
+        "len": 5
+      },
+      {
+        "start": 1992,
+        "end": 1992,
+        "len": 1262
+      }
+    ],
+    "151": [
+      {
+        "start": 6391,
+        "end": 6401,
+        "len": 371
+      },
+      {
+        "start": 6431,
+        "end": 6431,
+        "len": 5
+      },
+      {
+        "start": 27877,
+        "end": 27877,
+        "len": 1262
+      }
+    ],
+    "152": [
+      {
+        "start": 1446,
+        "end": 1456,
+        "len": 371
+      },
+      {
+        "start": 1486,
+        "end": 1486,
+        "len": 5
+      },
+      {
+        "start": 5574,
+        "end": 5574,
+        "len": 1262
+      }
+    ],
+    "154": [
+      {
+        "start": 3206,
+        "end": 3216,
+        "len": 371
+      },
+      {
+        "start": 3246,
+        "end": 3246,
+        "len": 5
+      },
+      {
+        "start": 4759,
+        "end": 4759,
+        "len": 1262
+      }
+    ],
+    "155": [
+      {
+        "start": 2137,
+        "end": 2147,
+        "len": 371
+      },
+      {
+        "start": 2177,
+        "end": 2177,
+        "len": 5
+      },
+      {
+        "start": 3051,
+        "end": 3051,
+        "len": 1262
+      }
+    ],
+    "156": [
+      {
+        "start": 734,
+        "end": 744,
+        "len": 371
+      },
+      {
+        "start": 774,
+        "end": 774,
+        "len": 5
+      },
+      {
+        "start": 2852,
+        "end": 2852,
+        "len": 1262
+      }
+    ],
+    "157": [
+      {
+        "start": 797,
+        "end": 807,
+        "len": 371
+      },
+      {
+        "start": 837,
+        "end": 837,
+        "len": 5
+      },
+      {
+        "start": 3052,
+        "end": 3052,
+        "len": 1262
+      }
+    ],
+    "158": [
+      {
+        "start": 1708,
+        "end": 1718,
+        "len": 371
+      },
+      {
+        "start": 1748,
+        "end": 1748,
+        "len": 5
+      },
+      {
+        "start": 2880,
+        "end": 2880,
+        "len": 1262
+      }
+    ],
+    "160": [
+      {
+        "start": 2550,
+        "end": 2560,
+        "len": 371
+      },
+      {
+        "start": 2590,
+        "end": 2590,
+        "len": 5
+      },
+      {
+        "start": 9025,
+        "end": 9025,
+        "len": 1262
+      }
+    ],
+    "161": [
+      {
+        "start": 3424,
+        "end": 3434,
+        "len": 371
+      },
+      {
+        "start": 3464,
+        "end": 3464,
+        "len": 5
+      },
+      {
+        "start": 11419,
+        "end": 11419,
+        "len": 1262
+      }
+    ],
+    "162": [
+      {
+        "start": 3061,
+        "end": 3071,
+        "len": 371
+      },
+      {
+        "start": 3101,
+        "end": 3101,
+        "len": 5
+      },
+      {
+        "start": 7796,
+        "end": 7796,
+        "len": 1262
+      }
+    ],
+    "163": [
+      {
+        "start": 2514,
+        "end": 2524,
+        "len": 371
+      },
+      {
+        "start": 2554,
+        "end": 2554,
+        "len": 5
+      },
+      {
+        "start": 10137,
+        "end": 10137,
+        "len": 1262
+      }
+    ],
+    "165": [
+      {
+        "start": 1658,
+        "end": 1668,
+        "len": 371
+      },
+      {
+        "start": 1698,
+        "end": 1698,
+        "len": 5
+      },
+      {
+        "start": 12556,
+        "end": 12556,
+        "len": 1262
+      }
+    ],
+    "166": [
+      {
+        "start": 2070,
+        "end": 2080,
+        "len": 371
+      },
+      {
+        "start": 2110,
+        "end": 2110,
+        "len": 5
+      },
+      {
+        "start": 4771,
+        "end": 4771,
+        "len": 1262
+      }
+    ],
+    "167": [
+      {
+        "start": 1375,
+        "end": 1385,
+        "len": 371
+      },
+      {
+        "start": 1415,
+        "end": 1415,
+        "len": 5
+      },
+      {
+        "start": 4956,
+        "end": 4956,
+        "len": 1262
+      }
+    ],
+    "171": [
+      {
+        "start": 1388,
+        "end": 1398,
+        "len": 371
+      },
+      {
+        "start": 1428,
+        "end": 1428,
+        "len": 5
+      },
+      {
+        "start": 3073,
+        "end": 3073,
+        "len": 1262
+      }
+    ],
+    "172": [
+      {
+        "start": 2002,
+        "end": 2012,
+        "len": 371
+      },
+      {
+        "start": 2042,
+        "end": 2042,
+        "len": 5
+      },
+      {
+        "start": 9346,
+        "end": 9346,
+        "len": 1262
+      }
+    ],
+    "173": [
+      {
+        "start": 1529,
+        "end": 1539,
+        "len": 371
+      },
+      {
+        "start": 1569,
+        "end": 1569,
+        "len": 5
+      },
+      {
+        "start": 4696,
+        "end": 4696,
+        "len": 1262
+      }
+    ],
+    "176": [
+      {
+        "start": 8382,
+        "end": 8394,
+        "len": 380
+      },
+      {
+        "start": 8406,
+        "end": 8406,
+        "len": 5
+      },
+      {
+        "start": 10160,
+        "end": 10172,
+        "len": 380
+      },
+      {
+        "start": 10184,
+        "end": 10184,
+        "len": 5
+      },
+      {
+        "start": 18525,
+        "end": 18525,
+        "len": 1262
+      }
+    ],
+    "180": [
+      {
+        "start": 2763,
+        "end": 2775,
+        "len": 380
+      },
+      {
+        "start": 2794,
+        "end": 2794,
+        "len": 5
+      },
+      {
+        "start": 12855,
+        "end": 12855,
+        "len": 1262
+      }
+    ]
+  },
+  "contracts": {
+    "MarketV2": {
+      "source": "src/v2/MarketV2.sol",
+      "creationBytes": 35806,
+      "runtimeTemplateBytes": 18409,
+      "initcodeBytesIncludingArguments": 35838,
+      "creationBytecodeSha256": "eae9bb0887c65e7f64ff138b45dbd0759136978ce094bbde9b2b812da1c91e09",
+      "runtimeTemplateSha256": "5f856e8e958b85c9d99e9e966fe57dcd118e3a9ad2747168672d2e327e768365"
+    },
+    "ActionAccountV2": {
+      "source": "src/v2/ActionAccountV2.sol",
+      "creationBytes": 15951,
+      "runtimeTemplateBytes": 15661,
+      "initcodeBytesIncludingArguments": 16015,
+      "creationBytecodeSha256": "2d429e6572baacd7263c3363ac2a918c14c779e705fbcae1838e97c329b3044f",
+      "runtimeTemplateSha256": "14f2ad0375d4f8ca150f72d6f0476e510b797d9fcb7bac907355b638a779e295"
+    },
+    "PayoutRelay": {
+      "source": "src/v2/PayoutRelay.sol",
+      "creationBytes": 351,
+      "runtimeTemplateBytes": 325,
+      "initcodeBytesIncludingArguments": 351,
+      "creationBytecodeSha256": "27719085e4c62ae58f176ea2fb9668fab4d29f2e30a6d2d66d2a127bdf995fe4",
+      "runtimeTemplateSha256": "7d89b3be05c75090a37a5a3475f4b0816cab96025087f6856a0ee89740845d12"
+    },
+    "NFTDeliveryAction": {
+      "source": "actions/v2/NFTDeliveryAction.sol",
+      "creationBytes": 12684,
+      "runtimeTemplateBytes": 12159,
+      "initcodeBytesIncludingArguments": 12780,
+      "creationBytecodeSha256": "eda884abcab6a2f77e55b7e02c4edd35882312242ed6b5c010a7a574e504e907",
+      "runtimeTemplateSha256": "6253e0341f37f3c451c2d9216907472ac774b06e2c28bde93028e98973d562a9"
+    },
+    "NFTBidAction": {
+      "source": "actions/v2/NFTBidAction.sol",
+      "creationBytes": 14654,
+      "runtimeTemplateBytes": 14115,
+      "initcodeBytesIncludingArguments": 14750,
+      "creationBytecodeSha256": "bb583c031abbdbebbcceb3a1c851b1dad97e4a9cebabc624c71958d50feb100c",
+      "runtimeTemplateSha256": "239b211876a4bbcb9f3d8928ee1ada4d69260f29c0e8b776bb1881b340969d5c"
+    },
+    "ReservedActionV2": {
+      "source": "actions/v2/ReservedActionV2.sol",
+      "creationBytes": 11084,
+      "runtimeTemplateBytes": 10917,
+      "initcodeBytesIncludingArguments": 11116,
+      "creationBytecodeSha256": "6e8c6a2931cbccf2ff67b3d8e538ac177981c76e78c31d7b2b29e57f015b5660",
+      "runtimeTemplateSha256": "d95104d79f428d338362ca35fef7422636251e68753b7871455e57b3521c6f32"
+    },
+    "ActionsRendererV2": {
+      "source": "periphery/v2/ActionsRendererV2.sol",
+      "creationBytes": 4225,
+      "runtimeTemplateBytes": 4070,
+      "initcodeBytesIncludingArguments": 4257,
+      "creationBytecodeSha256": "a9cef5b377ce386dd0e51848bde09d560f4e3721d81b9c8928e8de79c28199c7",
+      "runtimeTemplateSha256": "532a6a14c2770d17df96b9d65cd1296f6e9c60de1a2e05007c7b94d289b0f8e0"
+    },
+    "RepriseRenderer": {
+      "source": "periphery/RepriseRenderer.sol",
+      "creationBytes": 18886,
+      "runtimeTemplateBytes": 18860,
+      "initcodeBytesIncludingArguments": 18886,
+      "creationBytecodeSha256": "cd50d0560a2dc5e678bfaaee53d3b3f861223ce061f64cdb5bb47cd130af4ad7",
+      "runtimeTemplateSha256": "9406b88785ecfd4a5a81f3723c3bade9f7cab278c6cb2d462d3c1435f7f3d74e"
+    },
+    "ScoreRenderer": {
+      "source": "scores/ScoreRenderer.sol",
+      "creationBytes": 8813,
+      "runtimeTemplateBytes": 8787,
+      "initcodeBytesIncludingArguments": 8813,
+      "creationBytecodeSha256": "131890c4faa4e1f26db5587cff1e300c089d69fe8310d723174f6d8ecf978087",
+      "runtimeTemplateSha256": "b06143d5a88b0e05fbaefd72b70d9ddadbf4d66c79f591f0fbc269aa35b012ed"
+    },
+    "ReservedSwitchboard": {
+      "source": "examples/v2/ReservedSwitchboard.sol",
+      "creationBytes": 3951,
+      "runtimeTemplateBytes": 3925,
+      "initcodeBytesIncludingArguments": 3951,
+      "creationBytecodeSha256": "c5ed1fd163e1d920885e1a5156dd5e9e7e350bb713aa816865cd2a3ab379d48b",
+      "runtimeTemplateSha256": "f2548d50c40b9ad6077b8e2b0b136ed4c21c391939afdde5755ea6dc4088024e"
+    }
+  },
+  "kernelOpcodeCheck": {
+    "metadataExcluded": true,
+    "pushDataSkipped": true,
+    "delegatecall": 0,
+    "selfdestruct": 0
+  },
+  "sourceRevision": "a69e8380792eb6922eaf85a3700f26b6b8267704",
+  "sourceTree": "ce980bbc8a5d4628f02b45b6f646950a52516f7b"
+}

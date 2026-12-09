@@ -2,7 +2,7 @@
 
 Date: 2026-12-08. Branch: `codex/immutable-market-v2`. Baseline: `c10daa7db68b8c4a9fa30fb02b052ed11141e0c6`.
 
-This is the unpublished V2 implementation candidate after review of the independent model reports on snapshot `43e38b72bf512df61396408407c2bb0145fcc877`. The accepted corrections cover relay beneficiary admission, exact executor consent for reservations, lifecycle metadata, current NFT delivery custody and the initial funded bid scope. Source and integration documentation now describe those changes. The clean whole-project build, complete local suite and local lifecycle and gas checks pass. A fresh local deployment manifest and exact review snapshot are the remaining publication steps. Independent fix closure remains separate from these implementation checks.
+This is the unpublished V2 implementation candidate after review of the independent model reports on snapshot `43e38b72bf512df61396408407c2bb0145fcc877`. The accepted corrections cover relay beneficiary admission, exact executor consent for reservations, lifecycle metadata, current NFT delivery custody and the initial funded bid scope. Source and integration documentation now describe those changes. The implemented source commit is `a69e8380792eb6922eaf85a3700f26b6b8267704`. The clean complete build, local suite, lifecycle, gas checks and deployment simulation pass. Independent fix closure remains separate from these implementation checks.
 
 No V2 public deployment, funded signing or real asset operation has occurred. Historical V1 source and deployments, Reprise and Score artwork sources, mappings and original handoffs remain unchanged. The sections labeled historical below retain evidence for earlier snapshots and do not establish the result of the remediation candidate.
 
@@ -34,6 +34,9 @@ CI is pinned to the same Foundry release. The Solidity compiler and dependencies
 | Production size build | Every required runtime and constructor-inclusive initcode fits its deployment limit |
 | Metadata budget | 24 real accounts return the exact renderer result through Market; maximum measured call 3,177,951 gas and 5,792 ABI response bytes |
 | Formatting and whitespace | V2 `forge fmt --check` and `git diff --check` pass |
+| Clean committed deployment simulation | Passed from `a69e8380792eb6922eaf85a3700f26b6b8267704`; all constructor, fee, interface, schema and artwork readbacks pass |
+| Artifact comparison | All **8 runtime hashes and 8 addresses** independently match the compiled templates and constructor inputs |
+| Kernel instruction check | No DELEGATECALL or SELFDESTRUCT after excluding compiler metadata and PUSH data |
 
 The current V2 totals are Core 41, Modules 36, Integration 15, MarketLedger 16, RepriseMetadata 5, ReservationConsent 9 and Invariant 1. The price schedule fuzz check runs 1,000 cases. Existing Reprise reference parity and artwork checks also pass in the full local suite. No artwork source or original handoff was edited.
 
@@ -43,9 +46,13 @@ The complete local test command was:
 CANDIDATE_RUN=1 forge test --use /path/to/solc-0.8.30 --offline --no-match-path 'test/fork/*' --summary
 ```
 
-All final tests and measurements reused the same complete build without recompilation. Incremental sessions had produced differing artwork artifacts despite unchanged artwork source, so release measurements use the clean compilation only. The build inventory and artifact digests accompany the final local manifest. Current measurements supersede earlier candidate sizes and gas figures.
+All final tests and measurements reused the same complete build without recompilation. Incremental sessions had produced differing artwork artifacts despite unchanged artwork source, so release measurements use the clean compilation only. The [complete build inventory](verification/release-build.json) records 182 repository sources and two Foundry generated helpers, compiler settings and input digest, preprocessing records and production artifact digests. Production source inputs match the repository files. Current measurements supersede earlier candidate sizes and gas figures.
 
 The lifecycle command uses the explicit contract selector `script/v2/LocalLifecycleV2.s.sol:LocalLifecycleV2`; that source also contains a fixture contract. The earlier path-only invocation was ambiguous and did not run. The corrected command passed. Existing compiler warnings and Foundry trace-source parser warnings were reported; neither prevented the recorded checks from completing.
+
+The [current local deployment manifest](verification/local-deployment.json) records source `a69e8380792eb6922eaf85a3700f26b6b8267704`, chain 31337, test fee recipient `0x0000000000000000000000000000000000000fee`, no RPC and no broadcast. The simulation used **21,788,325 gas**. The [runtime comparison](verification/runtime-comparison.json) patches compiled templates using the compiler's immutable reference locations, then compares Ethereum Keccak hashes with the simulation. It also independently derives six CREATE2 addresses and the two contracts created by the Market constructor. All eight hashes and addresses match. These are local results; explorer source verification remains not submitted.
+
+The current core interface ID is `0x0a75cc48`; the bid schema is `market.v2.nft-bid.config.2`. The [historical Reprise manifest](verification/local-deployment-reprise.json) and [initial Score manifest](verification/local-deployment-score.json) remain available for their own snapshots. New addresses and hashes supersede earlier candidate predictions without changing any deployed contract.
 
 [The remediation record](AUDIT-REMEDIATION.md) maps the independent report items to code and integration changes. The independent review prompts remain separate from completed review evidence. Historical fork suites were not run locally and do not establish V2 compatibility.
 

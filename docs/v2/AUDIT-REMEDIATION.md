@@ -2,6 +2,8 @@
 
 ## Scope and disposition
 
+Implemented source commit: `a69e8380792eb6922eaf85a3700f26b6b8267704`. The accompanying verification files record that clean source revision; the final audit snapshot additionally contains the generated evidence.
+
 The owner supplied independent Astra economic and architectural review and corrected Daybreak security review reports for snapshot `43e38b72bf512df61396408407c2bb0145fcc877`, then authorized the agreed corrections. This record maps those decisions to the new V2 candidate. It is an implementation and verification record, not an independent audit conclusion.
 
 | Report item | Decision | Implementation |
