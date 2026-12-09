@@ -6,13 +6,13 @@ Conduct an independent economic assessment of Market's first canonical release, 
 
 Repository: [ripe0x/market](https://github.com/ripe0x/market)
 
-Audit snapshot: `aee9aab8fbf23087b9d1496d0dcbaeee105a798b`
+Audit snapshot: `0a33221f986c96d1e70847baf6399226d17fecc5`
 
-Audit root tree: `0a2f5f25c072962e3b543a58c2e9bf7b15fcd701`
+Audit root tree: `d3d72324501779c24397284e60a0421d9c682c87`
 
-Implementation source commit: `f84f6af8fb1dcfc804d9cfc3e01a0817e2591860`
+Implementation source commit: `58a03e808a9b6e256af3f72f6f89f3083e8f51d1`
 
-Implementation root tree: `152fc2430d9e2014ce65a3019621168906962723`
+Implementation root tree: `b8764717da16c512148ad2c7a73b45b131d181b7`
 
 Use an isolated checkout. Verify commit and root tree identities, working tree state and dependency revisions. Compare compiled source and build inputs between the audit snapshot and implementation source commit. Treat differences as provenance questions to resolve before relying on reported results. The exact pins take precedence over branch names.
 
@@ -20,7 +20,7 @@ Use an isolated checkout. Verify commit and root tree identities, working tree s
 
 First read production source and build configuration. Record an independent map of assets, liabilities, participant rights, lifecycle transitions, economic invariants and external assumptions before inspecting tests or technical documentation.
 
-Next read relevant tests and the current architecture, module, specification and deployment documents. Use them to check coverage and consistency with the model you derived. Defer `AUDIT-REMEDIATION.md`, `STATUS.md`, `DECISIONS.md`, `HISTORY.md`, archived material and prior reports until the final independent report is complete and frozen. Any later comparison belongs in a separate addendum that preserves that report. Disclose earlier exposure rather than claiming a blind review.
+Next read relevant tests and the current architecture, module, specification and deployment documents. Use them to check coverage and consistency with the model you derived. Defer `AUDIT-REMEDIATION.md`, `AUDIT-CLOSURE.md`, `verification/closure-review.md`, `verification/validation.json`, `verification/validation-logs.json.gz`, `STATUS.md`, `DECISIONS.md`, `HISTORY.md`, archived material and prior reports until the final independent report is complete and frozen. Any later comparison belongs in a separate addendum that preserves that report. Disclose earlier exposure rather than claiming a blind review.
 
 ## Source scope
 
@@ -54,3 +54,7 @@ Review canonical release and interface version `1.0.0`; schemas `market.nft-deli
 Use defensive source analysis and ordinary local correctness validation only. Inspect tests before selecting suitable checks. Do not use live RPC, fork chains, live contract or service testing, signing, deployment scripts, broadcasts or real assets. Do not create or execute exploit or vulnerability reproduction code. Preserve repository source and history. Report limits when the available permitted evidence does not establish a conclusion.
 
 Deliver the reviewed identities and scope, your independently derived economic model and an ordered findings list. For each finding, cite precise source evidence, explain the affected property and economic consequence, identify required assumptions, give severity and confidence, and recommend a correction and an ordinary correctness property to verify. Avoid operational misuse steps. Distinguish defects from external dependencies, valuation or product limitations, and clarity issues. Record actual checks and outcomes. Freeze the complete independent report before any separate comparison with previous reports.
+
+## Reproducibility recipe
+
+After the initial source model, inspect `script/market/release_evidence.py` and `docs/market/REPRODUCIBILITY.md`. Independently verify the complete standard JSON archive, the exact Forge envelope, source inventory, portable digest and source-qualified artifacts. Distinguish host-specific invocation fields from compiler content. ABI fingerprints use `market-abi-entries-1`: only the outer declarations are ordered canonically; nested parameter and tuple order remains significant. The verifier supports ordinary local native compiler replay without running a deployment script. Do not infer correctness from the published verification result; inspect the recipe and your own evidence.

@@ -6,13 +6,13 @@ Assess whether the supplied review findings and authorized corrections are resol
 
 Repository: [ripe0x/market](https://github.com/ripe0x/market)
 
-Current audit snapshot: `aee9aab8fbf23087b9d1496d0dcbaeee105a798b`
+Current audit snapshot: `0a33221f986c96d1e70847baf6399226d17fecc5`
 
-Current audit root tree: `0a2f5f25c072962e3b543a58c2e9bf7b15fcd701`
+Current audit root tree: `d3d72324501779c24397284e60a0421d9c682c87`
 
-Current implementation source commit: `f84f6af8fb1dcfc804d9cfc3e01a0817e2591860`
+Current implementation source commit: `58a03e808a9b6e256af3f72f6f89f3083e8f51d1`
 
-Current implementation root tree: `152fc2430d9e2014ce65a3019621168906962723`
+Current implementation root tree: `b8764717da16c512148ad2c7a73b45b131d181b7`
 
 Original reviewed snapshot: `43e38b72bf512df61396408407c2bb0145fcc877`
 
@@ -20,13 +20,23 @@ Initial implemented corrections: `a69e8380792eb6922eaf85a3700f26b6b8267704`
 
 Complete prior remediation snapshot and evidence: `1cc4497f1495b5a281e5c666cf327658210c951b`
 
+Latest three-report reviewed canonical snapshot: `aee9aab8fbf23087b9d1496d0dcbaeee105a798b`, tree `0a2f5f25c072962e3b543a58c2e9bf7b15fcd701`. Its compiled inputs correspond to `f84f6af8fb1dcfc804d9cfc3e01a0817e2591860`.
+
 Verify all available commit identities and the two current root trees in isolated checkouts or direct Git reads. Record working tree state and dependency revisions. Confirm that compiled source and build inputs at the current audit snapshot match the current implementation source commit. Explain any unavailable source, report or evidence instead of inferring its contents.
 
 ## Read the actual findings
 
-Obtain the supplied Astra economic and architectural report and the corrected Daybreak security report, including any withdrawals or revised conclusions. Read `docs/market/AUDIT-REMEDIATION.md`, the current technical documents, relevant decisions and owner requirements. Use historical records only for the snapshots they identify.
+Obtain the three supplied reports for the latest canonical snapshot: “Market 1.0.0 independent economic and architectural review”, “Independent economic review of Market 1.0.0”, and “Independent defensive review: Market 1.0.0”. Also use the preceding Astra and corrected Daybreak reports, including withdrawals or revised conclusions, when supplied. Do not infer missing report text from a remediation summary.
+
+Read `docs/market/AUDIT-CLOSURE.md`, `docs/market/AUDIT-REMEDIATION.md`, the current technical documents, relevant decisions and owner requirements. The focused agent review in `docs/market/verification/closure-review.md` is a claim to assess, not evidence that substitutes for your own source review. Use historical records only for the snapshots they identify.
 
 Build a complete finding register from the reports themselves. Do not assume that the remediation summary includes every item or that a reported concern was valid merely because it appears in an earlier report. Preserve original finding identifiers. Separate withdrawn claims, accepted design boundaries, implemented corrections and unresolved findings.
+
+## Current correction scope
+
+Check the full path for the reservation ownership sale backing predicate; canonical relay ownership exclusion; observed-state cleanup event; switchboard canonical operation and zero value admission; preservation of payable generic targets and durable grants; authenticated resource discovery in the lifecycle script; and current payment, error, version and schema wording. Preserve the distinction between an implemented correction, an accepted external assumption and actual production recipient configuration.
+
+For provenance, inspect both archived inputs and the generator/checker. The native compiler replay initially exposed only ABI declaration ordering; the current `market-abi-entries-1` rule sorts complete outer declarations while preserving duplicates and all nested order. Verify this narrow rule and the successful final comparisons, including the retained negative checks. The original missing aggregate input remains unresolved history.
 
 ## Compare cause, correction and current behavior
 
@@ -54,7 +64,7 @@ Current production scope is all of `contracts/`, actual shared dependencies incl
 
 Verify Foundry `1.10.1`, Solidity `0.8.30`, Prague, optimizer `200` and via IR. OpenZeppelin must be at `cab19933c33c2ad1d4c7a84864a3601dddfd16f3`; forge std must be at `f3dae6e6ee381f25eb6a246f7da9b85c91a68219`.
 
-Use a complete clean build with `forge build --force --build-info --sizes` when validating build claims. Check the detailed `docs/market/verification/release-build.json` inventory, including repository sources, Foundry generated sources and preprocessed test inputs. Verify their counts and actual input identities. Distinguish repository bytes from compiler input bytes and avoid unrelated incremental artifacts.
+Use a complete clean build with `forge build --force --build-info --sizes` when validating build claims. Check the detailed `docs/market/verification/release-build.json` inventory, including repository sources, Foundry generated sources and preprocessed test inputs. Verify their counts and actual input identities. Distinguish repository bytes from compiler input bytes and avoid unrelated incremental artifacts. Follow `docs/market/REPRODUCIBILITY.md` to check `compiler-input.json.gz`, `forge-input.json.gz`, the explicit hash recipes and native compiler replay. Verify both successful comparison paths and the intended rejection behavior. The native replay reuses archived Foundry preprocessing; it does not independently regenerate that transformation.
 
 Review current local manifest, runtime comparison, measurements and validation records against the exact current source. Check source pins, constructor configuration, code hashes, address calculations, interface and schema readbacks, and the distinction between local simulation and public deployment. Prior results remain evidence for their own snapshots. Passing local checks does not by itself close a source concern or establish complete correctness.
 

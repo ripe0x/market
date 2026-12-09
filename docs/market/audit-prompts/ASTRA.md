@@ -6,13 +6,13 @@ Conduct an independent economic, architectural and code quality assessment of Ma
 
 Repository: [ripe0x/market](https://github.com/ripe0x/market)
 
-Audit snapshot: `aee9aab8fbf23087b9d1496d0dcbaeee105a798b`
+Audit snapshot: `0a33221f986c96d1e70847baf6399226d17fecc5`
 
-Audit root tree: `0a2f5f25c072962e3b543a58c2e9bf7b15fcd701`
+Audit root tree: `d3d72324501779c24397284e60a0421d9c682c87`
 
-Implementation source commit: `f84f6af8fb1dcfc804d9cfc3e01a0817e2591860`
+Implementation source commit: `58a03e808a9b6e256af3f72f6f89f3083e8f51d1`
 
-Implementation root tree: `152fc2430d9e2014ce65a3019621168906962723`
+Implementation root tree: `b8764717da16c512148ad2c7a73b45b131d181b7`
 
 Use an isolated checkout. Verify both commit and root tree identities, working tree state and dependency revisions. Confirm that compiled source and build inputs at the audit snapshot match the implementation source commit. Identify differences before relying on the release evidence. The exact commits are authoritative if a branch later moves.
 
@@ -20,7 +20,7 @@ Use an isolated checkout. Verify both commit and root tree identities, working t
 
 1. Read production source and build configuration first. Write your own provisional component model, participant rights, value flows, invariants, assumptions and concerns before reading tests or technical documentation.
 2. Then examine relevant tests and current architecture, module, specification and deployment documentation. Compare their claims with your source model. Record coverage gaps and any conclusions you revise.
-3. Defer `AUDIT-REMEDIATION.md`, `STATUS.md`, `DECISIONS.md`, `HISTORY.md`, archived material and prior reports until the final independent report is complete and frozen. Any later comparison is a separate addendum that preserves that report. Disclose any unavoidable earlier exposure.
+3. Defer `AUDIT-REMEDIATION.md`, `AUDIT-CLOSURE.md`, `verification/closure-review.md`, `verification/validation.json`, `verification/validation-logs.json.gz`, `STATUS.md`, `DECISIONS.md`, `HISTORY.md`, archived material and prior reports until the final independent report is complete and frozen. Any later comparison is a separate addendum that preserves that report. Disclose any unavoidable earlier exposure.
 
 Do not use historical review outcomes, test totals or implementation commentary as evidence that a property holds.
 
@@ -55,3 +55,7 @@ Check `1.0.0` release and interface labels, full source artifact selection, curr
 Keep validation local and proportionate to ordinary correctness questions. Inspect existing checks before selecting them. Do not access live RPC or fork chains, test live contracts or services, sign, run deployment scripts, broadcast or move assets. Do not write or execute exploit or vulnerability reproduction code. If a concern cannot be established within this scope, describe the source evidence, uncertainty and missing defensive evidence without operational misuse steps. Do not modify repository source or history.
 
 Report the exact reviewed identities, component scope, your independent system model and findings ordered by material impact. Each finding needs a precise source reference, violated property, affected rights or value, necessary assumptions, severity rationale, confidence, recommended correction and a suitable ordinary correctness property to validate. Separate confirmed defects, unresolved concerns, accepted external assumptions and code clarity observations. State commands actually run, results and limitations. Freeze the complete independent report before any separate comparison with prior material.
+
+## Reproducibility recipe
+
+After the initial source model, inspect `script/market/release_evidence.py` and `docs/market/REPRODUCIBILITY.md`. Independently verify the complete standard JSON archive, the exact Forge envelope, source inventory, portable digest and source-qualified artifacts. Distinguish host-specific invocation fields from compiler content. ABI fingerprints use `market-abi-entries-1`: only the outer declarations are ordered canonically; nested parameter and tuple order remains significant. The verifier supports ordinary local native compiler replay without running a deployment script. Do not infer correctness from the published verification result; inspect the recipe and your own evidence.
