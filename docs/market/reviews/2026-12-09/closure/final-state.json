@@ -1,0 +1,46 @@
+{
+  "checkedUtc": "2026-12-09T15:01:25.477023+00:00",
+  "checkout": "/workspace/scratch/246ae0077e80/market-independent-review-20261209/closure",
+  "commands": [
+    {
+      "command": [
+        "git",
+        "status",
+        "--porcelain=v1"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exitCode": 0,
+      "stdout": "0a33221f986c96d1e70847baf6399226d17fecc5\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "exitCode": 0,
+      "stdout": "d3d72324501779c24397284e60a0421d9c682c87\n",
+      "stderr": ""
+    }
+  ],
+  "dependencies": {
+    "lib/openzeppelin-contracts": {
+      "HEAD": "cab19933c33c2ad1d4c7a84864a3601dddfd16f3",
+      "status": ""
+    },
+    "lib/forge-std": {
+      "HEAD": "f3dae6e6ee381f25eb6a246f7da9b85c91a68219",
+      "status": ""
+    }
+  }
+}

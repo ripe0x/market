@@ -1,0 +1,23 @@
+{
+  "derivedInterfaceIds": {
+    "IMarket": "0x0a75cc48",
+    "IActionModule": "0x233e32a7",
+    "IActionRoyalty": "0xb4ac553a",
+    "IReservedActionTarget": "0x970c9f06",
+    "IReservedActionConsent": "0x8d50a6cf",
+    "IReservedActionDiscovery": "0xa8cad38a"
+  },
+  "derivedSchemas": {
+    "market.nft-delivery.config.1": "0x18bba6bf8d94445f3962946b7b6898f66ef4662840d9e7feaef8b7321f5774ad",
+    "market.nft-bid.config.1": "0x3777a7c1657868e85f7068972e7e050fda572fdc553003e04d0deb6a1f65c714",
+    "market.reserved-operation.config.1": "0x5e1d81aae23ba957a09797d2add51fa4c3484466a020dc907da7ea116a6ed777"
+  },
+  "deploymentSalt": "0xf00f257a0a177371bb122fd8db9afc65f8a8c35847066fe48917e65994d9f611",
+  "protocolVersion": "1.0.0",
+  "artworkVersion": "reprise-neutral-solidity-v1",
+  "sourceRevision": "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+  "accountInterfaceVersion": "1.0.0",
+  "moduleInterfaceVersion": "1.0.0",
+  "declaredFeeBps": 100,
+  "identityCheck": "Selectors and schema hashes derived offline from inspected source signatures and compared with the static manifest. Deployment labels and fee declaration recorded separately; no live state read."
+}

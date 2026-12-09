@@ -1,0 +1,84 @@
+{
+  "commits": {
+    "0a33221f986c96d1e70847baf6399226d17fecc5": {
+      "commit": "0a33221f986c96d1e70847baf6399226d17fecc5",
+      "tree": "d3d72324501779c24397284e60a0421d9c682c87"
+    },
+    "58a03e808a9b6e256af3f72f6f89f3083e8f51d1": {
+      "commit": "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+      "tree": "b8764717da16c512148ad2c7a73b45b131d181b7"
+    },
+    "43e38b72bf512df61396408407c2bb0145fcc877": {
+      "commit": "43e38b72bf512df61396408407c2bb0145fcc877",
+      "tree": "5fbbd82bf53df1bc070dfd99f1f196b3c43609f0"
+    },
+    "a69e8380792eb6922eaf85a3700f26b6b8267704": {
+      "commit": "a69e8380792eb6922eaf85a3700f26b6b8267704",
+      "tree": "ce980bbc8a5d4628f02b45b6f646950a52516f7b"
+    },
+    "1cc4497f1495b5a281e5c666cf327658210c951b": {
+      "commit": "1cc4497f1495b5a281e5c666cf327658210c951b",
+      "tree": "1d1ce305b97ece880a9de8420c225e44e4330411"
+    },
+    "aee9aab8fbf23087b9d1496d0dcbaeee105a798b": {
+      "commit": "aee9aab8fbf23087b9d1496d0dcbaeee105a798b",
+      "tree": "0a2f5f25c072962e3b543a58c2e9bf7b15fcd701"
+    },
+    "f84f6af8fb1dcfc804d9cfc3e01a0817e2591860": {
+      "commit": "f84f6af8fb1dcfc804d9cfc3e01a0817e2591860",
+      "tree": "152fc2430d9e2014ce65a3019621168906962723"
+    }
+  },
+  "worktreeStartStatus": "",
+  "auditVsSourceDiff": "M\tREADME.md\nM\tdocs/market/AUDIT-CLOSURE.md\nM\tdocs/market/HISTORY.md\nM\tdocs/market/MEASUREMENTS.md\nM\tdocs/market/REPRODUCIBILITY.md\nM\tdocs/market/STATUS.md\nA\tdocs/market/verification/closure-review.md\nA\tdocs/market/verification/compiler-input.json.gz\nA\tdocs/market/verification/forge-input.json.gz\nM\tdocs/market/verification/local-deployment.json\nM\tdocs/market/verification/release-build.json\nM\tdocs/market/verification/runtime-comparison.json\nA\tdocs/market/verification/validation-logs.json.gz\nA\tdocs/market/verification/validation.json",
+  "auditedBuildScopeDiff": "",
+  "dependencyHeads": {
+    "lib/openzeppelin-contracts": {
+      "HEAD": "cab19933c33c2ad1d4c7a84864a3601dddfd16f3",
+      "status": "",
+      "gitlink": "160000 commit cab19933c33c2ad1d4c7a84864a3601dddfd16f3\tlib/openzeppelin-contracts"
+    },
+    "lib/forge-std": {
+      "HEAD": "f3dae6e6ee381f25eb6a246f7da9b85c91a68219",
+      "status": "",
+      "gitlink": "160000 commit f3dae6e6ee381f25eb6a246f7da9b85c91a68219\tlib/forge-std"
+    }
+  },
+  "toolchain": {
+    "solc-0.8.30": {
+      "sha256": "f3e987dc6ecebd4bd350c48edcbc320b46cf9e3109bd3fc3d88f1acaf4c428f7",
+      "version": "solc, the solidity compiler commandline interface\nVersion: 0.8.30+commit.73712a01.Linux.g++"
+    },
+    "cast": {
+      "sha256": "4f8ed01a4917154f87096cf1544fc05c400e5808ce4107e0a1598f55bb157fc7",
+      "version": "cast Version: 1.10.1\nCommit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378\nBuild Timestamp: 2026-11-26T19:16:30.033872644Z (1795720590)\nBuild Profile: build"
+    },
+    "forge": {
+      "sha256": "69cd4a23d3d04692d0b101df0b7a9a9d7bc29339bdf24f8fdcad9afd0e1656ac",
+      "version": "forge Version: 1.10.1\nCommit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378\nBuild Timestamp: 2026-11-26T19:16:30.033872644Z (1795720590)\nBuild Profile: build"
+    }
+  },
+  "reports": [
+    {
+      "filename": "Pasted text (3).txt",
+      "sha256": "380a4a54e8165532d3e3243d345ea02906d5e7f463cb85232ccce16d1cb26bbf",
+      "bytes": 21873,
+      "readDirectly": true
+    },
+    {
+      "filename": "Pasted text (2)(1).txt",
+      "sha256": "5eab22203c96a0821b1740f95a0059b7b0f9618eeeff47e3fe01076e6e4a56cb",
+      "bytes": 54155,
+      "readDirectly": true
+    },
+    {
+      "filename": "Pasted text(20261209-124043).txt",
+      "sha256": "6e1ba241c6afe3c2dc98644c8eaa27961b3eadf2333e97b821e105592fb79be0",
+      "bytes": 23536,
+      "readDirectly": true
+    }
+  ],
+  "earlierRawAstraAndCorrectedDaybreakReportsAvailable": false,
+  "historicalArtworkDifferences": "M\tperiphery/RepriseRenderer.sol",
+  "repriseSourceDiff": "diff --git a/periphery/RepriseRenderer.sol b/periphery/RepriseRenderer.sol\nindex bea9b3d..a61f5df 100644\n--- a/periphery/RepriseRenderer.sol\n+++ b/periphery/RepriseRenderer.sol\n@@ -6,8 +6,8 @@ import {Math} from \"@openzeppelin/contracts/utils/math/Math.sol\";\n /// @title RepriseRenderer\n /// @notice The neutral Reprise artwork of a 20-byte address, drawn onchain as SVG: mapping\n /// `reprise-neutral-solidity-v1`. Stateless, ownerless and pure: the address is the only input,\n-/// so for an Actions token the image depends on the order's address alone, never on its issuer,\n-/// owner, caller, action, state, block or chain. `reprise/reference_v1.py` is the matching\n+/// so for a Market action token the image depends on its account address alone, never on its\n+/// issuer, owner, caller, operation, state, block or chain. `reprise/reference_v1.py` is the matching\n /// reference and `reprise/MAPPING.md` documents every substitution from the approved Python\n /// visual reference (`reprise-02.6-neutral`). Output is byte-identical to the reference.\n ///"
+}

@@ -1,0 +1,48 @@
+No files changed, compilation skipped
+
+Ran 3 tests for test/market/ReservationConsent.t.sol:ReservationConsentTest
+[PASS] testExactApprovalIsReadableAndConsumedByGrant() (gas: 328128)
+[PASS] testGrantRejectsNonzeroTargetValueAtAdmission() (gas: 365914)
+[PASS] testGrantRequiresCanonicalOperationLength() (gas: 570389)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 3.97ms (1.29ms CPU time)
+
+Ran 2 tests for test/market/ReservationSale.t.sol:ReservationSaleTest
+[PASS] testGenericReservationRetainsPayableTargetSupport() (gas: 1814654)
+[PASS] testOwnershipQuoteAndPurchaseRequireMatchingCurrentGrant() (gas: 1349572)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 5.69ms (2.27ms CPU time)
+
+Ran 5 tests for test/market/Core.t.sol:CoreTest
+[PASS] testCombinedNumericBudgetAndOriginalActor() (gas: 1553954)
+[PASS] testOtherAccountCanReceiveCreditsAndFixedRecovery() (gas: 1439366)
+[PASS] testPlainBuyDoesNotTreatPurchaseAsBacking() (gas: 933870)
+[PASS] testReceiptTransferDoesNotChangeRecoveryOrCredits() (gas: 1332755)
+[PASS] testSameModuleCanComposeIndependentAccounts() (gas: 1255019)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 5.68ms (4.45ms CPU time)
+
+Ran 3 tests for test/market/MarketLedger.t.sol:MarketLedgerTest
+[PASS] testRelayCannotBeInitialOwnerAndIssuanceRollsBack() (gas: 282792)
+[PASS] testRelayCannotReceiveActivePositionThroughEitherTransferRoute() (gas: 833341)
+[PASS] testRelayCannotReceiveCompletedReceiptAndRecoveryStaysFrozen() (gas: 1163500)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 5.93ms (2.26ms CPU time)
+
+Ran 6 tests for test/market/Integration.t.sol:IntegrationTest
+[PASS] testCleanupReportsConsumedStateAfterExecutionAndRepeatedRelease() (gas: 1197742)
+[PASS] testCleanupReportsReleasedStateOnFirstAndRepeatedRelease() (gas: 1050455)
+[PASS] testContractDiscoversBuysAndExecutesNonTokenActionOnChain() (gas: 1322926)
+[PASS] testExpiredScopeCanBeReusedAndOldCleanupPreservesNewReservation() (gas: 2160930)
+[PASS] testReservationSurvivesTargetOwnershipAndApprovalChanges() (gas: 1258338)
+[PASS] testReservedExecutionReturnsTheTargetsAbiEncodedBytes() (gas: 1004037)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 6.02ms (6.59ms CPU time)
+
+Ran 4 tests for test/market/Modules.t.sol:ModulesTest
+[PASS] testBidOwnershipResaleLeavesBackingAndHasNoPrematureNFTFee() (gas: 1576573)
+[PASS] testBidPartialAndFinalFillsAllocateCreditsAndUpdateIndex() (gas: 1850240)
+[PASS] testDeliveryCleanupUsesFrozenHolderAndIsRepeatable() (gas: 1250713)
+[PASS] testDeliveryDiscoveryResaleAndSeparateFreeExecution() (gas: 1636338)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 8.04ms (4.74ms CPU time)
+
+Ran 1 test for test/market/RepriseMetadata.t.sol:RepriseMetadataTest
+[PASS] testExpiryUpdatesLifecycleTextAndLeavesAddressArtworkIntact() (gas: 12488515)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 21.04ms (18.65ms CPU time)
+
+Ran 7 test suites in 22.33ms (56.38ms CPU time): 24 tests passed, 0 failed, 0 skipped (24 total tests)

@@ -1,0 +1,77 @@
+{
+  "sourceRevision": "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+  "sourceTree": "b8764717da16c512148ad2c7a73b45b131d181b7",
+  "compilerVersion": "0.8.30+commit.73712a01",
+  "repositorySourceCount": 184,
+  "generatedSourceCount": 5,
+  "compilerSourceCount": 189,
+  "preprocessedSourceCount": 3,
+  "preprocessedSources": [
+    "test/market/Integration.t.sol",
+    "test/market/Modules.t.sol",
+    "test/market/RepriseMetadata.t.sol"
+  ],
+  "portableCompilerInputSha256": "c4508c98e16f555ef064894b648d9d5ec835df20fcfce7afa2d6f7eb0157c65e",
+  "standardInputSha256": "771c873267bcda9d479980af72d8c57a1f8597fe722f09e8d948f51e4ba06cdc",
+  "forgeInputSha256": "b306c1b7833d461f00f814ba854497c517fce24fe7e1c0e6ec086566b4973bd4",
+  "forgeEnvelopeFields": [
+    "allowPaths",
+    "basePath",
+    "includePaths",
+    "language",
+    "settings",
+    "sources",
+    "version"
+  ],
+  "settings": {
+    "evmVersion": "prague",
+    "libraries": {},
+    "metadata": {
+      "appendCBOR": true,
+      "bytecodeHash": "ipfs",
+      "useLiteralContent": false
+    },
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "outputSelection": {
+      "*": {
+        "": [
+          "ast"
+        ],
+        "*": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      }
+    },
+    "remappings": [
+      "forge-std/=lib/forge-std/src/",
+      "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+      "openzeppelin-contracts/=lib/openzeppelin-contracts/"
+    ],
+    "viaIR": true
+  },
+  "sourceQualifiedArtifacts": {
+    "Market": "contracts/Market.sol:Market",
+    "ActionAccount": "contracts/ActionAccount.sol:ActionAccount",
+    "PayoutRelay": "contracts/PayoutRelay.sol:PayoutRelay",
+    "NFTDeliveryAction": "contracts/actions/NFTDeliveryAction.sol:NFTDeliveryAction",
+    "NFTBidAction": "contracts/actions/NFTBidAction.sol:NFTBidAction",
+    "ReservedAction": "contracts/actions/ReservedAction.sol:ReservedAction",
+    "ActionsRenderer": "contracts/metadata/ActionsRenderer.sol:ActionsRenderer",
+    "RepriseRenderer": "periphery/RepriseRenderer.sol:RepriseRenderer",
+    "ScoreRenderer": "scores/ScoreRenderer.sol:ScoreRenderer",
+    "ReservedSwitchboard": "examples/market/ReservedSwitchboard.sol:ReservedSwitchboard"
+  },
+  "checks": "Independent archive canonicalization, complete source inventory, checkout and frozen Git bytes, test-only preprocessing, hashes and portable digest all matched. No compilation or source transformation replay performed."
+}

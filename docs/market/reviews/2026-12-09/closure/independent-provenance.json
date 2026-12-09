@@ -1,0 +1,337 @@
+{
+  "kind": "independent read-only evidence comparison",
+  "repositoryGeneratorImported": false,
+  "sourceRevision": "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+  "freshBuildInfo": "/workspace/scratch/246ae0077e80/market-independent-review-20261209/closure/out/build-info/bd69d33b74319960.json",
+  "freshBuildId": "bd69d33b74319960",
+  "freshBuildInfoSha256": "33ecdb28163f077cfef68ecb69bb9fc678ba738163d867ade0c881fdf8fe5bed",
+  "archives": {
+    "compiler-input.json.gz": {
+      "gzipSha256": "03e87a83bf1fa968ff572ed112b87a2d3cc87db4dcd52da1306413e6ffa54733",
+      "uncompressedSha256": "771c873267bcda9d479980af72d8c57a1f8597fe722f09e8d948f51e4ba06cdc",
+      "canonicalEncoding": true,
+      "uncompressedBytes": 2458103
+    },
+    "forge-input.json.gz": {
+      "gzipSha256": "bed130f25000feb1f14d44ed4fc3603b15912f65f3eb78d8f085a62b55e64dfd",
+      "uncompressedSha256": "b306c1b7833d461f00f814ba854497c517fce24fe7e1c0e6ec086566b4973bd4",
+      "canonicalEncoding": true,
+      "uncompressedBytes": 2458393
+    }
+  },
+  "freshStandardInputSha256": "771c873267bcda9d479980af72d8c57a1f8597fe722f09e8d948f51e4ba06cdc",
+  "freshForgeInputSha256": "4db0fa023da49f4590d0752d24172bd04bd4c27afe933dd663c6b0852488beaf",
+  "recordedBuildId": "6ef2c3350505e88d",
+  "forgeInputDifferingTopLevelKeys": [
+    "allowPaths",
+    "basePath",
+    "includePaths"
+  ],
+  "portableCompilerInputSha256": "c4508c98e16f555ef064894b648d9d5ec835df20fcfce7afa2d6f7eb0157c65e",
+  "repositorySourceCount": 184,
+  "compilerSourceCount": 189,
+  "generatedSources": [
+    "foundry-pp/DeployHelper02a58c937293957ffb8323e2456a1b8a6f37ed8c75d69a6c5dcad6831fcd90b7.sol",
+    "foundry-pp/DeployHelper2a1f4bc14fe3aa67559eaffde4f61601eec8f95305ce5a436dc0abfdd7739143.sol",
+    "foundry-pp/DeployHelper83f8f481f81835fd2ef8310fff18b9f874a9a9e251db2d48067b16db9e007564.sol",
+    "foundry-pp/DeployHelpera945cc893f6312a819f3a90a3d50d2354104575b5d96c30a0d7ec4de610fad3a.sol",
+    "foundry-pp/DeployHelpereff337ae5d897bf75c87c17fb7d93ccbef2fcc883552e480f12b1978cbb812b8.sol"
+  ],
+  "preprocessedSources": [
+    {
+      "path": "test/market/Integration.t.sol",
+      "sourceId": "170",
+      "edits": 13
+    },
+    {
+      "path": "test/market/Modules.t.sol",
+      "sourceId": "173",
+      "edits": 19
+    },
+    {
+      "path": "test/market/RepriseMetadata.t.sol",
+      "sourceId": "174",
+      "edits": 14
+    }
+  ],
+  "artifacts": {
+    "Market": {
+      "source": "contracts/Market.sol",
+      "creationBytes": 35991,
+      "runtimeTemplateBytes": 18579,
+      "initcodeBytesIncludingArguments": 36023,
+      "creationBytecodeSha256": "d23f7d8c3bb8043c7f6478141263847db4f97b607e57892a10816a3b44ddd64c",
+      "runtimeTemplateSha256": "d0598b1ae04259803db5f44c2890aa649a4195016fffe892390ae2879cac4e3a",
+      "abiSha256": "9595443fde0e50330d0d447ccf38183c8cbd0b599a0cae5aa05575045ef2d79d"
+    },
+    "ActionAccount": {
+      "source": "contracts/ActionAccount.sol",
+      "creationBytes": 15945,
+      "runtimeTemplateBytes": 15655,
+      "initcodeBytesIncludingArguments": 16009,
+      "creationBytecodeSha256": "1ac5d06a95fcd60c2f88cf71cb71e151baa0a619133173be17cddd0c2a7a5425",
+      "runtimeTemplateSha256": "0072e9ed5fa7b809e842dbe9460db029a591c13043876a934bc87c79a780fc4e",
+      "abiSha256": "83ef596bc20f16f3a06e2bb88c1a7b4cbe1720eb285372409a3d49745c3fc15c"
+    },
+    "PayoutRelay": {
+      "source": "contracts/PayoutRelay.sol",
+      "creationBytes": 351,
+      "runtimeTemplateBytes": 325,
+      "initcodeBytesIncludingArguments": 351,
+      "creationBytecodeSha256": "72b893237d375cec41d5b7b70b618e98c137473b399cf0fc73fd601ce25d7a03",
+      "runtimeTemplateSha256": "621e3d5639a45780e85e90a50f5f5d3bce7da44670f85bc5ed01e67872e6db89",
+      "abiSha256": "38c6055b166db3e863034bea98f70b4aa765f8555c63beff328eb175861e9d48"
+    },
+    "NFTDeliveryAction": {
+      "source": "contracts/actions/NFTDeliveryAction.sol",
+      "creationBytes": 12684,
+      "runtimeTemplateBytes": 12159,
+      "initcodeBytesIncludingArguments": 12780,
+      "creationBytecodeSha256": "3675619c8276b728f3480a1ce184aecd16be69ba54313cacbaca408b72d6e84c",
+      "runtimeTemplateSha256": "6660f92bde291814d97f54fb06fdc7e224ecb3e5bfca8e407c691ee77991d23d",
+      "abiSha256": "597da7d8f8798428195317375b2d308ee682de0739ae8c5a735807e32f623491"
+    },
+    "NFTBidAction": {
+      "source": "contracts/actions/NFTBidAction.sol",
+      "creationBytes": 14651,
+      "runtimeTemplateBytes": 14112,
+      "initcodeBytesIncludingArguments": 14747,
+      "creationBytecodeSha256": "e2bcbd43aac4251e363d08036bd4ee6953017f60487f2418adb54f0f8ec2f77a",
+      "runtimeTemplateSha256": "9d31cdf2a3ef21b6b9ba720d8f745e833882f63e52fe63c5477a24b91a1f5d3c",
+      "abiSha256": "65241e9c1878d43fb09d840497e0923cbdfa3784780e70d5293f651bd567836d"
+    },
+    "ReservedAction": {
+      "source": "contracts/actions/ReservedAction.sol",
+      "creationBytes": 11299,
+      "runtimeTemplateBytes": 11132,
+      "initcodeBytesIncludingArguments": 11331,
+      "creationBytecodeSha256": "52adc40be51a30d342851f6a0383bc463c19733563264a46a2b97b5ac96ec906",
+      "runtimeTemplateSha256": "d0447c52217f46eb286209e9433da46997e54a8ad3721b0d824d9e9523bcc0f4",
+      "abiSha256": "426ac34e36e41fa6127155673b2787facb7344541f8345519e552e3d8ee52b52"
+    },
+    "ActionsRenderer": {
+      "source": "contracts/metadata/ActionsRenderer.sol",
+      "creationBytes": 4225,
+      "runtimeTemplateBytes": 4070,
+      "initcodeBytesIncludingArguments": 4257,
+      "creationBytecodeSha256": "2d0afe4dcf518a41f58c551ad9a8384b367f5efa3742565223e09fb4c4afeab7",
+      "runtimeTemplateSha256": "706f568f90d913e125c02e51c67c5cbf635665bc8d067d3e6d0ee872fb0f447d",
+      "abiSha256": "006a88ab84c09d282a6ab9b6226cc9167f5b084665d8d610e748a0dcb8ab17b8"
+    },
+    "RepriseRenderer": {
+      "source": "periphery/RepriseRenderer.sol",
+      "creationBytes": 18886,
+      "runtimeTemplateBytes": 18860,
+      "initcodeBytesIncludingArguments": 18886,
+      "creationBytecodeSha256": "6d697d76ea6108ef6d38ac39869aa423b6bcebaa1b9ac15eedc1279bc4f61fde",
+      "runtimeTemplateSha256": "2117f5795dd870be6ed3e2886aa7de0db5961c4f88ca95b4353fe7e5c76e8c4f",
+      "abiSha256": "7844af0101ff181fa2ba5f2f29739dac5ead25badfcf7654cb091dcb1f854e03"
+    },
+    "ScoreRenderer": {
+      "source": "scores/ScoreRenderer.sol",
+      "creationBytes": 8813,
+      "runtimeTemplateBytes": 8787,
+      "initcodeBytesIncludingArguments": 8813,
+      "creationBytecodeSha256": "131890c4faa4e1f26db5587cff1e300c089d69fe8310d723174f6d8ecf978087",
+      "runtimeTemplateSha256": "b06143d5a88b0e05fbaefd72b70d9ddadbf4d66c79f591f0fbc269aa35b012ed",
+      "abiSha256": "8902f999e1ef8f54059deae42fa898d8222dbb57407d1b4dec4fa49b0e2653f0"
+    },
+    "ReservedSwitchboard": {
+      "source": "examples/market/ReservedSwitchboard.sol",
+      "creationBytes": 3899,
+      "runtimeTemplateBytes": 3873,
+      "initcodeBytesIncludingArguments": 3899,
+      "creationBytecodeSha256": "e03586039ec2922206a98ec533a0ef0e0a6285a9b9d4136085bc3f153cfc5e0f",
+      "runtimeTemplateSha256": "312ab82cffee82609414e5894ae3cbf35225ff0ada2d9d28d6ef6b7af1aca5c1",
+      "abiSha256": "a5cab9bcdd2f238e208a7454dc8a8f8f4f246b6f5850f1f9ed565207233a231f"
+    }
+  },
+  "runtimeComparisons": {
+    "RepriseRenderer": {
+      "address": "0xf5b449b49e00661c084ebaa0902f9532030c0716",
+      "runtimeCodehash": "0xa2f55f277e04a4588bfd7d3c2ac1441ea5cfeb46af6442235d2d2ce11cfb7e37",
+      "runtimeBytes": 18860,
+      "immutableBindings": {}
+    },
+    "ActionsRenderer": {
+      "address": "0xd24a2ec205f1883978d5dde213fdb3eee9d2ca48",
+      "runtimeCodehash": "0xb93d4389a407f62c725ab0d538b24db74e0c9fca41d6e3b7159c7ff1c3cfce34",
+      "runtimeBytes": 4070,
+      "immutableBindings": {
+        "contracts/metadata/ActionsRenderer.sol/ActionsRenderer/artwork": "0xf5b449b49e00661c084ebaa0902f9532030c0716"
+      }
+    },
+    "Market": {
+      "address": "0xc3878680bd4482f8c06fe15343737611629a3ad8",
+      "runtimeCodehash": "0x0d3d355605b8f3d300e5b9db0c2eba16d11e786f4550441196222e6720a7e271",
+      "runtimeBytes": 18579,
+      "immutableBindings": {
+        "contracts/Market.sol/Market/implementation": "0xb9b9c3811e3cc6e76af508c4dd1facfe9cd65150",
+        "contracts/Market.sol/Market/payoutRelay": "0xb1d508ad32b9b1ddebfbfcb1b5ac0570902e37f7",
+        "contracts/Market.sol/Market/renderer": "0xd24a2ec205f1883978d5dde213fdb3eee9d2ca48"
+      }
+    },
+    "PayoutRelay": {
+      "address": "0xb1d508ad32b9b1ddebfbfcb1b5ac0570902e37f7",
+      "runtimeCodehash": "0x5eb1049bd59673515df54d880ce5af22216f3fcb798000f8f8be5849486c5e63",
+      "runtimeBytes": 325,
+      "immutableBindings": {}
+    },
+    "ActionAccount": {
+      "address": "0xb9b9c3811e3cc6e76af508c4dd1facfe9cd65150",
+      "runtimeCodehash": "0x43a776d09fe7207985db065b5e041d178e2d95d66e2d401f6981a92e85bd9ebb",
+      "runtimeBytes": 15655,
+      "immutableBindings": {
+        "contracts/ActionAccount.sol/ActionAccount/market": "0xc3878680bd4482f8c06fe15343737611629a3ad8",
+        "contracts/ActionAccount.sol/ActionAccount/payoutRelay": "0xb1d508ad32b9b1ddebfbfcb1b5ac0570902e37f7",
+        "contracts/ActionAccount.sol/ActionAccount/implementation": "0xb9b9c3811e3cc6e76af508c4dd1facfe9cd65150"
+      }
+    },
+    "NFTDeliveryAction": {
+      "address": "0x728f452fd8b25cd094eda2210c8dd8e641e468fd",
+      "runtimeCodehash": "0xc886d45d714173c59086a43df6ea5ac53e748c027c42fc4d8d354f81461db242",
+      "runtimeBytes": 12159,
+      "immutableBindings": {
+        "contracts/actions/NFTTradeBase.sol/NFTTradeBase/feeBps": 100,
+        "contracts/actions/NFTTradeBase.sol/NFTTradeBase/feeRecipient": "0x0000000000000000000000000000000000000fee",
+        "contracts/actions/NFTTradeBase.sol/NFTTradeBase/_payoutRelay": "0xb1d508ad32b9b1ddebfbfcb1b5ac0570902e37f7",
+        "contracts/actions/ActionBase.sol/ActionBase/market": "0xc3878680bd4482f8c06fe15343737611629a3ad8"
+      }
+    },
+    "NFTBidAction": {
+      "address": "0xb94767ce1ea365609ed1d46f107229a0608b883c",
+      "runtimeCodehash": "0x8b8fb7946ca66b700dc6a7047b63a22d09cd1300219b93372ff07e8dd050d926",
+      "runtimeBytes": 14112,
+      "immutableBindings": {
+        "contracts/actions/NFTTradeBase.sol/NFTTradeBase/feeBps": 100,
+        "contracts/actions/NFTTradeBase.sol/NFTTradeBase/feeRecipient": "0x0000000000000000000000000000000000000fee",
+        "contracts/actions/NFTTradeBase.sol/NFTTradeBase/_payoutRelay": "0xb1d508ad32b9b1ddebfbfcb1b5ac0570902e37f7",
+        "contracts/actions/ActionBase.sol/ActionBase/market": "0xc3878680bd4482f8c06fe15343737611629a3ad8"
+      }
+    },
+    "ReservedAction": {
+      "address": "0x803b8676bd5c5b56fcb2341d871c0cd32ad49556",
+      "runtimeCodehash": "0x65d81cd32fe0d763a235f797d81f1173ea44a202c5d7b627338ab7a96d181b1f",
+      "runtimeBytes": 11132,
+      "immutableBindings": {
+        "contracts/actions/ActionBase.sol/ActionBase/market": "0xc3878680bd4482f8c06fe15343737611629a3ad8"
+      }
+    }
+  },
+  "interfaces": {
+    "IMarket": {
+      "selectors": [
+        "fdb7ed2c",
+        "25ca4c9c",
+        "3ab69b62",
+        "5d783425",
+        "b5c6c2bf"
+      ],
+      "interfaceId": "0x0a75cc48"
+    },
+    "IActionModule": {
+      "selectors": [
+        "8a37919b",
+        "9d402271",
+        "4f526558",
+        "7b1be415"
+      ],
+      "interfaceId": "0x233e32a7"
+    },
+    "IActionRoyalty": {
+      "selectors": [
+        "b4ac553a"
+      ],
+      "interfaceId": "0xb4ac553a"
+    }
+  },
+  "schemas": {
+    "deliverySchema": {
+      "preimage": "market.nft-delivery.config.1",
+      "keccak256": "0x18bba6bf8d94445f3962946b7b6898f66ef4662840d9e7feaef8b7321f5774ad"
+    },
+    "bidSchema": {
+      "preimage": "market.nft-bid.config.1",
+      "keccak256": "0x3777a7c1657868e85f7068972e7e050fda572fdc553003e04d0deb6a1f65c714"
+    },
+    "reservedSchema": {
+      "preimage": "market.reserved-operation.config.1",
+      "keccak256": "0x5e1d81aae23ba957a09797d2add51fa4c3484466a020dc907da7ea116a6ed777"
+    }
+  },
+  "priorNativeOutput": {
+    "path": "/workspace/scratch/246ae0077e80/market-validation/compiler-output.standard.json",
+    "sha256": "665dcb62411185faf477a267ed294a27688338a9b05da89481e7cf40d22db17b",
+    "newCompilerExecutionByThisReviewer": false,
+    "warnings": 174,
+    "components": {
+      "Market": {
+        "rawOuterAbiOrderEqual": false,
+        "completeSortedAbiEqual": true,
+        "creationAndRuntimeBytesEqual": true,
+        "methodIdentifiersEqual": true
+      },
+      "ActionAccount": {
+        "rawOuterAbiOrderEqual": false,
+        "completeSortedAbiEqual": true,
+        "creationAndRuntimeBytesEqual": true,
+        "methodIdentifiersEqual": true
+      },
+      "PayoutRelay": {
+        "rawOuterAbiOrderEqual": false,
+        "completeSortedAbiEqual": true,
+        "creationAndRuntimeBytesEqual": true,
+        "methodIdentifiersEqual": true
+      },
+      "NFTDeliveryAction": {
+        "rawOuterAbiOrderEqual": false,
+        "completeSortedAbiEqual": true,
+        "creationAndRuntimeBytesEqual": true,
+        "methodIdentifiersEqual": true
+      },
+      "NFTBidAction": {
+        "rawOuterAbiOrderEqual": false,
+        "completeSortedAbiEqual": true,
+        "creationAndRuntimeBytesEqual": true,
+        "methodIdentifiersEqual": true
+      },
+      "ReservedAction": {
+        "rawOuterAbiOrderEqual": false,
+        "completeSortedAbiEqual": true,
+        "creationAndRuntimeBytesEqual": true,
+        "methodIdentifiersEqual": true
+      },
+      "ActionsRenderer": {
+        "rawOuterAbiOrderEqual": false,
+        "completeSortedAbiEqual": true,
+        "creationAndRuntimeBytesEqual": true,
+        "methodIdentifiersEqual": true
+      },
+      "RepriseRenderer": {
+        "rawOuterAbiOrderEqual": true,
+        "completeSortedAbiEqual": true,
+        "creationAndRuntimeBytesEqual": true,
+        "methodIdentifiersEqual": true
+      },
+      "ScoreRenderer": {
+        "rawOuterAbiOrderEqual": false,
+        "completeSortedAbiEqual": true,
+        "creationAndRuntimeBytesEqual": true,
+        "methodIdentifiersEqual": true
+      },
+      "ReservedSwitchboard": {
+        "rawOuterAbiOrderEqual": false,
+        "completeSortedAbiEqual": true,
+        "creationAndRuntimeBytesEqual": true,
+        "methodIdentifiersEqual": true
+      }
+    }
+  },
+  "abiRecipeChecks": {
+    "outerReorderingIgnored": true,
+    "nestedOrderPreserved": true,
+    "duplicateEntriesPreserved": true,
+    "completeFieldContentPreserved": true
+  },
+  "result": "passed"
+}

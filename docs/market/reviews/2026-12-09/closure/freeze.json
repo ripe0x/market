@@ -1,0 +1,9 @@
+{
+  "report": "report.md",
+  "sha256": "0f9dc806a342f7d9274e64e52dde5bcb8116d46bb3046176fa5675818897c9fb",
+  "frozenUtc": "2026-12-09T15:01:52.921546+00:00",
+  "reviewer": "independent_closure_20261209",
+  "sourceAuditCommit": "0a33221f986c96d1e70847baf6399226d17fecc5",
+  "sourceImplementationCommit": "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+  "policy": "Preserve report.md unchanged; subsequent reconciliation or corrections belong in a separate addendum."
+}

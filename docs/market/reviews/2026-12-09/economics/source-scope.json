@@ -1,0 +1,291 @@
+{
+  "productionRoots": [
+    "contracts/ActionAccount.sol",
+    "contracts/ActionMetadata.sol",
+    "contracts/BoundedCall.sol",
+    "contracts/IActionModule.sol",
+    "contracts/IMarket.sol",
+    "contracts/Market.sol",
+    "contracts/MarketTypes.sol",
+    "contracts/PayoutRelay.sol",
+    "contracts/actions/ActionBase.sol",
+    "contracts/actions/NFTBidAction.sol",
+    "contracts/actions/NFTDeliveryAction.sol",
+    "contracts/actions/NFTTradeBase.sol",
+    "contracts/actions/ReservedAction.sol",
+    "contracts/metadata/ActionsRenderer.sol",
+    "contracts/metadata/IAddressArtwork.sol",
+    "contracts/reservations/IReservedActionConsent.sol",
+    "contracts/reservations/IReservedActionDiscovery.sol",
+    "contracts/reservations/IReservedActionTarget.sol",
+    "contracts/reservations/ReservedActionTarget.sol",
+    "examples/market/ReservedSwitchConsumer.sol",
+    "examples/market/ReservedSwitchboard.sol",
+    "periphery/RepriseRenderer.sol",
+    "scores/ScoreRenderer.sol"
+  ],
+  "productionClosure": [
+    {
+      "path": "contracts/ActionAccount.sol",
+      "sha256": "f6faa57f4549425ab458ef517f3b856a19d9cbcf94deba49ef852f4359d10c26"
+    },
+    {
+      "path": "contracts/ActionMetadata.sol",
+      "sha256": "bc4df1d5277dd2c79e4e7d575f752340bdacd1e19bd762e84c1569144472c1e6"
+    },
+    {
+      "path": "contracts/BoundedCall.sol",
+      "sha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5"
+    },
+    {
+      "path": "contracts/IActionModule.sol",
+      "sha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27"
+    },
+    {
+      "path": "contracts/IMarket.sol",
+      "sha256": "41d425b566afb3aa358b399e227b06382b71ffedec75e6aeacb9fdffa40ffff1"
+    },
+    {
+      "path": "contracts/Market.sol",
+      "sha256": "7debd3084442d222d51a11fca2421ee499a23b314dae3bf55d920382bb85e1a1"
+    },
+    {
+      "path": "contracts/MarketTypes.sol",
+      "sha256": "c083a31a685e284af386598d2a0dd0a373dce8a23134da30e4ef8c1ab7188b71"
+    },
+    {
+      "path": "contracts/PayoutRelay.sol",
+      "sha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3"
+    },
+    {
+      "path": "contracts/actions/ActionBase.sol",
+      "sha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675"
+    },
+    {
+      "path": "contracts/actions/NFTBidAction.sol",
+      "sha256": "df53e0e8e9875d29d029bb8aca21d41885fdff023e51308329c85642510fe219"
+    },
+    {
+      "path": "contracts/actions/NFTDeliveryAction.sol",
+      "sha256": "04b57fafe9007c8a6b4a63fdb76053ea37865da2ad3453189a0d51b6fc73d4b1"
+    },
+    {
+      "path": "contracts/actions/NFTTradeBase.sol",
+      "sha256": "5650d94c510a81674a6b0fc39e2a7b458fd4bc3d82f638c6d1f3b3f0c46a09b6"
+    },
+    {
+      "path": "contracts/actions/ReservedAction.sol",
+      "sha256": "7f2f6f904135e845c8b2344b7c3d8002c92c191e0e7b30fb439f2adeb6b86606"
+    },
+    {
+      "path": "contracts/metadata/ActionsRenderer.sol",
+      "sha256": "4392f6c1d443f2b25fce66429ac7d414d2eb9b95c795d5e6b762d66d68d27ef6"
+    },
+    {
+      "path": "contracts/metadata/IAddressArtwork.sol",
+      "sha256": "b470ca6cb2ceb30e5360ed22ca85a9ab3d269b3dde50875648277a7772802ea5"
+    },
+    {
+      "path": "contracts/reservations/IReservedActionConsent.sol",
+      "sha256": "075d91f5d250e668c33fa0399997c8dfea2aaec269f43e0846d148c455923793"
+    },
+    {
+      "path": "contracts/reservations/IReservedActionDiscovery.sol",
+      "sha256": "2e7307a309d5a85c63cd609739d5215f7f6f1e7b38a579d95199ccd00067980e"
+    },
+    {
+      "path": "contracts/reservations/IReservedActionTarget.sol",
+      "sha256": "1e2f095dfaab1cb2cd44cc594c80ae52eee75fc57f7d4149ff7b08fc9bdeb635"
+    },
+    {
+      "path": "contracts/reservations/ReservedActionTarget.sol",
+      "sha256": "38b0cac75af1c377f1730ef5862376154e0fe332723ecee6fed1669a862be2ed"
+    },
+    {
+      "path": "examples/market/ReservedSwitchConsumer.sol",
+      "sha256": "b7c752067575cd6f021367509a742d9deee7f46aa42835b51c67a9d7593ff006"
+    },
+    {
+      "path": "examples/market/ReservedSwitchboard.sol",
+      "sha256": "56f5588e302b8dff8f49a89273d6d3788fa0011a1c5314592da09d22f0504b2c"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/interfaces/IERC2981.sol",
+      "sha256": "ea5f52ef580b9cb7c97091fd8164ec3ff211f5bdec359d18191eac4fcf7fcf76"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/interfaces/draft-IERC6093.sol",
+      "sha256": "fa7068f56bc180571a6095be6eaef06d51dbe81e30cb128397d993c9599ecc30"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/proxy/Clones.sol",
+      "sha256": "06c768a2b794ea59dd6d6c1bfe33cf5098a4a8921aec14cf066576a2bffafce6"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC1155/IERC1155Receiver.sol",
+      "sha256": "3df310870e0187a59020ea48e910ed2693778b1f758b57b97a47365d74b92af5"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/ERC721.sol",
+      "sha256": "ef8e2398c78851bd2ec12bc48d923058c557889d5a3d5ee4919c17ff0fb3517e"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721.sol",
+      "sha256": "ff0eb9902bf0ac099205615fac90eacf34fae637571b05aab3ea35dea53d5f17"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721Receiver.sol",
+      "sha256": "eafee3ffdc7cb2fba4bf6bd16fb28f8e5b4679742e81c2ad42a1b1df5c179feb"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/extensions/IERC721Metadata.sol",
+      "sha256": "33223782ea652dca413702ce92f9f59d91d758a035065b24bbedb7dc60c63a78"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/utils/ERC721Utils.sol",
+      "sha256": "b48e95db8c85866c1d88af8e82f346e0d22d24b5aac5b936079d958c72e13b9f"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Base64.sol",
+      "sha256": "1c143572893f50f04fe8e507d89f9997cd3242102ba4200c8de0803ecbaf8cec"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Bytes.sol",
+      "sha256": "78b01e1da6f6e6aaa8ef97b5d5ed885f638520bfdafb65e813b900a14c9d4eac"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Context.sol",
+      "sha256": "847fda5460fee70f56f4200f59b82ae622bb03c79c77e67af010e31b7e2cc5b6"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Create2.sol",
+      "sha256": "9623aa59745a23a72f313adc5adbf583968bf366a7cbf3fc43c1148d7d2c3c86"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Errors.sol",
+      "sha256": "0704b9d6c032cca8512a3bc3f30f49f86f1f03102d2896a3d23e794b82efea66"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/LowLevelCall.sol",
+      "sha256": "e128cbe9c6c406d5a42c26e4079c0a95b369ce552f2d0c3dfd2fcb836c5708f2"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Panic.sol",
+      "sha256": "270fc8401c1a13fae6a7a4a2dd6e381b95d658896701e51f0d3e2688acab3dec"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Strings.sol",
+      "sha256": "e318709bbe73a7831d64c1351e8bdc43780b245f25191234e361e6ab9b98c67b"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/introspection/ERC165.sol",
+      "sha256": "61a2b12c96857aaa35f48aeda67a4281637a42494c0b3795be0ae976aa7b3793"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/introspection/IERC165.sol",
+      "sha256": "9055c2994b37dea1a41b7b7926dcb510f05dbe2540b0aafc5fbee9558fffd0ca"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/math/Math.sol",
+      "sha256": "bdfdbe133991c0c78042957ff5cd97167926fcaf6d15664f3835a076cb066457"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/math/SafeCast.sol",
+      "sha256": "5779bc848bde39f1ad7bc02b4f708a0040888e0083b1a33f119cd94639350134"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/math/SignedMath.sol",
+      "sha256": "1ed50b1056af886752f0fb48a0165d381e69bb4a4b18b893b066dc144a7e08d7"
+    },
+    {
+      "path": "periphery/RepriseRenderer.sol",
+      "sha256": "fced934aa7c8b059ba12f7b77ac07e466167c92562a31aa08f6027b4906c6fa8"
+    },
+    {
+      "path": "scores/ScoreRenderer.sol",
+      "sha256": "b8bcb50c1165fdab2b8ce5292d553ffbe532cd6eb3d6068d5fd6035f360cc7b2"
+    }
+  ],
+  "additionalScriptClosure": [
+    {
+      "path": "lib/forge-std/src/Base.sol",
+      "sha256": "76b05dda37981797d3d403f29fc6cad79b46e2fc11da47d649ff13acb69158b2"
+    },
+    {
+      "path": "lib/forge-std/src/Script.sol",
+      "sha256": "172a6201241215bdc1f552197f9950e4d2ab7f56dd1e1b992dc51dc71d4e17a1"
+    },
+    {
+      "path": "lib/forge-std/src/StdChains.sol",
+      "sha256": "981b7ce12f4bc3193c7914c68f51be74d1d03c33732db894f5d36ad8025ab4f5"
+    },
+    {
+      "path": "lib/forge-std/src/StdCheats.sol",
+      "sha256": "988843996b3e8ebab594c659fba9502bab437220f84e7ded9a9e3f6e730d358e"
+    },
+    {
+      "path": "lib/forge-std/src/StdConstants.sol",
+      "sha256": "17dfd996881264de1e6af6697a3dc7a56ae8ff0717e4cb4f1685bd7fb3a45147"
+    },
+    {
+      "path": "lib/forge-std/src/StdJson.sol",
+      "sha256": "433c8ca2b3ae87e2f8a5b5902dc55446528ffd6b8e1af8a333f2eff4403e5620"
+    },
+    {
+      "path": "lib/forge-std/src/StdMath.sol",
+      "sha256": "7224cea66fc06c7a9d303084cccb14eaedffe4b21b3f9695d06dc590d2894d7d"
+    },
+    {
+      "path": "lib/forge-std/src/StdStorage.sol",
+      "sha256": "cd3e30147de813618446c9eed8c07b8c14ee6989c3b5ad608f72af3b17adedf9"
+    },
+    {
+      "path": "lib/forge-std/src/StdStyle.sol",
+      "sha256": "903ea6f4e4aa31e416b5043abecc09ced41dc78c9ce9dabb5c745337ee13139d"
+    },
+    {
+      "path": "lib/forge-std/src/StdUtils.sol",
+      "sha256": "52d713d886305184e7ed3b3a2e5941ea1440f071d9c9a4d6fea618135e1d3f67"
+    },
+    {
+      "path": "lib/forge-std/src/Vm.sol",
+      "sha256": "cd0cd6ce532f99e9d6e21a97a3f188804537ceb91540226b5e7e922b2e3b4923"
+    },
+    {
+      "path": "lib/forge-std/src/console.sol",
+      "sha256": "894dc6e40fe62d887df6243112d8c775df2db60babc3024ee04a5564b90af64d"
+    },
+    {
+      "path": "lib/forge-std/src/console2.sol",
+      "sha256": "62d8ccbd118fec4f99c5e847322d6ca0d7fbe6a0a16e5a26b0590869fcd69357"
+    },
+    {
+      "path": "lib/forge-std/src/interfaces/IMulticall3.sol",
+      "sha256": "890a5b361034daa6006b3ba2275e743cd6197c4d81e3df5732cdce731d3c0868"
+    },
+    {
+      "path": "lib/forge-std/src/safeconsole.sol",
+      "sha256": "fd74d8ed377e1470217cd6dce7699dcbc4e79b3893f17ae2a298c0e7e4418181"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/extensions/ERC721Royalty.sol",
+      "sha256": "de8bed7f9d3c9fa450f61df1c83a0ecc3433d5505ea7c4df2d13e959c8365343"
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/common/ERC2981.sol",
+      "sha256": "7a39532ec9334641b673ff2ae5e9f58157f82960dee6ed6f695bdb4ef0be9e08"
+    },
+    {
+      "path": "script/market/Deploy.s.sol",
+      "sha256": "e8a48ba79199bea48635e03c381b2be7d87ffab0f08e7ad7b376cac8b7d78e72"
+    },
+    {
+      "path": "script/market/LocalLifecycle.s.sol",
+      "sha256": "083150c0816ef1c1ffb751b692c4c4efa2c51273bbb27cd342275ae7b3e201aa"
+    },
+    {
+      "path": "script/market/Measure.s.sol",
+      "sha256": "47f3c17c0eadb1fa427cd5af28e930cb05008c4d656849f5be65dd36a723fffd"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "command": [
+    "python3",
+    "/workspace/scratch/246ae0077e80/market-implementation/docs/market/reviews/2026-12-09/closure/independent-provenance-check.py",
+    "--root",
+    "/workspace/scratch/246ae0077e80/market-independent-review-20261209/closure",
+    "--build-info",
+    "/workspace/scratch/246ae0077e80/market-independent-review-20261209/closure/out/build-info/bd69d33b74319960.json",
+    "--prior-native-output",
+    "/workspace/scratch/246ae0077e80/market-validation/compiler-output.standard.json",
+    "--cast",
+    "/workspace/scratch/246ae0077e80/market-tools/cast",
+    "--output",
+    "/workspace/scratch/246ae0077e80/market-implementation/docs/market/reviews/2026-12-09/closure/independent-provenance.json"
+  ],
+  "cwd": "/workspace/scratch/246ae0077e80/market-independent-review-20261209/closure",
+  "startedUtc": "2026-12-09T14:51:50.092482+00:00",
+  "exitCode": 0,
+  "durationSeconds": 7.741,
+  "finishedUtc": "2026-12-09T14:51:57.833769+00:00"
+}

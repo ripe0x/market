@@ -1,0 +1,313 @@
+{
+  "historicalCommit": "1cc4497f1495b5a281e5c666cf327658210c951b",
+  "canonicalCommit": "aee9aab8fbf23087b9d1496d0dcbaeee105a798b",
+  "method": "Lexical comparison after mapping import paths, V2 identifiers and explicitly enumerated release/domain literals; comments and whitespace removed. Interface pragma normalization recorded separately. This is source comparison, not bytecode equivalence.",
+  "literalNormalizations": {
+    "MARKET_V2_COMMITMENT": "MARKET_COMMITMENT",
+    "MARKET_V2_OFFER": "MARKET_OFFER",
+    "market.v2.module.callback": "market.module.callback",
+    "market.v2.nft-delivery.config.1": "market.nft-delivery.config.1",
+    "market.v2.nft-bid.config.2": "market.nft-bid.config.1",
+    "market.v2.reserved-operation.config.1": "market.reserved-operation.config.1",
+    "market.actions.v2.0.0": "market.actions.1.0.0",
+    "MARKET_V2_FEE_RECIPIENT": "MARKET_FEE_RECIPIENT",
+    "MARKET_V2_SOURCE_REVISION": "MARKET_SOURCE_REVISION",
+    "2.0.0": "1.0.0"
+  },
+  "mappings": [
+    {
+      "historicalPath": "actions/v2/ActionBaseV2.sol",
+      "canonicalPath": "contracts/actions/ActionBase.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "actions/v2/NFTBidAction.sol",
+      "canonicalPath": "contracts/actions/NFTBidAction.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "actions/v2/NFTDeliveryAction.sol",
+      "canonicalPath": "contracts/actions/NFTDeliveryAction.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "actions/v2/NFTTradeBaseV2.sol",
+      "canonicalPath": "contracts/actions/NFTTradeBase.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "actions/v2/ReservedActionV2.sol",
+      "canonicalPath": "contracts/actions/ReservedAction.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "periphery/v2/ActionsRendererV2.sol",
+      "canonicalPath": "contracts/metadata/ActionsRenderer.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "periphery/v2/IAddressArtworkV2.sol",
+      "canonicalPath": "contracts/metadata/IAddressArtwork.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "reservations/v2/IReservedActionConsent.sol",
+      "canonicalPath": "contracts/reservations/IReservedActionConsent.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "reservations/v2/IReservedActionDiscovery.sol",
+      "canonicalPath": "contracts/reservations/IReservedActionDiscovery.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "reservations/v2/ReservedActionTargetV2.sol",
+      "canonicalPath": "contracts/reservations/ReservedActionTarget.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "src/v2/ActionAccountV2.sol",
+      "canonicalPath": "contracts/ActionAccount.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "src/v2/ActionMetadataV2.sol",
+      "canonicalPath": "contracts/ActionMetadata.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "src/v2/BoundedCall.sol",
+      "canonicalPath": "contracts/BoundedCall.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "src/v2/IActionModule.sol",
+      "canonicalPath": "contracts/IActionModule.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "src/v2/IMarketV2.sol",
+      "canonicalPath": "contracts/IMarket.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "src/v2/MarketTypes.sol",
+      "canonicalPath": "contracts/MarketTypes.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "src/v2/MarketV2.sol",
+      "canonicalPath": "contracts/Market.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "src/v2/PayoutRelay.sol",
+      "canonicalPath": "contracts/PayoutRelay.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "reservations/IReservedActionTarget.sol",
+      "canonicalPath": "contracts/reservations/IReservedActionTarget.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "examples/v2/ReservedSwitchConsumer.sol",
+      "canonicalPath": "examples/market/ReservedSwitchConsumer.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "examples/v2/ReservedSwitchboard.sol",
+      "canonicalPath": "examples/market/ReservedSwitchboard.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "script/v2/DeployV2.s.sol",
+      "canonicalPath": "script/market/Deploy.s.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "script/v2/LocalLifecycleV2.s.sol",
+      "canonicalPath": "script/market/LocalLifecycle.s.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "script/v2/MeasureV2.s.sol",
+      "canonicalPath": "script/market/Measure.s.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    },
+    {
+      "historicalPath": "test/v2/CoreV2.t.sol",
+      "canonicalPath": "test/market/Core.t.sol",
+      "normalizedTokensEqual": false,
+      "residual": [
+        {
+          "old": "CoreV2Test",
+          "canonical": "CoreTest"
+        },
+        {
+          "old": "CoreV2Base",
+          "canonical": "CoreBase"
+        }
+      ]
+    },
+    {
+      "historicalPath": "test/v2/IntegrationV2.t.sol",
+      "canonicalPath": "test/market/Integration.t.sol",
+      "normalizedTokensEqual": false,
+      "residual": [
+        {
+          "old": "IntegrationV2Test",
+          "canonical": "IntegrationTest"
+        },
+        {
+          "old": "CoreV2Base",
+          "canonical": "CoreBase"
+        }
+      ]
+    },
+    {
+      "historicalPath": "test/v2/InvariantV2.t.sol",
+      "canonicalPath": "test/market/Invariant.t.sol",
+      "normalizedTokensEqual": false,
+      "residual": [
+        {
+          "old": "InvariantV2Test",
+          "canonical": "InvariantTest"
+        },
+        {
+          "old": "CoreV2Base",
+          "canonical": "CoreBase"
+        }
+      ]
+    },
+    {
+      "historicalPath": "test/v2/MarketLedger.t.sol",
+      "canonicalPath": "test/market/MarketLedger.t.sol",
+      "normalizedTokensEqual": false,
+      "residual": [
+        {
+          "old": "MarketLedgerV2Test",
+          "canonical": "MarketLedgerTest"
+        }
+      ]
+    },
+    {
+      "historicalPath": "test/v2/Modules.t.sol",
+      "canonicalPath": "test/market/Modules.t.sol",
+      "normalizedTokensEqual": false,
+      "residual": [
+        {
+          "old": "ModulesV2Test",
+          "canonical": "ModulesTest"
+        },
+        {
+          "old": "CoreV2Base",
+          "canonical": "CoreBase"
+        },
+        {
+          "old": "\"v2 module fee\"",
+          "canonical": "\"market module fee\""
+        },
+        {
+          "old": "\"v2 NFT royalty\"",
+          "canonical": "\"market NFT royalty\""
+        }
+      ]
+    },
+    {
+      "historicalPath": "test/v2/RepriseMetadataV2.t.sol",
+      "canonicalPath": "test/market/RepriseMetadata.t.sol",
+      "normalizedTokensEqual": false,
+      "residual": [
+        {
+          "old": "RepriseMetadataV2Test",
+          "canonical": "RepriseMetadataTest"
+        },
+        {
+          "old": "\"max cold V2 renderer gas across 24 real accounts\"",
+          "canonical": "\"max cold Market renderer gas across 24 real accounts\""
+        },
+        {
+          "old": "\"max cold V2 tokenURI gas across 24 real accounts\"",
+          "canonical": "\"max cold Market tokenURI gas across 24 real accounts\""
+        },
+        {
+          "old": "\"max V2 tokenURI ABI response bytes across 24 real accounts\"",
+          "canonical": "\"max Market tokenURI ABI response bytes across 24 real accounts\""
+        },
+        {
+          "old": "\"V2 metadata adapter runtime bytes\"",
+          "canonical": "\"Market metadata adapter runtime bytes\""
+        }
+      ]
+    },
+    {
+      "historicalPath": "test/v2/ReservationConsent.t.sol",
+      "canonicalPath": "test/market/ReservationConsent.t.sol",
+      "normalizedTokensEqual": false,
+      "residual": [
+        {
+          "old": "ReservationConsentV2Test",
+          "canonical": "ReservationConsentTest"
+        }
+      ]
+    },
+    {
+      "historicalPath": "test/v2/helpers/CoreFixtures.sol",
+      "canonicalPath": "test/market/helpers/CoreFixtures.sol",
+      "normalizedTokensEqual": false,
+      "residual": [
+        {
+          "old": "CoreV2Base",
+          "canonical": "CoreBase"
+        },
+        {
+          "old": "\"v2 issuer\"",
+          "canonical": "\"market issuer\""
+        },
+        {
+          "old": "\"v2 buyer\"",
+          "canonical": "\"market buyer\""
+        },
+        {
+          "old": "\"v2 other\"",
+          "canonical": "\"market other\""
+        },
+        {
+          "old": "\"v2 beneficiary\"",
+          "canonical": "\"market beneficiary\""
+        }
+      ]
+    },
+    {
+      "historicalPath": "test/v2/helpers/ReservationPostconditionFixtures.sol",
+      "canonicalPath": "test/market/helpers/ReservationPostconditionFixtures.sol",
+      "normalizedTokensEqual": true,
+      "residual": []
+    }
+  ]
+}

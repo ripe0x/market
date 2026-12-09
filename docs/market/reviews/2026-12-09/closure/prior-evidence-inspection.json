@@ -1,0 +1,258 @@
+{
+  "kind": "Inspection of retained earlier implementation validation; results are attributed, not claimed as execution by this reviewer.",
+  "archiveSha256": "d448ace9becd1b6a78303d73493bd4f9fa42e371a64cb1e6c38ce0039352e02d",
+  "canonicalContentSha256": "a9aaba38b96e8b13ea20a5af510dde32a7dbe67890a8e07af040da8125900fc9",
+  "sourceRevision": "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+  "commands": {
+    "build": {
+      "command": [
+        "/workspace/scratch/246ae0077e80/market-tools/forge",
+        "build",
+        "--force",
+        "--build-info",
+        "--sizes",
+        "--use",
+        "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+        "--offline"
+      ],
+      "durationSeconds": 407.12,
+      "exitCode": 0
+    },
+    "compiler-replay": {
+      "command": [
+        "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+        "--standard-json"
+      ],
+      "compilerErrors": 0,
+      "compilerWarnings": 174,
+      "durationSeconds": 411.65,
+      "exitCode": 0,
+      "inputSha256": "771c873267bcda9d479980af72d8c57a1f8597fe722f09e8d948f51e4ba06cdc"
+    },
+    "deployment": {
+      "command": [
+        "/workspace/scratch/246ae0077e80/market-tools/forge",
+        "script",
+        "script/market/Deploy.s.sol:Deploy",
+        "--sig",
+        "run(address,string)",
+        "0x0000000000000000000000000000000000000fee",
+        "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+        "--use",
+        "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+        "--offline"
+      ],
+      "durationSeconds": 1.71,
+      "exitCode": 0
+    },
+    "format": {
+      "command": [
+        "/workspace/scratch/246ae0077e80/market-tools/forge",
+        "fmt",
+        "--check",
+        "contracts",
+        "examples/market",
+        "test/market",
+        "script/market"
+      ],
+      "exitCode": 0
+    },
+    "lifecycle": {
+      "command": [
+        "/workspace/scratch/246ae0077e80/market-tools/forge",
+        "script",
+        "script/market/LocalLifecycle.s.sol:LocalLifecycle",
+        "--use",
+        "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+        "--offline"
+      ],
+      "durationSeconds": 0.54,
+      "exitCode": 0
+    },
+    "measure": {
+      "command": [
+        "/workspace/scratch/246ae0077e80/market-tools/forge",
+        "script",
+        "script/market/Measure.s.sol:Measure",
+        "--use",
+        "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+        "--offline"
+      ],
+      "durationSeconds": 1.29,
+      "exitCode": 0
+    },
+    "metadata": {
+      "command": [
+        "/workspace/scratch/246ae0077e80/market-tools/forge",
+        "test",
+        "--match-path",
+        "test/market/RepriseMetadata.t.sol",
+        "--match-test",
+        "testRealAccountTokenURIsFitTheExistingMarketBudget",
+        "-vv",
+        "--use",
+        "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+        "--offline"
+      ],
+      "durationSeconds": 1.07,
+      "exitCode": 0
+    },
+    "tests": {
+      "command": [
+        "/workspace/scratch/246ae0077e80/market-tools/forge",
+        "test",
+        "--no-match-path",
+        "test/fork/*",
+        "--summary",
+        "--use",
+        "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+        "--offline"
+      ],
+      "durationSeconds": 16.15,
+      "environment": {
+        "CANDIDATE_RUN": "1"
+      },
+      "exitCode": 0
+    },
+    "verify-build": {
+      "command": [
+        "python",
+        "script/market/release_evidence.py",
+        "verify",
+        "--build-info",
+        "out/build-info/6ef2c3350505e88d.json",
+        "--exact-run",
+        "--source-revision",
+        "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+        "--solc",
+        "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+        "--forge",
+        "/workspace/scratch/246ae0077e80/market-tools/forge",
+        "--cast",
+        "/workspace/scratch/246ae0077e80/market-tools/cast",
+        "--manifest",
+        "/workspace/scratch/246ae0077e80/market-implementation/docs/market/verification/local-deployment.json"
+      ],
+      "durationSeconds": 5.08,
+      "exitCode": 0
+    },
+    "verify-replay": {
+      "command": [
+        "python",
+        "script/market/release_evidence.py",
+        "verify",
+        "--compiler-output",
+        "/workspace/scratch/246ae0077e80/market-validation/compiler-output.standard.json",
+        "--source-revision",
+        "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+        "--solc",
+        "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+        "--forge",
+        "/workspace/scratch/246ae0077e80/market-tools/forge",
+        "--cast",
+        "/workspace/scratch/246ae0077e80/market-tools/cast",
+        "--manifest",
+        "/workspace/scratch/246ae0077e80/market-implementation/docs/market/verification/local-deployment.json"
+      ],
+      "durationSeconds": 2.64,
+      "exitCode": 0
+    },
+    "whitespace": {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exitCode": 0
+    }
+  },
+  "priorContractTestsClaim": {
+    "passed": 598,
+    "failed": 0,
+    "skipped": 0,
+    "suites": 70,
+    "canonicalPassed": 137,
+    "canonicalSuites": 8,
+    "fuzzRuns": 1000,
+    "canonicalInvariant": {
+      "runs": 128,
+      "calls": 8192,
+      "handlerReverts": 0
+    }
+  },
+  "priorCompilerReplayClaim": {
+    "errors": 0,
+    "warnings": 174,
+    "standardInputSha256": "771c873267bcda9d479980af72d8c57a1f8597fe722f09e8d948f51e4ba06cdc",
+    "matchedArtifacts": 10,
+    "matchedAddresses": 8,
+    "matchedRuntimes": 8,
+    "abiHashFormat": "market-abi-entries-1"
+  },
+  "priorNegativeChecks": {
+    "cases": [
+      {
+        "case": "archive-encoding",
+        "diagnostic": "release evidence failed: archived canonical compiler input mismatch",
+        "exitCode": 1,
+        "expectedExitCode": 1,
+        "rejectedAsExpected": true
+      },
+      {
+        "case": "artifact-digest",
+        "diagnostic": "release evidence failed: release build evidence mismatch",
+        "exitCode": 1,
+        "expectedExitCode": 1,
+        "rejectedAsExpected": true
+      },
+      {
+        "case": "manifest-runtime",
+        "diagnostic": "release evidence failed: immutable-bound runtime mismatch: Market",
+        "exitCode": 1,
+        "expectedExitCode": 1,
+        "rejectedAsExpected": true
+      }
+    ],
+    "sourceRevision": "58a03e808a9b6e256af3f72f6f89f3083e8f51d1"
+  },
+  "initialDiagnostic": {
+    "command": [
+      "python",
+      "script/market/release_evidence.py",
+      "verify",
+      "--compiler-output",
+      "/workspace/scratch/246ae0077e80/market-validation/compiler-output.standard.json",
+      "--source-revision",
+      "9b1b240d3ffd099c76c61702d6abd033fabb9301",
+      "--manifest",
+      "docs/market/verification/local-deployment.json",
+      "--solc",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--forge",
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "--cast",
+      "/workspace/scratch/246ae0077e80/market-tools/cast"
+    ],
+    "durationSeconds": 4.48,
+    "exitCode": 1
+  },
+  "logSha256": {
+    "build.log": "88a897d494e95da2d0e75628f015b8fe6b9487cde7264285c567e9c9122ad57f",
+    "deployment.log": "7759aee0fa7bc2a5ff6561fa52fe2352cf0c2bb0b475954a1f4ea6f0788ca28c",
+    "format.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lifecycle.log": "51ee6d147b1e06847c46252f3a6c58b4673b17562e47c7751d60f5e32f0a6532",
+    "measure.log": "a30a63a96aaf309ee62f14127690b91771456dd8f26859a634d91fd058279c33",
+    "metadata.log": "d1b17cc1bb09a45b82cd2a7b4e5ae8a9b3c154944d9957dd6ebd3c254513de70",
+    "tests.log": "72516462b84a1148d19238275219f7740a1460b22afffecae204b66dd13f56fa",
+    "verify-build.log": "56873650952f10d994767a2e6c5e5aa75fbe63f49706eb5b269681dfcca4a8b9",
+    "verify-replay-before-abi-normalization.log": "6a7490d71918748489d32239ca7f5d167fb21669b6af87939bfe678ffe20532f",
+    "verify-replay.log": "56873650952f10d994767a2e6c5e5aa75fbe63f49706eb5b269681dfcca4a8b9",
+    "whitespace.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "selectedLogSummaries": {
+    "verify-build.log": "verify: 10 artifacts, 8 addresses and 8 immutable-bound runtimes matched\nsource: 58a03e808a9b6e256af3f72f6f89f3083e8f51d1\nportable compiler input SHA-256: c4508c98e16f555ef064894b648d9d5ec835df20fcfce7afa2d6f7eb0157c65e\n",
+    "verify-replay-before-abi-normalization.log": "release evidence failed: release build evidence mismatch\n",
+    "verify-replay.log": "verify: 10 artifacts, 8 addresses and 8 immutable-bound runtimes matched\nsource: 58a03e808a9b6e256af3f72f6f89f3083e8f51d1\nportable compiler input SHA-256: c4508c98e16f555ef064894b648d9d5ec835df20fcfce7afa2d6f7eb0157c65e\n"
+  },
+  "compilerReplayStderr": ""
+}

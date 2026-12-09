@@ -1,0 +1,16 @@
+{
+  "cwd": "/workspace/scratch/246ae0077e80/market-independent-review-20261209/closure",
+  "command": [
+    "/workspace/scratch/246ae0077e80/market-tools/forge",
+    "build",
+    "--force",
+    "--build-info",
+    "--sizes",
+    "--use",
+    "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+    "--offline"
+  ],
+  "startedUtc": "2026-12-09T14:37:01.180264+00:00",
+  "exitCode": 0,
+  "finishedUtc": "2026-12-09T14:44:40.744366+00:00"
+}

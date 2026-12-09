@@ -1,0 +1,24 @@
+{
+  "command": [
+    "python3",
+    "script/market/release_evidence.py",
+    "verify",
+    "--build-info",
+    "out/build-info/bd69d33b74319960.json",
+    "--source-revision",
+    "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+    "--solc",
+    "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+    "--forge",
+    "/workspace/scratch/246ae0077e80/market-tools/forge",
+    "--cast",
+    "/workspace/scratch/246ae0077e80/market-tools/cast",
+    "--manifest",
+    "docs/market/verification/local-deployment.json"
+  ],
+  "cwd": "/workspace/scratch/246ae0077e80/market-independent-review-20261209/closure",
+  "startedUtc": "2026-12-09T14:45:43.590507+00:00",
+  "exactRunRequested": false,
+  "exitCode": 0,
+  "finishedUtc": "2026-12-09T14:45:49.082298+00:00"
+}

@@ -1,0 +1,148 @@
+{
+  "result": "passed",
+  "checkedUtc": "2026-12-09T14:49:57.896405+00:00",
+  "reviewer": "independent contracts source review",
+  "compilationPerformedBy": "coordinated validation lane",
+  "auditCommit": "0a33221f986c96d1e70847baf6399226d17fecc5",
+  "auditTree": "d3d72324501779c24397284e60a0421d9c682c87",
+  "sourceCommit": "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+  "sourceTree": "b8764717da16c512148ad2c7a73b45b131d181b7",
+  "workingTreeClean": true,
+  "dependencyPins": {
+    "lib/openzeppelin-contracts": "cab19933c33c2ad1d4c7a84864a3601dddfd16f3",
+    "lib/forge-std": "f3dae6e6ee381f25eb6a246f7da9b85c91a68219"
+  },
+  "dependencyWorkingTreesClean": true,
+  "compilerBinarySha256": "f3e987dc6ecebd4bd350c48edcbc320b46cf9e3109bd3fc3d88f1acaf4c428f7",
+  "compilerArchiveCanonicalSha256": "771c873267bcda9d479980af72d8c57a1f8597fe722f09e8d948f51e4ba06cdc",
+  "forgeArchiveCanonicalSha256": "b306c1b7833d461f00f814ba854497c517fce24fe7e1c0e6ec086566b4973bd4",
+  "freshBuildInfoPath": "/workspace/scratch/246ae0077e80/market-independent-review-20261209/closure/out/build-info/bd69d33b74319960.json",
+  "freshBuildInfoSha256": "33ecdb28163f077cfef68ecb69bb9fc678ba738163d867ade0c881fdf8fe5bed",
+  "freshBuildId": "bd69d33b74319960",
+  "freshStandardInputMatchesArchive": true,
+  "freshCompilerInputSha256": "771c873267bcda9d479980af72d8c57a1f8597fe722f09e8d948f51e4ba06cdc",
+  "freshForgeInputSha256": "4db0fa023da49f4590d0752d24172bd04bd4c27afe933dd663c6b0852488beaf",
+  "portableCompilerInputSha256": "c4508c98e16f555ef064894b648d9d5ec835df20fcfce7afa2d6f7eb0157c65e",
+  "repositorySourceCount": 184,
+  "compilerSourceCount": 189,
+  "generatedSources": [
+    "foundry-pp/DeployHelper02a58c937293957ffb8323e2456a1b8a6f37ed8c75d69a6c5dcad6831fcd90b7.sol",
+    "foundry-pp/DeployHelper2a1f4bc14fe3aa67559eaffde4f61601eec8f95305ce5a436dc0abfdd7739143.sol",
+    "foundry-pp/DeployHelper83f8f481f81835fd2ef8310fff18b9f874a9a9e251db2d48067b16db9e007564.sol",
+    "foundry-pp/DeployHelpera945cc893f6312a819f3a90a3d50d2354104575b5d96c30a0d7ec4de610fad3a.sol",
+    "foundry-pp/DeployHelpereff337ae5d897bf75c87c17fb7d93ccbef2fcc883552e480f12b1978cbb812b8.sol"
+  ],
+  "preprocessedRepositorySources": [
+    "test/market/Integration.t.sol",
+    "test/market/Modules.t.sol",
+    "test/market/RepriseMetadata.t.sol"
+  ],
+  "canonicalInputChangesBetweenSourceAndAudit": [],
+  "artifacts": {
+    "contracts/Market.sol:Market": {
+      "source": "contracts/Market.sol",
+      "creationBytes": 35991,
+      "runtimeTemplateBytes": 18579,
+      "initcodeBytesIncludingArguments": 36023,
+      "creationBytecodeSha256": "d23f7d8c3bb8043c7f6478141263847db4f97b607e57892a10816a3b44ddd64c",
+      "runtimeTemplateSha256": "d0598b1ae04259803db5f44c2890aa649a4195016fffe892390ae2879cac4e3a",
+      "abiSha256": "9595443fde0e50330d0d447ccf38183c8cbd0b599a0cae5aa05575045ef2d79d"
+    },
+    "contracts/ActionAccount.sol:ActionAccount": {
+      "source": "contracts/ActionAccount.sol",
+      "creationBytes": 15945,
+      "runtimeTemplateBytes": 15655,
+      "initcodeBytesIncludingArguments": 16009,
+      "creationBytecodeSha256": "1ac5d06a95fcd60c2f88cf71cb71e151baa0a619133173be17cddd0c2a7a5425",
+      "runtimeTemplateSha256": "0072e9ed5fa7b809e842dbe9460db029a591c13043876a934bc87c79a780fc4e",
+      "abiSha256": "83ef596bc20f16f3a06e2bb88c1a7b4cbe1720eb285372409a3d49745c3fc15c"
+    },
+    "contracts/PayoutRelay.sol:PayoutRelay": {
+      "source": "contracts/PayoutRelay.sol",
+      "creationBytes": 351,
+      "runtimeTemplateBytes": 325,
+      "initcodeBytesIncludingArguments": 351,
+      "creationBytecodeSha256": "72b893237d375cec41d5b7b70b618e98c137473b399cf0fc73fd601ce25d7a03",
+      "runtimeTemplateSha256": "621e3d5639a45780e85e90a50f5f5d3bce7da44670f85bc5ed01e67872e6db89",
+      "abiSha256": "38c6055b166db3e863034bea98f70b4aa765f8555c63beff328eb175861e9d48"
+    },
+    "contracts/actions/NFTDeliveryAction.sol:NFTDeliveryAction": {
+      "source": "contracts/actions/NFTDeliveryAction.sol",
+      "creationBytes": 12684,
+      "runtimeTemplateBytes": 12159,
+      "initcodeBytesIncludingArguments": 12780,
+      "creationBytecodeSha256": "3675619c8276b728f3480a1ce184aecd16be69ba54313cacbaca408b72d6e84c",
+      "runtimeTemplateSha256": "6660f92bde291814d97f54fb06fdc7e224ecb3e5bfca8e407c691ee77991d23d",
+      "abiSha256": "597da7d8f8798428195317375b2d308ee682de0739ae8c5a735807e32f623491"
+    },
+    "contracts/actions/NFTBidAction.sol:NFTBidAction": {
+      "source": "contracts/actions/NFTBidAction.sol",
+      "creationBytes": 14651,
+      "runtimeTemplateBytes": 14112,
+      "initcodeBytesIncludingArguments": 14747,
+      "creationBytecodeSha256": "e2bcbd43aac4251e363d08036bd4ee6953017f60487f2418adb54f0f8ec2f77a",
+      "runtimeTemplateSha256": "9d31cdf2a3ef21b6b9ba720d8f745e833882f63e52fe63c5477a24b91a1f5d3c",
+      "abiSha256": "65241e9c1878d43fb09d840497e0923cbdfa3784780e70d5293f651bd567836d"
+    },
+    "contracts/actions/ReservedAction.sol:ReservedAction": {
+      "source": "contracts/actions/ReservedAction.sol",
+      "creationBytes": 11299,
+      "runtimeTemplateBytes": 11132,
+      "initcodeBytesIncludingArguments": 11331,
+      "creationBytecodeSha256": "52adc40be51a30d342851f6a0383bc463c19733563264a46a2b97b5ac96ec906",
+      "runtimeTemplateSha256": "d0447c52217f46eb286209e9433da46997e54a8ad3721b0d824d9e9523bcc0f4",
+      "abiSha256": "426ac34e36e41fa6127155673b2787facb7344541f8345519e552e3d8ee52b52"
+    },
+    "contracts/metadata/ActionsRenderer.sol:ActionsRenderer": {
+      "source": "contracts/metadata/ActionsRenderer.sol",
+      "creationBytes": 4225,
+      "runtimeTemplateBytes": 4070,
+      "initcodeBytesIncludingArguments": 4257,
+      "creationBytecodeSha256": "2d0afe4dcf518a41f58c551ad9a8384b367f5efa3742565223e09fb4c4afeab7",
+      "runtimeTemplateSha256": "706f568f90d913e125c02e51c67c5cbf635665bc8d067d3e6d0ee872fb0f447d",
+      "abiSha256": "006a88ab84c09d282a6ab9b6226cc9167f5b084665d8d610e748a0dcb8ab17b8"
+    },
+    "periphery/RepriseRenderer.sol:RepriseRenderer": {
+      "source": "periphery/RepriseRenderer.sol",
+      "creationBytes": 18886,
+      "runtimeTemplateBytes": 18860,
+      "initcodeBytesIncludingArguments": 18886,
+      "creationBytecodeSha256": "6d697d76ea6108ef6d38ac39869aa423b6bcebaa1b9ac15eedc1279bc4f61fde",
+      "runtimeTemplateSha256": "2117f5795dd870be6ed3e2886aa7de0db5961c4f88ca95b4353fe7e5c76e8c4f",
+      "abiSha256": "7844af0101ff181fa2ba5f2f29739dac5ead25badfcf7654cb091dcb1f854e03"
+    },
+    "scores/ScoreRenderer.sol:ScoreRenderer": {
+      "source": "scores/ScoreRenderer.sol",
+      "creationBytes": 8813,
+      "runtimeTemplateBytes": 8787,
+      "initcodeBytesIncludingArguments": 8813,
+      "creationBytecodeSha256": "131890c4faa4e1f26db5587cff1e300c089d69fe8310d723174f6d8ecf978087",
+      "runtimeTemplateSha256": "b06143d5a88b0e05fbaefd72b70d9ddadbf4d66c79f591f0fbc269aa35b012ed",
+      "abiSha256": "8902f999e1ef8f54059deae42fa898d8222dbb57407d1b4dec4fa49b0e2653f0"
+    },
+    "examples/market/ReservedSwitchboard.sol:ReservedSwitchboard": {
+      "source": "examples/market/ReservedSwitchboard.sol",
+      "creationBytes": 3899,
+      "runtimeTemplateBytes": 3873,
+      "initcodeBytesIncludingArguments": 3899,
+      "creationBytecodeSha256": "e03586039ec2922206a98ec533a0ef0e0a6285a9b9d4136085bc3f153cfc5e0f",
+      "runtimeTemplateSha256": "312ab82cffee82609414e5894ae3cbf35225ff0ada2d9d28d6ef6b7af1aca5c1",
+      "abiSha256": "a5cab9bcdd2f238e208a7454dc8a8f8f4f246b6f5850f1f9ed565207233a231f"
+    }
+  },
+  "interfaceIds": {
+    "IMarket": "0x0a75cc48",
+    "IActionModule": "0x233e32a7",
+    "IActionRoyalty": "0xb4ac553a"
+  },
+  "schemaIds": {
+    "market.nft-delivery.config.1": "0x18bba6bf8d94445f3962946b7b6898f66ef4662840d9e7feaef8b7321f5774ad",
+    "market.nft-bid.config.1": "0x3777a7c1657868e85f7068972e7e050fda572fdc553003e04d0deb6a1f65c714",
+    "market.reserved-operation.config.1": "0x5e1d81aae23ba957a09797d2add51fa4c3484466a020dc907da7ea116a6ed777"
+  },
+  "kernelOpcodeCounts": {
+    "delegatecall": 0,
+    "selfdestruct": 0
+  },
+  "limit": "No compiler run, Solidity test execution, deployment, runtime state read or public chain verification was performed by this checker."
+}

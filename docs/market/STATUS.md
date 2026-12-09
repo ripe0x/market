@@ -30,6 +30,16 @@ The build and native replay completed with compiler warnings. Local scripts also
 
 ## Local validation
 
+### Independent review of the frozen candidate
+
+The [December 9 independent AI review](reviews/2026-12-09/README.md) is complete. Two fresh reviewers recorded source models before reading tests or technical documentation; a third read the three supplied original reports and assessed their findings. They identified no additional contract defect or blocking regression within their stated scope. The reports and initial models remain frozen, with separate followups for documentation corrections.
+
+The independent validation lane performed a new complete clean build and 24 selected ordinary correctness tests, all passing. Independent calculations matched the full 189 input source inventory, all ten artifact fingerprints, eight addresses and eight bound runtime hashes. The fresh standard JSON input matches the retained archive; the different Forge invocation paths are recorded separately. The original full suite below was not rerun or attributed to the new reviewers.
+
+Current specification wording and exact bid rounding were corrected after the economics report was frozen and verified in separate addenda. The compiled source and test inputs remain unchanged. More semantic interface NatSpec and broader independent property coverage remain informational recommendations. The closure record preserves the historical missing aggregate input, the original launch scorecard evidence request and actual production recipient validation as distinct outstanding evidence limits. This is fresh context AI review, not a human audit firm's certification or deployment authorization.
+
+### Complete implementation validation
+
 | Check | Result |
 | --- | --- |
 | Complete nonfork suite | 598 passed, zero failures or skips, 70 suites |

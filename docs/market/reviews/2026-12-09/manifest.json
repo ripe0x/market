@@ -1,0 +1,245 @@
+{
+  "additionalArchitecturalDocumentationObservationsClosed": 5,
+  "auditCommit": "0a33221f986c96d1e70847baf6399226d17fecc5",
+  "auditTree": "d3d72324501779c24397284e60a0421d9c682c87",
+  "coordinatorProvenance": "The coordinator implemented the prior correction pass. Independent assessments belong to three fresh reviewer contexts.",
+  "files": {
+    "README.md": {
+      "bytes": 11796,
+      "sha256": "3b80a80275de65ba4adbe5c31c98bd473fd25ebf1f713a770b2b7da46a719d5e"
+    },
+    "closure/SHA256SUMS": {
+      "bytes": 2078,
+      "sha256": "ef4a6e632fabf9c985385f3a518313e1a30be1d7146a868a1cbbbee109f35d11"
+    },
+    "closure/build-command.json": {
+      "bytes": 446,
+      "sha256": "3517159989d4a74929a020bee3032da2b81cc354b2e675eedda5deab85c19197"
+    },
+    "closure/build.log": {
+      "bytes": 53856,
+      "sha256": "90c6c3be4dc33b1b293556798276b3354d9ec1f142b1aadd7877ce4290c151d9"
+    },
+    "closure/clarification.md": {
+      "bytes": 2291,
+      "sha256": "2328d488b1ac3b9ea85eab141fcff3a0053201b69d0273380f0c526df6e29a49"
+    },
+    "closure/clarification.sha256": {
+      "bytes": 83,
+      "sha256": "820358e880d4b65c7c5b21528febf342f1795aabbb34ba597fc7252cfbfcdb74"
+    },
+    "closure/evidence-integrity-checks.json": {
+      "bytes": 4569,
+      "sha256": "79d1be25db0fc1a688d4da6634d814a6b790f4413e7b083cfad37882c7751796"
+    },
+    "closure/final-state.json": {
+      "bytes": 972,
+      "sha256": "aca3cd8a512bb5522fc0ad5fb0e631e4ea35609f9ae0920714ea806daaa67c53"
+    },
+    "closure/freeze.json": {
+      "bytes": 465,
+      "sha256": "0becb2d09fddeeab19c4a24a239d7b366d7129cd646c77b1dfa134f464f92d09"
+    },
+    "closure/independent-provenance-check.py": {
+      "bytes": 16202,
+      "sha256": "7b88ab5e8ab1ac9c30ff708ea1a22d8ebec6ee2ce335ebbced5a6a13292b9ec6"
+    },
+    "closure/independent-provenance-command.json": {
+      "bytes": 972,
+      "sha256": "06da44afd1107c48eaedf590f4e77917dd25e34f0977d4fbea7e80c56d31cb52"
+    },
+    "closure/independent-provenance.json": {
+      "bytes": 14440,
+      "sha256": "b4c72144973b578b2c3ebd1315e72c1dd2cc27beb3dc8270e12986d8f0eedfce"
+    },
+    "closure/independent-provenance.log": {
+      "bytes": 195,
+      "sha256": "d1cc6d73e20c3ad47907ac3fc62ced9f5336d31309c1d3548aa0ab9491313325"
+    },
+    "closure/naming-comparison.json": {
+      "bytes": 9740,
+      "sha256": "b6bdaa877e57f9eb62b61d7b0eec3ce65d534857ae9f645793e8ace60a7dbf76"
+    },
+    "closure/prior-evidence-inspection.json": {
+      "bytes": 8828,
+      "sha256": "bc163c953ea47070a1833e5bb15d08694c71a0222315f21f0bd4a4b73520c519"
+    },
+    "closure/report.md": {
+      "bytes": 66315,
+      "sha256": "0f9dc806a342f7d9274e64e52dde5bcb8116d46bb3046176fa5675818897c9fb"
+    },
+    "closure/report.sha256": {
+      "bytes": 76,
+      "sha256": "20a2ac70d23baad6da9e450ea99e1be42a013127762eaf8ea22c255b66f21ca8"
+    },
+    "closure/selected-tests-command.json": {
+      "bytes": 5314,
+      "sha256": "a6b9f9ec09e5cc3c73dda2470b61db250469a685b84d63bd8aec09ac11911688"
+    },
+    "closure/selected-tests-list.json": {
+      "bytes": 1714,
+      "sha256": "0f384957cba8c5b8888067e13d185d0421f0c7509ab833e6eef0bcd050f9ed76"
+    },
+    "closure/selected-tests-list.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "closure/selected-tests.log": {
+      "bytes": 3043,
+      "sha256": "72acb94d254583cc66c6374e65e11c001b6df3cfa8ef1875c4c58eb2bdbf097c"
+    },
+    "closure/source-identities.json": {
+      "bytes": 4980,
+      "sha256": "c93cb0068a9f158bea126331373c6da9a200c4c1635983809d36c584d0d6693d"
+    },
+    "closure/source-scope.json": {
+      "bytes": 32315,
+      "sha256": "e94cce02f993dfa1c99830e4f2d2173d7c4af24d1289e896b7d40c0f81cfcfcb"
+    },
+    "closure/verify-fresh-build-command.json": {
+      "bytes": 762,
+      "sha256": "72bfb8e251adfd8e00be2b6a4d066631058aa462238341d7b235bacf169882de"
+    },
+    "closure/verify-fresh-build.log": {
+      "bytes": 220,
+      "sha256": "56873650952f10d994767a2e6c5e5aa75fbe63f49706eb5b269681dfcca4a8b9"
+    },
+    "closure/verify-prior-native-output-command.json": {
+      "bytes": 922,
+      "sha256": "cc6bc1ea336565b8ca5c119f0402f4eecab834776402c6c8a2e3db0441557e6b"
+    },
+    "closure/verify-prior-native-output.log": {
+      "bytes": 220,
+      "sha256": "56873650952f10d994767a2e6c5e5aa75fbe63f49706eb5b269681dfcca4a8b9"
+    },
+    "contracts/addendum.md": {
+      "bytes": 3255,
+      "sha256": "8ec0c2d72ffd36bc7a6c85df4eddc86591232374d127b54a6b95cb15dbe1306c"
+    },
+    "contracts/independent-checks.json": {
+      "bytes": 8194,
+      "sha256": "0409972a41f03d18511588fba830f6cc7dc616502d23fa6ecbd04fcdead046dc"
+    },
+    "contracts/independent-evidence-check.py": {
+      "bytes": 11198,
+      "sha256": "33d72c6d7a6b8174867709d33b1d5ef59fd70a77cfc98edec716fd81c34da2d3"
+    },
+    "contracts/report.md": {
+      "bytes": 15380,
+      "sha256": "0cd5441515d5fddcb63ef3f4c0cded7a7dfa7cf90e01cdaa55077694ebe36e98"
+    },
+    "contracts/source-model.md": {
+      "bytes": 16762,
+      "sha256": "2ffd72ac8ef28fd3de15ef18a50fa150e38d66054f5b9818c1fce5fa4fee64c3"
+    },
+    "economics/addendum.md": {
+      "bytes": 4575,
+      "sha256": "7f830074516a7a0d86765883f6947f7b33d428673d142826aa43fc9a809a3a7a"
+    },
+    "economics/archive-check.json": {
+      "bytes": 2808,
+      "sha256": "cd3dd4e4388eeabb78dc0557ff4fd53959528e4055d99fca4ce94eff647a83d1"
+    },
+    "economics/checksums.txt": {
+      "bytes": 506,
+      "sha256": "eb4e083e7935758bf5e21a89f681c61c2abc9b13e13d5b248a77ef98b08e60b0"
+    },
+    "economics/fresh-artifact-check.json": {
+      "bytes": 6427,
+      "sha256": "63df1d8c7f3ea0d6a699c1426e25b3ec27a4db227b34c38cadd69ef487f1e111"
+    },
+    "economics/interface-check.json": {
+      "bytes": 1164,
+      "sha256": "2268a0b813bf449651c1ef59e6769ad646e5c167c659cee6dcc28af3a5ddbca5"
+    },
+    "economics/report.md": {
+      "bytes": 47193,
+      "sha256": "e456114cc28588ee33495d2a03b521380e6610d34201de8e049bdf1c3d1fd839"
+    },
+    "economics/source-model.md": {
+      "bytes": 13196,
+      "sha256": "b3a064ef27392e6f6cf06efb5e0cd032e422281f00fea0b6f2477ea55d6bc279"
+    },
+    "economics/source-scope.json": {
+      "bytes": 11265,
+      "sha256": "cca73ae311822b5770e4481e192d518beac199d43608c18e51292cdfe957cfb4"
+    }
+  },
+  "format": "market-independent-ai-review-1",
+  "frozenArtifacts": {
+    "closure/clarification.md": "2328d488b1ac3b9ea85eab141fcff3a0053201b69d0273380f0c526df6e29a49",
+    "closure/report.md": "0f9dc806a342f7d9274e64e52dde5bcb8116d46bb3046176fa5675818897c9fb",
+    "contracts/addendum.md": "8ec0c2d72ffd36bc7a6c85df4eddc86591232374d127b54a6b95cb15dbe1306c",
+    "contracts/report.md": "0cd5441515d5fddcb63ef3f4c0cded7a7dfa7cf90e01cdaa55077694ebe36e98",
+    "contracts/source-model.md": "2ffd72ac8ef28fd3de15ef18a50fa150e38d66054f5b9818c1fce5fa4fee64c3",
+    "economics/addendum.md": "7f830074516a7a0d86765883f6947f7b33d428673d142826aa43fc9a809a3a7a",
+    "economics/report.md": "e456114cc28588ee33495d2a03b521380e6610d34201de8e049bdf1c3d1fd839",
+    "economics/source-model.md": "b3a064ef27392e6f6cf06efb5e0cd032e422281f00fea0b6f2477ea55d6bc279"
+  },
+  "independenceLimits": [
+    "Shared host and toolchain; filesystem reading boundaries were procedural.",
+    "No independent model diversity established.",
+    "One coordinated build and selected test batch, with attribution and separate artifact calculations.",
+    "No human audit firm attestation or original author approval claimed."
+  ],
+  "independentValidation": {
+    "buildId": "bd69d33b74319960",
+    "cleanBuildPassed": true,
+    "compilerInputs": 189,
+    "evidenceRejectionChecksPassed": 3,
+    "fullSuiteRerun": false,
+    "generatedInputs": 5,
+    "matchedAddresses": 8,
+    "matchedArtifacts": 10,
+    "matchedBoundRuntimes": 8,
+    "newStandaloneNativeReplayExecuted": false,
+    "portableInputSha256": "c4508c98e16f555ef064894b648d9d5ec835df20fcfce7afa2d6f7eb0157c65e",
+    "preprocessedTests": 3,
+    "priorNativeOutputIndependentlyCompared": true,
+    "repositoryInputs": 184,
+    "selectedTestSuites": 7,
+    "selectedTestsFailed": 0,
+    "selectedTestsPassed": 24,
+    "selectedTestsSkipped": 0,
+    "solcSeconds": 454.46
+  },
+  "newObservations": {
+    "ECO I01": "Closed by reviewed documentation correction.",
+    "ECO I02": "Closed by reviewed documentation correction.",
+    "IC1": "Retained informational semantic NatSpec recommendation.",
+    "IC2": "Closed by reviewed documentation correction.",
+    "IC3": "Retained informational property coverage recommendation."
+  },
+  "originalReports": {
+    "Pasted text (2)(1).txt": "5eab22203c96a0821b1740f95a0059b7b0f9618eeeff47e3fe01076e6e4a56cb",
+    "Pasted text (3).txt": "380a4a54e8165532d3e3243d345ea02906d5e7f463cb85232ccce16d1cb26bbf",
+    "Pasted text(20261209-124043).txt": "6e1ba241c6afe3c2dc98644c8eaa27961b3eadf2333e97b821e105592fb79be0"
+  },
+  "principalOriginalDispositions": {
+    "acceptedBoundary": 6,
+    "closed": 7,
+    "insufficientEvidence": 1,
+    "partiallyClosed": 2,
+    "stillOpenConfirmedSourceCorrection": 0,
+    "withdrawn": 0
+  },
+  "publicationChecks": {
+    "frozenArtifactsAndReviewedDocumentation": "all hashes match",
+    "relativeReportLinks": "all resolve",
+    "scopedWhitespaceCheck": "passed",
+    "verbatimLogExcludedFromWhitespaceStyle": "closure/build.log retains the original compiler output, including a final blank line; its recorded hash is unchanged"
+  },
+  "publicationParent": "5582cf957d2cd2807b1e2aafeeaaf7ed0ff596fd",
+  "recordedAtUtc": "2026-12-09T15:19:45.833037+00:00",
+  "reviewedDocumentation": {
+    "docs/market/MODULES.md": "119dc18e50d2b2e354d8f6adacb55f9c8a5ad78864c9dd0b8d22a74b462c456a",
+    "docs/market/SPEC.md": "d2b18df234380e5d04d48bbd493c975599df2cb1a38621019592e812bb3ba865"
+  },
+  "reviewers": {
+    "closure": "Fresh informed fix closure reviewer with direct access to three supplied reports.",
+    "contracts": "Separate fresh source model before tests and documentation; prior findings and peer conclusions withheld through report freeze.",
+    "economics": "Fresh source model before tests and documentation; prior findings and peer conclusions withheld through report freeze."
+  },
+  "sourceCommit": "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+  "sourceTree": "b8764717da16c512148ad2c7a73b45b131d181b7"
+}

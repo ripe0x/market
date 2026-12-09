@@ -40,7 +40,7 @@ The evolution policy is equally important: existing actions retain their origina
 | ID | Decision |
 | --- | --- |
 | D01 | Keep an isolated account for each action and an ERC721 token representing its ownership. The underlying operation does not have to concern an NFT. |
-| D02 | Begin with the factory, canonical membership registry, and ERC721 ledger in one immutable `Market` contract. Retain a separate fixed account implementation. Confirm the physical merge against code size and gas measurements. |
+| D02 | The factory, canonical membership registry and ERC721 ledger share one immutable `Market` contract. The account implementation is separate and fixed. Current sizes and local gas measurements are recorded in [MEASUREMENTS.md](MEASUREMENTS.md). |
 | D03 | Put one fixed ETH ownership ask on every live action account. Remove ownership trading from individual action execution callbacks. |
 | D04 | Provide native purchase and native purchase plus execution. Both acquire ownership for the authenticated caller. |
 | D05 | Commit execution access, holder cancellation, and ETH recovery policies at creation. Require the module to validate those policies during activation. |
@@ -66,7 +66,7 @@ The general action model can support other assets and operations through modules
 
 The following are outside this release: native auctions, native price curves, ERC20 ownership purchase settlement, global enumeration of every action, automatic best offer selection, arbitrary account upgrades, generic custody graphs, universal migration, a protocol fee switch, governance, or a required protocol token.
 
-The funded bid module may retain its existing price schedule because that schedule is part of the bid's operation. It does not become a second ownership asking mechanism.
+The funded bid module's price schedule governs its NFT acquisition operation. Native ownership asks remain fixed.
 
 ## 2. Terms and identities
 
@@ -147,7 +147,7 @@ Readers, renderers, previews, and specialized consumers are optional. Core owner
 
 ### 4.1 Creation commitments
 
-Use a creation structure with these semantics. Names and packing may change before the ABI is frozen.
+The canonical creation types are declared in [MarketTypes.sol](../../contracts/MarketTypes.sol). Their field order below matches the current compiled definitions.
 
 ```solidity
 enum ExecutionAccess { OwnerOnly, ModuleControlled }
@@ -339,7 +339,7 @@ function buyAndExecute(
 ) external payable returns (bytes memory result);
 ```
 
-The interface is illustrative. Final ABI choices must preserve these semantics.
+These purchase entry points are implemented in [ActionAccount.sol](../../contracts/ActionAccount.sol), with `BuyLimits` declared in [MarketTypes.sol](../../contracts/MarketTypes.sol). The signatures and tuple field order shown here are the current canonical API.
 
 `maxPrice` bounds the gross acquisition price. `validUntil` is a buyer selected transaction deadline; zero disables the extra buyer deadline. A finite value is valid through that timestamp and invalid afterward. The account deadline remains exclusive and independently enforced. A buyer needing a minimum remaining action lifetime can choose a corresponding transaction deadline.
 
@@ -446,7 +446,7 @@ Settlement creates protected credits atomically. It does not necessarily deliver
 
 ## 9. Module interface and callback authentication
 
-Move shared types and interfaces out of implementation files. Use explicit interface or schema versions for breaking changes. The following shape captures the required responsibilities:
+Shared types are declared in [MarketTypes.sol](../../contracts/MarketTypes.sol), and the module callback interface is declared in [IActionModule.sol](../../contracts/IActionModule.sol). The following excerpt reproduces the current callback signatures:
 
 ```solidity
 interface IActionModule {
@@ -478,7 +478,7 @@ interface IActionModule {
 }
 ```
 
-This is an interface sketch, not a compiled implementation. Payouts and limits must have fully specified encodings in the final ABI.
+`Payout` is the shared tuple `(address beneficiary, uint256 amount)`, with the amount expressed in wei. Native purchase limits use the `BuyLimits` tuple above. These declarations belong to the canonical `1.0.0` ABI. Any breaking change follows the explicit version and adoption rules in [section 15](#15-immutability-versions-and-migration).
 
 Before activation, execution, module cleanup, or authority relevant native sale policy evaluation, the account kernel must compare the module's current runtime code hash with its recorded commitment. A mismatch fails that module dependent operation. Structural reads, permitted cancellation, expiry finalization, and ETH withdrawals remain independent of module callbacks. This check does not freeze proxy implementation storage or other external dependencies.
 
@@ -638,7 +638,7 @@ Do not accept an arbitrary account's self-reported `market()` as a trust anchor 
 
 ### 12.3 Reserved operation lookup
 
-Retain the authoritative target scope mapping. Standardize discovery as a separately detectable extension if the base target execution interface should remain minimal.
+The target owns the authoritative scope mapping. Scope discovery is defined by the separate [IReservedActionDiscovery](../../contracts/reservations/IReservedActionDiscovery.sol) interface.
 
 First party targets must expose the relevant resource-to-scope derivation and scope-to-executor lookup. The consumer authenticates the executor and verifies operation, target, deadline, required value, reservation state, action lifecycle, and native ask. The common reservation view exposes the committed operation and grant facts; it does not derive or return an arbitrary target's scope.
 
@@ -646,13 +646,13 @@ A nonzero scope pointer is not proof of a live reservation. Existing stale point
 
 ### 12.4 Bid candidate lookup
 
-Add a module scoped candidate index populated during authenticated activation. Keys derive from validated configuration. Token specific and collection wide scopes must be distinct and discoverable separately.
+The bid module maintains a candidate index populated during authenticated activation. Keys derive from validated configuration. Token specific and collection wide scopes are distinct and discoverable separately.
 
 Expose a bounded page and continuation cursor. Bound entries examined, not only live results returned. A call must not scan unbounded history to fill its output page.
 
 Support removal or pruning of irrevocably terminal and expired candidates. Do not permanently remove temporarily underfunded bids or bids whose price window has not begun.
 
-The initial implementation should use a simple current-membership structure with explicit bounded pagination and no sorting by price. Array versus linked storage is a measured implementation choice; document cursor behavior under concurrent insertion and removal. A cursor cannot promise a consistent historical snapshot across transactions. A removed cursor must yield an explicit restart/stale result rather than silently claim complete traversal.
+`NFTBidAction` stores current members in an array for each scope, with no sorting by price. `candidates(scope, cursor, expectedRevision, limit)` accepts limits from 1 through 64. Begin with cursor zero and expected revision zero, then continue with the returned cursor and revision. Each insertion or removal advances the scope revision; removal moves the last entry into the removed slot before shortening the array. A continuation with an old revision returns `stale == true` and no entries, requiring a restart. `nextCursor == 0` marks the end. Funding and price changes do not change membership revisions, and pages across transactions do not establish a consistent historical snapshot.
 
 Every candidate requires current checks of funding, deadline, capacity, schedule, token eligibility, and actual net proceeds. Returning a candidate is not a fillability guarantee.
 

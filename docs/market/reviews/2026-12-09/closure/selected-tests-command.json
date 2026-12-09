@@ -1,0 +1,75 @@
+{
+  "selection": {
+    "CoreTest": [
+      "testPlainBuyDoesNotTreatPurchaseAsBacking",
+      "testCombinedNumericBudgetAndOriginalActor",
+      "testReceiptTransferDoesNotChangeRecoveryOrCredits",
+      "testSameModuleCanComposeIndependentAccounts",
+      "testOtherAccountCanReceiveCreditsAndFixedRecovery"
+    ],
+    "ModulesTest": [
+      "testDeliveryDiscoveryResaleAndSeparateFreeExecution",
+      "testBidPartialAndFinalFillsAllocateCreditsAndUpdateIndex",
+      "testBidOwnershipResaleLeavesBackingAndHasNoPrematureNFTFee",
+      "testDeliveryCleanupUsesFrozenHolderAndIsRepeatable"
+    ],
+    "IntegrationTest": [
+      "testContractDiscoversBuysAndExecutesNonTokenActionOnChain",
+      "testReservedExecutionReturnsTheTargetsAbiEncodedBytes",
+      "testReservationSurvivesTargetOwnershipAndApprovalChanges",
+      "testExpiredScopeCanBeReusedAndOldCleanupPreservesNewReservation",
+      "testCleanupReportsReleasedStateOnFirstAndRepeatedRelease",
+      "testCleanupReportsConsumedStateAfterExecutionAndRepeatedRelease"
+    ],
+    "ReservationConsentTest": [
+      "testExactApprovalIsReadableAndConsumedByGrant",
+      "testGrantRejectsNonzeroTargetValueAtAdmission",
+      "testGrantRequiresCanonicalOperationLength"
+    ],
+    "ReservationSaleTest": [
+      "testOwnershipQuoteAndPurchaseRequireMatchingCurrentGrant",
+      "testGenericReservationRetainsPayableTargetSupport"
+    ],
+    "MarketLedgerTest": [
+      "testRelayCannotBeInitialOwnerAndIssuanceRollsBack",
+      "testRelayCannotReceiveActivePositionThroughEitherTransferRoute",
+      "testRelayCannotReceiveCompletedReceiptAndRecoveryStaysFrozen"
+    ],
+    "RepriseMetadataTest": [
+      "testExpiryUpdatesLifecycleTextAndLeavesAddressArtworkIntact"
+    ]
+  },
+  "expectedCount": 24,
+  "inspectedBeforeExecution": true,
+  "ordinaryScope": "Owned local positive flows and direct admission/lifecycle correctness checks; no new fixture, exploit, fork, live RPC or deployment script.",
+  "command": [
+    "/workspace/scratch/246ae0077e80/market-tools/forge",
+    "test",
+    "--match-path",
+    "test/market/*.t.sol",
+    "--match-test",
+    "testPlainBuyDoesNotTreatPurchaseAsBacking|testCombinedNumericBudgetAndOriginalActor|testReceiptTransferDoesNotChangeRecoveryOrCredits|testSameModuleCanComposeIndependentAccounts|testOtherAccountCanReceiveCreditsAndFixedRecovery|testDeliveryDiscoveryResaleAndSeparateFreeExecution|testBidPartialAndFinalFillsAllocateCreditsAndUpdateIndex|testBidOwnershipResaleLeavesBackingAndHasNoPrematureNFTFee|testDeliveryCleanupUsesFrozenHolderAndIsRepeatable|testContractDiscoversBuysAndExecutesNonTokenActionOnChain|testReservedExecutionReturnsTheTargetsAbiEncodedBytes|testReservationSurvivesTargetOwnershipAndApprovalChanges|testExpiredScopeCanBeReusedAndOldCleanupPreservesNewReservation|testCleanupReportsReleasedStateOnFirstAndRepeatedRelease|testCleanupReportsConsumedStateAfterExecutionAndRepeatedRelease|testExactApprovalIsReadableAndConsumedByGrant|testGrantRejectsNonzeroTargetValueAtAdmission|testGrantRequiresCanonicalOperationLength|testOwnershipQuoteAndPurchaseRequireMatchingCurrentGrant|testGenericReservationRetainsPayableTargetSupport|testRelayCannotBeInitialOwnerAndIssuanceRollsBack|testRelayCannotReceiveActivePositionThroughEitherTransferRoute|testRelayCannotReceiveCompletedReceiptAndRecoveryStaysFrozen|testExpiryUpdatesLifecycleTextAndLeavesAddressArtworkIntact",
+    "--offline",
+    "--use",
+    "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30"
+  ],
+  "cwd": "/workspace/scratch/246ae0077e80/market-independent-review-20261209/closure",
+  "listCommand": [
+    "/workspace/scratch/246ae0077e80/market-tools/forge",
+    "test",
+    "--match-path",
+    "test/market/*.t.sol",
+    "--match-test",
+    "testPlainBuyDoesNotTreatPurchaseAsBacking|testCombinedNumericBudgetAndOriginalActor|testReceiptTransferDoesNotChangeRecoveryOrCredits|testSameModuleCanComposeIndependentAccounts|testOtherAccountCanReceiveCreditsAndFixedRecovery|testDeliveryDiscoveryResaleAndSeparateFreeExecution|testBidPartialAndFinalFillsAllocateCreditsAndUpdateIndex|testBidOwnershipResaleLeavesBackingAndHasNoPrematureNFTFee|testDeliveryCleanupUsesFrozenHolderAndIsRepeatable|testContractDiscoversBuysAndExecutesNonTokenActionOnChain|testReservedExecutionReturnsTheTargetsAbiEncodedBytes|testReservationSurvivesTargetOwnershipAndApprovalChanges|testExpiredScopeCanBeReusedAndOldCleanupPreservesNewReservation|testCleanupReportsReleasedStateOnFirstAndRepeatedRelease|testCleanupReportsConsumedStateAfterExecutionAndRepeatedRelease|testExactApprovalIsReadableAndConsumedByGrant|testGrantRejectsNonzeroTargetValueAtAdmission|testGrantRequiresCanonicalOperationLength|testOwnershipQuoteAndPurchaseRequireMatchingCurrentGrant|testGenericReservationRetainsPayableTargetSupport|testRelayCannotBeInitialOwnerAndIssuanceRollsBack|testRelayCannotReceiveActivePositionThroughEitherTransferRoute|testRelayCannotReceiveCompletedReceiptAndRecoveryStaysFrozen|testExpiryUpdatesLifecycleTextAndLeavesAddressArtworkIntact",
+    "--offline",
+    "--use",
+    "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+    "--list",
+    "--json"
+  ],
+  "listExitCode": 0,
+  "actualListedCount": 24,
+  "startedUtc": "2026-12-09T14:45:45.383208+00:00",
+  "exitCode": 0,
+  "finishedUtc": "2026-12-09T14:45:48.069786+00:00"
+}
