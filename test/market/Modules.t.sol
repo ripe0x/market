@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {StaticFeePolicy} from "./helpers/StaticFeePolicy.sol";
+
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
@@ -140,8 +142,8 @@ contract ModulesTest is CoreBase {
         super.setUp();
         feeTo = makeAddr("market module fee");
         royaltyTo = makeAddr("market NFT royalty");
-        delivery = new NFTDeliveryAction(IMarket(address(market)), 100, feeTo);
-        bid = new NFTBidAction(IMarket(address(market)), 100, feeTo);
+        delivery = new NFTDeliveryAction(IMarket(address(market)), new StaticFeePolicy(100, feeTo));
+        bid = new NFTBidAction(IMarket(address(market)), new StaticFeePolicy(100, feeTo));
         reserved = new ReservedAction(IMarket(address(market)));
         nft = new ModuleNFT(royaltyTo);
         vm.prank(issuer);
@@ -534,8 +536,9 @@ contract ModulesTest is CoreBase {
     function testDeliveryRequiresIssuerOriginDespitePrefundedConfiguredNFT() public {
         address predicted = vm.computeCreateAddress(address(market), vm.getNonce(address(market)));
         nft.mint(predicted, 1);
-        CreateSpec memory s =
-            _moduleSpec(address(delivery), ExecutionAccess.OwnerOnly, abi.encode(NFTDeliveryAction.Config(nft, 1)));
+        CreateSpec memory s = _moduleSpec(
+            address(delivery), ExecutionAccess.OwnerOnly, abi.encode(NFTDeliveryAction.Config(nft, 1, 100))
+        );
         vm.prank(issuer);
         vm.expectRevert(NFTTradeBase.NotEscrowed.selector);
         market.create(s, issuer);
@@ -560,7 +563,7 @@ contract ModulesTest is CoreBase {
         CreateSpec memory s = _moduleSpec(
             address(delivery),
             ExecutionAccess.OwnerOnly,
-            abi.encode(NFTDeliveryAction.Config(IERC721(address(market)), uint256(uint160(address(underlying)))))
+            abi.encode(NFTDeliveryAction.Config(IERC721(address(market)), uint256(uint160(address(underlying))), 100))
         );
         vm.prank(issuer);
         vm.expectRevert(NFTDeliveryAction.LiveActionBacking.selector);
@@ -582,7 +585,7 @@ contract ModulesTest is CoreBase {
         CreateSpec memory s = _moduleSpec(
             address(delivery),
             ExecutionAccess.OwnerOnly,
-            abi.encode(NFTDeliveryAction.Config(IERC721(address(market)), tokenId))
+            abi.encode(NFTDeliveryAction.Config(IERC721(address(market)), tokenId, 100))
         );
         vm.prank(issuer);
         ActionAccount wrapper = market.create(s, issuer);
@@ -601,7 +604,7 @@ contract ModulesTest is CoreBase {
     function testFirstPartyPoliciesAndDirectCallbackAuthentication() public {
         nft.mint(issuer, 1);
         CreateSpec memory s = _moduleSpec(
-            address(delivery), ExecutionAccess.ModuleControlled, abi.encode(NFTDeliveryAction.Config(nft, 1))
+            address(delivery), ExecutionAccess.ModuleControlled, abi.encode(NFTDeliveryAction.Config(nft, 1, 100))
         );
         vm.prank(issuer);
         vm.expectRevert(ActionBase.InvalidPolicy.selector);
@@ -947,11 +950,12 @@ contract ModulesTest is CoreBase {
         nft.mint(issuer, 1);
         nft.mint(issuer, 2);
         ActionAccount oldAccount = _delivery(1, 0);
-        NFTDeliveryAction newModule = new NFTDeliveryAction(IMarket(address(market)), 0, address(0));
+        NFTDeliveryAction newModule =
+            new NFTDeliveryAction(IMarket(address(market)), new StaticFeePolicy(0, address(0)));
         vm.prank(issuer);
         nft.approve(address(newModule), 2);
         CreateSpec memory s =
-            _moduleSpec(address(newModule), ExecutionAccess.OwnerOnly, abi.encode(NFTDeliveryAction.Config(nft, 2)));
+            _moduleSpec(address(newModule), ExecutionAccess.OwnerOnly, abi.encode(NFTDeliveryAction.Config(nft, 2, 0)));
         vm.prank(issuer);
         ActionAccount newAccount = market.create(s, issuer);
         _list(oldAccount, 1 ether);
@@ -959,18 +963,22 @@ contract ModulesTest is CoreBase {
         assertEq(oldAccount.quoteOwnershipSale(buyer).payouts[0].amount, 0.01 ether);
         assertEq(newAccount.quoteOwnershipSale(buyer).payouts[0].amount, 0);
         assertEq(oldAccount.module(), address(delivery));
+        StaticFeePolicy excessiveFee = new StaticFeePolicy(101, feeTo);
         vm.expectRevert(NFTTradeBase.InvalidFee.selector);
-        new NFTDeliveryAction(IMarket(address(market)), 101, feeTo);
+        new NFTDeliveryAction(IMarket(address(market)), excessiveFee);
     }
 
     function testNFTFeeConfigurationRejectsPositiveRelayFeeAndAllowsZero() public {
         address relay = address(market.payoutRelay());
+        StaticFeePolicy positiveRelayFee = new StaticFeePolicy(100, relay);
         vm.expectRevert(NFTTradeBase.InvalidFee.selector);
-        new NFTDeliveryAction(IMarket(address(market)), 100, relay);
+        new NFTDeliveryAction(IMarket(address(market)), positiveRelayFee);
+        positiveRelayFee = new StaticFeePolicy(1, relay);
         vm.expectRevert(NFTTradeBase.InvalidFee.selector);
-        new NFTBidAction(IMarket(address(market)), 1, relay);
-        NFTDeliveryAction zeroFeeDelivery = new NFTDeliveryAction(IMarket(address(market)), 0, relay);
-        NFTBidAction zeroFeeBid = new NFTBidAction(IMarket(address(market)), 0, relay);
+        new NFTBidAction(IMarket(address(market)), positiveRelayFee);
+        NFTDeliveryAction zeroFeeDelivery =
+            new NFTDeliveryAction(IMarket(address(market)), new StaticFeePolicy(0, relay));
+        NFTBidAction zeroFeeBid = new NFTBidAction(IMarket(address(market)), new StaticFeePolicy(0, relay));
         assertEq(zeroFeeDelivery.feeBps(), 0);
         assertEq(zeroFeeBid.feeBps(), 0);
         assertEq(zeroFeeDelivery.feeRecipient(), relay);
@@ -1003,7 +1011,7 @@ contract ModulesTest is CoreBase {
 
     function _delivery(IERC721 collection, uint256 tokenId, uint64 end) private returns (ActionAccount a) {
         CreateSpec memory s = _moduleSpec(
-            address(delivery), ExecutionAccess.OwnerOnly, abi.encode(NFTDeliveryAction.Config(collection, tokenId))
+            address(delivery), ExecutionAccess.OwnerOnly, abi.encode(NFTDeliveryAction.Config(collection, tokenId, 100))
         );
         s.deadline = end;
         vm.prank(issuer);
@@ -1044,7 +1052,7 @@ contract ModulesTest is CoreBase {
         returns (NFTBidAction.Config memory)
     {
         return NFTBidAction.Config(
-            nft, anyToken, tokenId, NFTBidAction.Schedule(1 ether, 1 ether, 1_000_000, 1_000_000), maxExecutions
+            nft, anyToken, tokenId, NFTBidAction.Schedule(1 ether, 1 ether, 1_000_000, 1_000_000), maxExecutions, 100
         );
     }
 

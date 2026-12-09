@@ -17,9 +17,10 @@ COMPONENTS = {
     "ActionAccount": ("contracts/ActionAccount.sol", 64),
     "OfferAccount": ("contracts/OfferAccount.sol", 64),
     "PayoutRelay": ("contracts/PayoutRelay.sol", 0),
-    "NFTDeliveryAction": ("contracts/actions/NFTDeliveryAction.sol", 96),
-    "NFTBidAction": ("contracts/actions/NFTBidAction.sol", 96),
-    "NFTBidOffer": ("contracts/offers/NFTBidOffer.sol", 96),
+    "NFTFeeRights": ("contracts/actions/NFTFeeRights.sol", 128),
+    "NFTDeliveryAction": ("contracts/actions/NFTDeliveryAction.sol", 64),
+    "NFTBidAction": ("contracts/actions/NFTBidAction.sol", 64),
+    "NFTBidOffer": ("contracts/offers/NFTBidOffer.sol", 64),
     "ReservedAction": ("contracts/actions/ReservedAction.sol", 32),
     "ActionsRenderer": ("contracts/metadata/ActionsRenderer.sol", 32),
     "RepriseRenderer": ("periphery/RepriseRenderer.sol", 0),
@@ -241,29 +242,47 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
     require(manifest["sourceReference"] == f"https://github.com/ripe0x/market/tree/{revision}", "manifest source reference mismatch")
     require(manifest["compiler"] == "0.8.30" and manifest["evmVersion"] == "prague", "manifest compiler mismatch")
     require(manifest["optimizerRuns"] == 200 and manifest["viaIR"] is True, "manifest optimizer mismatch")
-    require(manifest["nftFeeBps"] == 100, "manifest differs from the canonical deployment fee")
+    require(manifest["initialNFTFeeBps"] == 100 and manifest["maxNFTFeeBps"] == 100, "manifest differs from the canonical fee bounds")
+    require(type(manifest["nftFeeBps"]) is int and 0 <= manifest["nftFeeBps"] <= 100, "invalid current default fee")
     fee_recipient = manifest["feeRecipient"].lower()
     require(any(address_bytes(fee_recipient)), "zero deployment fee recipient")
+    require(fee_recipient == manifest["incomeAccount"].lower(), "fee recipient is not the income account")
+    income_owner = manifest["initialIncomeOwner"].lower()
+    rate_owner = manifest["initialRateOwner"].lower()
+    require(any(address_bytes(income_owner)) and any(address_bytes(rate_owner)), "zero initial permission owner")
+    initialized = manifest["feeRightsInitializedThisRun"]
+    require(type(initialized) is bool, "invalid initialization flag")
+    initialization_nonce = manifest["feeRightsInitializationNonce"]
+    require(type(initialization_nonce) is int and 0 <= initialization_nonce < 2**64 - 1, "invalid permission creation nonce")
+    require(initialization_nonce >= 4 if initialized else initialization_nonce == 0, "inconsistent permission creation evidence")
+    if initialized:
+        require(manifest["nftFeeBps"] == 100, "fresh initialization default differs from constructor")
+        require(manifest["incomeOwner"].lower() == income_owner and manifest["rateOwner"].lower() == rate_owner,
+                "fresh permission owners differ from constructor")
     salt = keccak(SALT_TEXT.encode())
 
     def create2(name, *arguments):
         initcode = bytecode(selected[name]["evm"]["bytecode"]["object"]) + b"".join(word(arg) for arg in arguments)
         return "0x" + keccak(b"\xff" + address_bytes(FACTORY) + salt + keccak(initcode))[-20:].hex()
 
-    def constructor_create(parent, nonce):
-        require(nonce in (1, 2, 3), "unsupported constructor creation nonce")
-        # RLP([20-byte creator, one-byte nonce]) has a 22-byte payload.
-        return "0x" + keccak(b"\xd6\x94" + address_bytes(parent) + bytes([nonce]))[-20:].hex()
+    def create(parent, nonce):
+        require(type(nonce) is int and 0 < nonce < 2**64, "invalid CREATE nonce")
+        encoded = nonce.to_bytes((nonce.bit_length() + 7) // 8, "big")
+        if nonce >= 128:
+            encoded = bytes([0x80 + len(encoded)]) + encoded
+        payload = b"\x94" + address_bytes(parent) + encoded
+        return "0x" + keccak(bytes([0xC0 + len(payload)]) + payload)[-20:].hex()
 
     addresses = {}
     addresses["RepriseRenderer"] = create2("RepriseRenderer")
     addresses["ActionsRenderer"] = create2("ActionsRenderer", addresses["RepriseRenderer"])
     addresses["Market"] = create2("Market", addresses["ActionsRenderer"])
-    addresses["PayoutRelay"] = constructor_create(addresses["Market"], 1)
-    addresses["ActionAccount"] = constructor_create(addresses["Market"], 2)
-    addresses["OfferAccount"] = constructor_create(addresses["Market"], 3)
-    addresses["NFTDeliveryAction"] = create2("NFTDeliveryAction", addresses["Market"], 100, fee_recipient)
-    addresses["NFTBidOffer"] = create2("NFTBidOffer", addresses["Market"], 100, fee_recipient)
+    addresses["PayoutRelay"] = create(addresses["Market"], 1)
+    addresses["ActionAccount"] = create(addresses["Market"], 2)
+    addresses["OfferAccount"] = create(addresses["Market"], 3)
+    addresses["NFTFeeRights"] = create2("NFTFeeRights", addresses["Market"], 100, income_owner, rate_owner)
+    addresses["NFTDeliveryAction"] = create2("NFTDeliveryAction", addresses["Market"], addresses["NFTFeeRights"])
+    addresses["NFTBidOffer"] = create2("NFTBidOffer", addresses["Market"], addresses["NFTFeeRights"])
     addresses["ReservedAction"] = create2("ReservedAction", addresses["Market"])
     values = {
         ("contracts/Market.sol", "Market", "implementation"): addresses["ActionAccount"],
@@ -277,11 +296,13 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
         ("contracts/OfferAccount.sol", "OfferAccount", "payoutRelay"): addresses["PayoutRelay"],
         ("contracts/OfferAccount.sol", "OfferAccount", "implementation"): addresses["OfferAccount"],
         ("contracts/actions/ActionBase.sol", "ActionBase", "market"): addresses["Market"],
-        ("contracts/actions/NFTTradeBase.sol", "NFTTradeBase", "feeBps"): 100,
+        ("contracts/actions/NFTFeeRights.sol", "NFTFeeRights", "initialIncomeOwner"): income_owner,
+        ("contracts/actions/NFTFeeRights.sol", "NFTFeeRights", "initialRateOwner"): rate_owner,
+        ("contracts/actions/NFTTradeBase.sol", "NFTTradeBase", "feePolicy"): addresses["NFTFeeRights"],
         ("contracts/actions/NFTTradeBase.sol", "NFTTradeBase", "feeRecipient"): fee_recipient,
         ("contracts/actions/NFTTradeBase.sol", "NFTTradeBase", "_payoutRelay"): addresses["PayoutRelay"],
         ("contracts/offers/OfferBase.sol", "OfferBase", "market"): addresses["Market"],
-        ("contracts/offers/NFTBidOffer.sol", "NFTBidOffer", "feeBps"): 100,
+        ("contracts/offers/NFTBidOffer.sol", "NFTBidOffer", "feePolicy"): addresses["NFTFeeRights"],
         ("contracts/offers/NFTBidOffer.sol", "NFTBidOffer", "feeRecipient"): fee_recipient,
         ("contracts/offers/NFTBidOffer.sol", "NFTBidOffer", "_payoutRelay"): addresses["PayoutRelay"],
         ("contracts/metadata/ActionsRenderer.sol", "ActionsRenderer", "artwork"): addresses["RepriseRenderer"],
@@ -291,6 +312,7 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
         "ActionAccount": ("implementation", "implementationCodehash"),
         "OfferAccount": ("offerImplementation", "offerImplementationCodehash"),
         "PayoutRelay": ("payoutRelay", "relayCodehash"),
+        "NFTFeeRights": ("feeRights", "feeRightsCodehash"),
         "NFTDeliveryAction": ("delivery", "deliveryCodehash"),
         "NFTBidOffer": ("bid", "bidCodehash"),
         "ReservedAction": ("reserved", "reservedCodehash"),
@@ -327,11 +349,59 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
             "manifestRuntimeCodehash": manifest[hash_field].lower(),
             "immutableBindings": bindings,
             "matched": True,
+            "addressMatched": True,
             "addressDerivation": ("CREATE from Market constructor at nonce "
                                   + str({"PayoutRelay": 1, "ActionAccount": 2, "OfferAccount": 3}[name]))
             if name in {"PayoutRelay", "ActionAccount", "OfferAccount"}
             else "CREATE2 with the pinned factory, salt and complete initcode",
             "expectedAddress": addresses[name],
+        }
+    # Each permission is an ordinary OpenZeppelin clone with Market's fixed packed
+    # arguments. Its address depends on Market's CREATE nonce at initialization.
+    # Reused deployments carry no fresh nonce evidence, so only their runtime is
+    # compared here; their addresses must not be called independently derived.
+    clone_prefix = bytes.fromhex("363d3d373d3d3d363d73") + address_bytes(addresses["ActionAccount"])
+    clone_suffix = bytes.fromhex("5af43d82803e903d91602b57fd5bf3")
+    policy_hash = bytes.fromhex(contracts["NFTFeeRights"]["expectedRuntimeCodehash"][2:])
+    for role, (name, field) in enumerate((("IncomeAccount", "incomeAccount"), ("RateAccount", "rateAccount"))):
+        account = manifest[field].lower()
+        require(any(address_bytes(account)), f"zero permission account: {name}")
+        expected_address = create(addresses["Market"], initialization_nonce + role) if initialized else None
+        if expected_address:
+            require(account == expected_address, f"permission CREATE address mismatch: {name}")
+        arguments = (
+            address_bytes(addresses["NFTFeeRights"]) * 2
+            + policy_hash
+            + b"\x00" * 8       # deadline
+            + b"\x00" * 3       # OwnerOnly, no cancellation, HolderAtClose
+            + b"\x00" * 20      # no fixed recovery beneficiary
+            + word(role)
+        )
+        runtime = clone_prefix + clone_suffix + arguments
+        codehash = "0x" + keccak(runtime).hex()
+        require(codehash == manifest[field + "Codehash"].lower(), f"permission runtime mismatch: {name}")
+        contracts[name] = {
+            "address": account,
+            "runtimeBytes": len(runtime),
+            "expectedRuntimeCodehash": codehash,
+            "manifestRuntimeCodehash": manifest[field + "Codehash"].lower(),
+            "immutableBindings": {
+                "implementation": addresses["ActionAccount"],
+                "issuer": addresses["NFTFeeRights"],
+                "module": addresses["NFTFeeRights"],
+                "moduleCodehash": "0x" + policy_hash.hex(),
+                "deadline": 0,
+                "executionAccess": "OwnerOnly",
+                "holderMayCancel": False,
+                "ethRecoveryMode": "HolderAtClose",
+                "fixedEthRecoveryBeneficiary": "0x" + "00" * 20,
+                "configRole": role,
+            },
+            "matched": True,
+            "addressMatched": initialized,
+            "addressDerivation": f"CREATE from Market at recorded initialization nonce {initialization_nonce + role}"
+                if initialized else "Address read from an already initialized fee policy; creation nonce not recorded",
+            "expectedAddress": expected_address,
         }
     return {
         "kind": "local artifact and simulation comparison",
@@ -339,11 +409,12 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
         "sourceRevision": revision,
         "portableCompilerInputSha256": portable_digest,
         "manifestSha256": sha256(canonical(manifest)),
-        "method": "Derive addresses from complete initcode; patch runtime immutableReferences by source, contract and AST variable identity; compare Ethereum Keccak-256 with the local manifest.",
+        "method": "Derive CREATE2 addresses from complete initcode and CREATE addresses from recorded nonces; patch compiled runtime immutableReferences by source, contract and AST variable identity; reconstruct the two permission clone runtimes and compare Ethereum Keccak-256 with the local manifest.",
         "create2Factory": FACTORY,
         "create2SaltPreimage": SALT_TEXT,
         "runtimeMatches": len(contracts),
-        "addressMatches": len(contracts),
+        "addressMatches": sum(item["addressMatched"] for item in contracts.values()),
+        "permissionInitializationNonce": initialization_nonce if initialized else None,
         "contracts": contracts,
     }
 

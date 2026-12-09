@@ -3,6 +3,7 @@ pragma solidity ^0.8.30;
 
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IOfferModule} from "../IOfferModule.sol";
+import {INFTFeePolicy} from "./INFTFeePolicy.sol";
 import {AccountState} from "../MarketTypes.sol";
 
 /// @notice Typed terms, economics and bounded discovery for ordinary funded NFT bids.
@@ -21,6 +22,7 @@ interface INFTBidOffer is IOfferModule {
         uint256 tokenId;
         Schedule schedule;
         uint64 maxFills;
+        uint16 expectedFeeBps; // Activation requires this exact current rate.
     }
 
     struct Deductions {
@@ -57,6 +59,9 @@ interface INFTBidOffer is IOfferModule {
     function SCHEMA_ID() external view returns (bytes32);
     function MAX_PAGE_SIZE() external view returns (uint256);
     function MAX_FEE_BPS() external view returns (uint16);
+    function feePolicy() external view returns (INFTFeePolicy);
+
+    /// @notice Current default for new offers. viewOf reports each offer's committed fee.
     function feeBps() external view returns (uint16);
     function feeRecipient() external view returns (address);
     function fills(address offer) external view returns (uint64);

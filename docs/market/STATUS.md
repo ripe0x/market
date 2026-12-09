@@ -1,8 +1,10 @@
 # Market verification status
 
-Market `1.0.0` is the first canonical release and has not been publicly deployed. The current candidate separates ordinary funded offers from transferable action rights. Its production contracts, deployment scripts and public interfaces have a new source freeze, local verification bundle and independent source reviews. Earlier frozen evidence remains scoped to its original source.
+Market `1.0.0` is the first canonical release and has not been publicly deployed. The current work adds native Income and Rate permission NFTs and explicitly accepted activation fee terms. The 24 focused fee rights and fee snapshot tests pass. Its complete build, full regression suite, deployment evidence and final independent review pins are being refreshed.
 
-## Frozen candidate
+The completed results below belong to the preceding rights and offers snapshot. They are preserved here until the new evidence is frozen and do not establish coverage of the fee rights changes. Current fee rights semantics are documented in [FEE_RIGHTS.md](FEE_RIGHTS.md).
+
+## Preceding frozen candidate
 
 | Identity | Value |
 | --- | --- |

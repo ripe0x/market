@@ -2,9 +2,9 @@
 
 Market is an onchain marketplace for authorized contract actions. A transferable right gives its holder access to a committed operation. A funded offer pays someone who satisfies its conditions. Both have isolated accounts, readable terms and onchain settlement.
 
-An action can deliver an NFT or exercise a permission reserved by another contract. An ordinary NFT bid commits capital to buying matching tokens for a fixed recipient. The bound module defines the operation and its validation rules. Contracts can discover supported opportunities, read their terms, and transact directly.
+An action can deliver an NFT, exercise a permission reserved by another contract, collect assigned module income, or set the bounded fee offered to future NFT accounts. An ordinary NFT bid commits capital to buying matching tokens for a fixed recipient. The bound module defines the operation and its validation rules. Contracts can discover supported opportunities, read their terms, and transact directly.
 
-**This is the first canonical Market release candidate, `1.0.0`.** The rights and offers implementation is frozen for review, with completed local validation and two independent source passes. Earlier reports retain their named snapshots. Current verification and remaining deployment boundaries are recorded in [STATUS.md](docs/market/STATUS.md); the [architecture reference](docs/market/README.md), [specification](docs/market/SPEC.md) and [offer semantics](docs/market/OFFERS.md) describe the system. The canonical release has not been publicly deployed. Earlier experiments and their deployment records remain [historical](docs/market/HISTORY.md).
+**This is the first canonical Market release candidate, `1.0.0`.** The candidate includes the authorized addition of native NFT fee rights and activation fee commitments. Earlier reports retain their named snapshots and do not establish review coverage for these changes. Current verification and remaining deployment boundaries are recorded in [STATUS.md](docs/market/STATUS.md); the [architecture reference](docs/market/README.md), [specification](docs/market/SPEC.md), [offer semantics](docs/market/OFFERS.md) and [fee rights reference](docs/market/FEE_RIGHTS.md) describe the system. The canonical release has not been publicly deployed. Earlier experiments and their deployment records remain [historical](docs/market/HISTORY.md).
 
 ## What this version provides
 
@@ -15,6 +15,7 @@ An action can deliver an NFT or exercise a permission reserved by another contra
 5. **Useful onchain discovery.** NFT delivery uses authoritative token custody. Reserved operations use the target's scope mapping. Funded bids expose bounded candidate pages. These paths need no offchain order payload or event scan.
 6. **Fixed rules with explicit new versions.** The core has no administrator, upgrade pointer, fee switch or mutable metadata source. New modules get new addresses. Changes to common rules get a new core and ownership collection.
 7. **Ordinary funded offers.** A maker can create, fund and cancel an offer without managing a live ownership NFT. Counterparties fill through the committed module. Completion mints one historical receipt to the maker; its transfer never moves capital or payment claims.
+8. **Native module permissions.** The income and rate permissions of the default NFT modules are ordinary Market rights. Their holders can list, sell and exercise them through the same account APIs as other rights. The rate permission changes only the default offered to new accounts; every existing account retains its accepted fee terms.
 
 ## Contracts
 
@@ -27,14 +28,17 @@ An action can deliver an NFT or exercise a permission reserved by another contra
 | `NFTDeliveryAction` | Escrows and delivers one issuer owned NFT; native sale policy applies NFT fees and royalties |
 | `NFTBidOffer` | Default funded bid; purchases matching NFTs from authenticated sellers for the fixed recipient |
 | `NFTBidAction` | Optional transferable bid position; its holder controls future deliveries and terminal capital |
+| `NFTFeeRights` | Two ordinary rights: collecting assigned income and setting the bounded default for future NFT activations |
 | `ReservedAction` | Exercises a committed operation through a target enforced reservation |
 | `ActionsRenderer` | Immutable canonical metadata with address-derived artwork; the Market deployment binds Reprise |
 
-The core charges **no protocol fee**. The default NFT modules have an immutable **100 basis point trading fee**, capped at 100 basis points by their constructors. NFT delivery charges that fee on native ownership purchase; an NFT bid charges it on a fill. Ownership resale of an optional bid position or reserved action has no module deduction. Required NFT royalties use strict bounded queries, capped by the amount remaining after the NFT fee. These are module terms, not a generic charge on every action.
+The core charges **no protocol fee**. The canonical NFT fee policy starts at **100 basis points** and gives the Rate NFT holder authority to set the default for future activations anywhere from zero through 100. A creator supplies the exact accepted rate as `expectedFeeBps`; activation records that rate and the fixed income account once. Existing accounts retain those terms for their entire lifetime, including partial fills and later ownership sales. NFT delivery charges its committed fee on native ownership purchase; an NFT bid charges it on a fill. Ownership resale of a bid position, reserved action or fee right has no module deduction. Required NFT royalties use strict bounded queries, capped by the amount remaining after the committed NFT fee.
+
+The Income NFT holder can collect credits assigned to its fixed account and allocate the resulting available capital to a beneficiary. Pending and future income follows the right, while credits already allocated to a beneficiary remain theirs. Neither trading volume nor future income is guaranteed: the Rate NFT holder may set future fees to zero, and other modules can offer different economics on the same permissionless core. See [FEE_RIGHTS.md](docs/market/FEE_RIGHTS.md) for the precise authority and collection boundaries.
 
 ## Build and test
 
-Dependencies are pinned submodules. The candidate is verified with Solidity 0.8.30, Prague EVM, optimizer 200 and via IR. Use Foundry 1.10.1 for the recorded test environment.
+Dependencies are pinned submodules. The build configuration uses Solidity 0.8.30, Prague EVM, optimizer 200 and via IR. Use Foundry 1.10.1 for the recorded test environment.
 
 ```bash
 git submodule update --init --recursive

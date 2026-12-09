@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {StaticFeePolicy} from "./helpers/StaticFeePolicy.sol";
+
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {Test} from "forge-std/Test.sol";
 import {CoreBase} from "./helpers/CoreFixtures.sol";
@@ -50,7 +52,8 @@ contract OfferAccountingSequence is Test {
             anyToken: true,
             tokenId: 0,
             schedule: INFTBidOffer.Schedule(1 ether, 1 ether, 1_000_000, 1_000_000),
-            maxFills: 4
+            maxFills: 4,
+            expectedFeeBps: 100
         });
         OfferSpec memory spec = OfferSpec({
             module: address(bids), deadline: 1_086_400, recipient: fixedRecipient, config: abi.encode(config)
@@ -161,7 +164,7 @@ contract OfferInvariantTest is StdInvariant, CoreBase {
         address feeTo = makeAddr("offer invariant fee");
         address royaltyTo = makeAddr("offer invariant royalty");
         recipient = makeAddr("offer invariant fixed recipient");
-        bids = new NFTBidOffer(IOfferMarket(address(market)), 100, feeTo);
+        bids = new NFTBidOffer(IOfferMarket(address(market)), new StaticFeePolicy(100, feeTo));
         OfferNFT nft = new OfferNFT(royaltyTo);
         sequence = new OfferAccountingSequence(market, bids, nft, recipient);
         sequence.initialize{value: 4.5 ether}();

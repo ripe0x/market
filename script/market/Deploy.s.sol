@@ -13,13 +13,16 @@ import {IMarketPublic} from "../../contracts/interfaces/IMarketPublic.sol";
 import {IActionModule, IActionRoyalty} from "../../contracts/IActionModule.sol";
 import {NFTDeliveryAction} from "../../contracts/actions/NFTDeliveryAction.sol";
 import {NFTBidOffer} from "../../contracts/offers/NFTBidOffer.sol";
+import {NFTFeeRights} from "../../contracts/actions/NFTFeeRights.sol";
+import {INFTFeePolicy} from "../../contracts/interfaces/INFTFeePolicy.sol";
+import {ExecutionAccess, EthRecoveryMode, AccountPhase} from "../../contracts/MarketTypes.sol";
 import {ReservedAction} from "../../contracts/actions/ReservedAction.sol";
 import {ActionsRenderer} from "../../contracts/metadata/ActionsRenderer.sol";
 import {RepriseRenderer} from "../../periphery/RepriseRenderer.sol";
 
-/// @notice Fresh immutable generation. No mutable fee source, metadata bootstrap, or Scores
-/// collection is deployed. run() reads only the explicit public release configuration:
-/// MARKET_FEE_RECIPIENT and MARKET_SOURCE_REVISION (the actual 40-character source SHA).
+/// @notice Canonical immutable code and bindings, with two native rights controlling NFT
+/// income and the bounded default fee for future activations. run() reads explicit public
+/// configuration: MARKET_INCOME_OWNER, MARKET_RATE_OWNER and MARKET_SOURCE_REVISION.
 /// Foundry simulates unless --broadcast is deliberately supplied. This file grants no permission
 /// to broadcast: retain the repository's signer, review, and main-branch deployment requirements.
 contract Deploy is Script {
@@ -33,33 +36,53 @@ contract Deploy is Script {
         RepriseRenderer artwork;
         ActionsRenderer renderer;
         Market market;
+        NFTFeeRights feeRights;
         NFTDeliveryAction delivery;
         NFTBidOffer bids;
         ReservedAction reserved;
+        uint64 feeRightsInitializationNonce;
+        bool initializedFeeRights;
     }
 
     event ReleaseManifest(uint256 indexed chainId, address indexed market, string sourceRevision, string manifest);
 
     function run() external returns (Release memory) {
-        return _run(vm.envAddress("MARKET_FEE_RECIPIENT"), vm.envString("MARKET_SOURCE_REVISION"));
+        return _run(
+            vm.envAddress("MARKET_INCOME_OWNER"),
+            vm.envAddress("MARKET_RATE_OWNER"),
+            vm.envString("MARKET_SOURCE_REVISION")
+        );
     }
 
     /// @notice Explicit arguments are useful for a reproducible dry run before publication.
-    function run(address feeRecipient, string calldata sourceRevision) external returns (Release memory) {
-        return _run(feeRecipient, sourceRevision);
+    function run(address incomeOwner, address rateOwner, string calldata sourceRevision)
+        external
+        returns (Release memory)
+    {
+        return _run(incomeOwner, rateOwner, sourceRevision);
     }
 
-    function addresses(address feeRecipient) public pure returns (Release memory r) {
-        require(feeRecipient != address(0), "zero fee recipient");
+    /// @notice Predict the CREATE2 components. The permission accounts use Market's
+    /// creation nonce and are read after initialization; this view does not predict them.
+    function addresses(address incomeOwner, address rateOwner) public pure returns (Release memory r) {
+        require(incomeOwner != address(0) && rateOwner != address(0), "zero permission owner");
         r.artwork = RepriseRenderer(_at(type(RepriseRenderer).creationCode));
         r.renderer =
             ActionsRenderer(_at(abi.encodePacked(type(ActionsRenderer).creationCode, abi.encode(address(r.artwork)))));
         r.market = Market(_at(abi.encodePacked(type(Market).creationCode, abi.encode(address(r.renderer)))));
+        r.feeRights = NFTFeeRights(
+            _at(
+                abi.encodePacked(
+                    type(NFTFeeRights).creationCode,
+                    abi.encode(IMarket(address(r.market)), NFT_FEE_BPS, incomeOwner, rateOwner)
+                )
+            )
+        );
         r.delivery = NFTDeliveryAction(
             _at(
                 abi.encodePacked(
                     type(NFTDeliveryAction).creationCode,
-                    abi.encode(IMarket(address(r.market)), NFT_FEE_BPS, feeRecipient)
+                    abi.encode(IMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)))
                 )
             )
         );
@@ -67,7 +90,7 @@ contract Deploy is Script {
             _at(
                 abi.encodePacked(
                     type(NFTBidOffer).creationCode,
-                    abi.encode(IOfferMarket(address(r.market)), NFT_FEE_BPS, feeRecipient)
+                    abi.encode(IOfferMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)))
                 )
             )
         );
@@ -76,18 +99,29 @@ contract Deploy is Script {
         );
     }
 
-    function _run(address feeRecipient, string memory sourceRevision) private returns (Release memory r) {
+    function _run(address incomeOwner, address rateOwner, string memory sourceRevision)
+        private
+        returns (Release memory r)
+    {
         _requireRevision(sourceRevision);
-        r = addresses(feeRecipient);
+        r = addresses(incomeOwner, rateOwner);
         vm.startBroadcast();
         if (address(r.artwork).code.length == 0) new RepriseRenderer{salt: SALT}();
         if (address(r.renderer).code.length == 0) new ActionsRenderer{salt: SALT}(address(r.artwork));
         if (address(r.market).code.length == 0) new Market{salt: SALT}(address(r.renderer));
+        if (address(r.feeRights).code.length == 0) {
+            new NFTFeeRights{salt: SALT}(IMarket(address(r.market)), NFT_FEE_BPS, incomeOwner, rateOwner);
+        }
+        if (!r.feeRights.initialized()) {
+            r.feeRightsInitializationNonce = vm.getNonce(address(r.market));
+            r.feeRights.initialize();
+            r.initializedFeeRights = true;
+        }
         if (address(r.delivery).code.length == 0) {
-            new NFTDeliveryAction{salt: SALT}(IMarket(address(r.market)), NFT_FEE_BPS, feeRecipient);
+            new NFTDeliveryAction{salt: SALT}(IMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)));
         }
         if (address(r.bids).code.length == 0) {
-            new NFTBidOffer{salt: SALT}(IOfferMarket(address(r.market)), NFT_FEE_BPS, feeRecipient);
+            new NFTBidOffer{salt: SALT}(IOfferMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)));
         }
         if (address(r.reserved).code.length == 0) new ReservedAction{salt: SALT}(IMarket(address(r.market)));
         vm.stopBroadcast();
@@ -98,13 +132,13 @@ contract Deploy is Script {
         require(r.market.implementation().code.length != 0, "missing implementation");
         require(r.market.offerImplementation().code.length != 0, "missing offer implementation");
         require(address(r.market.payoutRelay()).code.length != 0, "missing relay");
-        _verifyBindings(r, feeRecipient);
-        string memory manifest = _manifest(r, feeRecipient, sourceRevision);
+        _verifyBindings(r, incomeOwner, rateOwner);
+        string memory manifest = _manifest(r, sourceRevision);
         emit ReleaseManifest(block.chainid, address(r.market), sourceRevision, manifest);
         console.log(manifest);
     }
 
-    function _verifyBindings(Release memory r, address feeRecipient) private view {
+    function _verifyBindings(Release memory r, address incomeOwner, address rateOwner) private view {
         require(keccak256(bytes(r.market.VERSION())) == keccak256("1.0.0"), "core version");
         require(r.market.supportsInterface(type(IMarket).interfaceId), "core interface");
         require(r.market.supportsInterface(type(IMarketPublic).interfaceId), "public core interface");
@@ -120,25 +154,70 @@ contract Deploy is Script {
         require(address(r.delivery.market()) == address(r.market), "delivery Market binding");
         require(address(r.bids.market()) == address(r.market), "bid Market binding");
         require(address(r.reserved.market()) == address(r.market), "reservation Market binding");
-        require(r.delivery.feeBps() == NFT_FEE_BPS && r.bids.feeBps() == NFT_FEE_BPS, "fee rate binding");
+        require(address(r.feeRights.market()) == address(r.market) && r.feeRights.initialized(), "fee rights binding");
+        require(r.feeRights.initialIncomeOwner() == incomeOwner, "initial income owner");
+        require(r.feeRights.initialRateOwner() == rateOwner, "initial rate owner");
+        require(r.feeRights.MAX_FEE_BPS() == NFT_FEE_BPS, "fee ceiling");
+        (uint16 rate, address feeRecipient) = r.feeRights.currentFee();
+        require(feeRecipient == r.feeRights.incomeAccount() && rate <= NFT_FEE_BPS, "fee terms");
+        require(r.delivery.feeBps() == rate && r.bids.feeBps() == rate, "fee rate binding");
+        require(
+            address(r.delivery.feePolicy()) == address(r.feeRights)
+                && address(r.bids.feePolicy()) == address(r.feeRights),
+            "fee policy binding"
+        );
         require(
             r.delivery.feeRecipient() == feeRecipient && r.bids.feeRecipient() == feeRecipient, "fee recipient binding"
         );
-        require(r.delivery.SCHEMA_ID() == keccak256("market.nft-delivery.config.1"), "delivery schema");
-        require(r.bids.SCHEMA_ID() == keccak256("market.nft-bid-offer.config.1"), "bid schema");
+        _verifyRight(r, r.feeRights.incomeAccount(), NFTFeeRights.Role.Income);
+        _verifyRight(r, r.feeRights.rateAccount(), NFTFeeRights.Role.Rate);
+        if (r.initializedFeeRights) {
+            require(rate == NFT_FEE_BPS, "initial rate");
+            require(r.market.ownerOf(uint256(uint160(feeRecipient))) == incomeOwner, "initial income NFT owner");
+            require(
+                r.market.ownerOf(uint256(uint160(r.feeRights.rateAccount()))) == rateOwner, "initial rate NFT owner"
+            );
+            require(
+                feeRecipient == vm.computeCreateAddress(address(r.market), r.feeRightsInitializationNonce)
+                    && r.feeRights.rateAccount()
+                        == vm.computeCreateAddress(address(r.market), uint256(r.feeRightsInitializationNonce) + 1),
+                "permission account derivation"
+            );
+        }
+        require(r.delivery.SCHEMA_ID() == keccak256("market.nft-delivery.config.fee-terms.1"), "delivery schema");
+        require(r.bids.SCHEMA_ID() == keccak256("market.nft-bid-offer.config.fee-terms.1"), "bid schema");
         require(r.reserved.SCHEMA_ID() == keccak256("market.reserved-operation.config.1"), "reservation schema");
+        require(r.feeRights.SCHEMA_ID() == keccak256("market.nft-fee-rights.config.1"), "fee rights schema");
         require(r.delivery.supportsInterface(type(IActionModule).interfaceId), "delivery module interface");
         require(r.bids.supportsInterface(type(IOfferModule).interfaceId), "bid module interface");
         require(r.reserved.supportsInterface(type(IActionModule).interfaceId), "reservation module interface");
         require(r.delivery.supportsInterface(type(IActionRoyalty).interfaceId), "delivery royalty interface");
         require(r.reserved.supportsInterface(type(IActionRoyalty).interfaceId), "reservation royalty interface");
+        require(r.feeRights.supportsInterface(type(IActionModule).interfaceId), "fee rights module interface");
+        require(r.feeRights.supportsInterface(type(INFTFeePolicy).interfaceId), "fee policy interface");
     }
 
-    function _manifest(Release memory r, address feeRecipient, string memory sourceRevision)
-        private
-        view
-        returns (string memory)
-    {
+    function _verifyRight(Release memory r, address account, NFTFeeRights.Role role) private view {
+        require(r.market.isAccount(account) && !r.market.isOffer(account), "permission provenance");
+        ActionAccount a = ActionAccount(payable(account));
+        require(a.issuer() == address(r.feeRights) && a.module() == address(r.feeRights), "permission module");
+        require(a.moduleCodehash() == address(r.feeRights).codehash, "permission module hash");
+        require(a.market() == address(r.market) && a.implementation() == r.market.implementation(), "permission core");
+        require(a.isActive() && a.phase() == AccountPhase.Idle && a.controller() != address(0), "permission state");
+        require(a.deadline() == 0 && !a.holderMayCancel(), "permission persistence");
+        require(a.executionAccess() == ExecutionAccess.OwnerOnly, "permission access");
+        require(
+            a.ethRecoveryMode() == EthRecoveryMode.HolderAtClose && a.fixedEthRecoveryBeneficiary() == address(0),
+            "permission recovery"
+        );
+        require(keccak256(a.config()) == keccak256(abi.encode(role)), "permission config");
+        require(
+            keccak256(a.activationTerms()) == keccak256(abi.encode(role, NFT_FEE_BPS)), "permission activation terms"
+        );
+    }
+
+    function _manifest(Release memory r, string memory sourceRevision) private view returns (string memory) {
+        address feeRecipient = r.feeRights.incomeAccount();
         bytes memory data = abi.encodePacked(
             '{"version":"',
             r.market.VERSION(),
@@ -170,7 +249,33 @@ contract Deploy is Script {
             address(r.bids).toHexString(),
             '","reserved":"',
             address(r.reserved).toHexString(),
-            '","nftFeeBps":100,"feeRecipient":"',
+            '","feeRights":"',
+            address(r.feeRights).toHexString(),
+            '","incomeAccount":"',
+            feeRecipient.toHexString(),
+            '","rateAccount":"',
+            r.feeRights.rateAccount().toHexString()
+        );
+        data = abi.encodePacked(
+            data,
+            '","initialIncomeOwner":"',
+            r.feeRights.initialIncomeOwner().toHexString(),
+            '","initialRateOwner":"',
+            r.feeRights.initialRateOwner().toHexString(),
+            '","incomeOwner":"',
+            r.market.ownerOf(uint256(uint160(feeRecipient))).toHexString(),
+            '","rateOwner":"',
+            r.market.ownerOf(uint256(uint160(r.feeRights.rateAccount()))).toHexString()
+        );
+        data = abi.encodePacked(
+            data,
+            '","feeRightsInitializedThisRun":',
+            r.initializedFeeRights ? "true" : "false",
+            ',"feeRightsInitializationNonce":',
+            uint256(r.feeRightsInitializationNonce).toString(),
+            ',"initialNFTFeeBps":100,"maxNFTFeeBps":100,"nftFeeBps":',
+            uint256(r.feeRights.feeBps()).toString(),
+            ',"feeRecipient":"',
             feeRecipient.toHexString()
         );
         data = abi.encodePacked(
@@ -182,13 +287,25 @@ contract Deploy is Script {
             '","offerImplementationCodehash":"',
             uint256(r.market.offerImplementation().codehash).toHexString(32),
             '","relayCodehash":"',
-            uint256(address(r.market.payoutRelay()).codehash).toHexString(32),
+            uint256(address(r.market.payoutRelay()).codehash).toHexString(32)
+        );
+        data = abi.encodePacked(
+            data,
             '","deliveryCodehash":"',
             uint256(address(r.delivery).codehash).toHexString(32),
             '","bidCodehash":"',
             uint256(address(r.bids).codehash).toHexString(32),
             '","reservedCodehash":"',
             uint256(address(r.reserved).codehash).toHexString(32),
+            '","feeRightsCodehash":"',
+            uint256(address(r.feeRights).codehash).toHexString(32)
+        );
+        data = abi.encodePacked(
+            data,
+            '","incomeAccountCodehash":"',
+            uint256(feeRecipient.codehash).toHexString(32),
+            '","rateAccountCodehash":"',
+            uint256(r.feeRights.rateAccount().codehash).toHexString(32),
             '","rendererCodehash":"',
             uint256(address(r.renderer).codehash).toHexString(32),
             '","artworkCodehash":"',
@@ -217,7 +334,11 @@ contract Deploy is Script {
             '","bidSchema":"',
             uint256(r.bids.SCHEMA_ID()).toHexString(32),
             '","reservedSchema":"',
-            uint256(r.reserved.SCHEMA_ID()).toHexString(32)
+            uint256(r.reserved.SCHEMA_ID()).toHexString(32),
+            '","feeRightsSchema":"',
+            uint256(r.feeRights.SCHEMA_ID()).toHexString(32),
+            '","feePolicyInterfaceId":"',
+            uint256(uint32(type(INFTFeePolicy).interfaceId)).toHexString(4)
         );
         data = abi.encodePacked(
             data,
@@ -226,11 +347,15 @@ contract Deploy is Script {
             '"sourceReference":"https://github.com/ripe0x/market/tree/',
             sourceRevision,
             '","mutableDeploymentDependencies":[],',
-            '"dependencyScope":"Only the contracts listed in this release are fixed. ',
+            '"feePolicyMutableState":{"field":"feeBps","authority":"rateAccount holder",',
+            '"maximumBps":100,"scope":"new activations only"},',
+            '"dependencyScope":"Deployed code and dependency addresses are fixed. ',
+            "The rate right controls a bounded future default; existing accounts retain accepted fee terms. ",
             "NFT implementations, NFT royalty policies and reservation targets can change independently; ",
             'module runtime hashes do not freeze those systems.",',
             '"economicCore":["market","implementation","offerImplementation","payoutRelay"],',
-            '"firstPartyModules":["delivery","bid","reserved"],',
+            '"firstPartyModules":["feeRights","delivery","bid","reserved"],',
+            '"nativePermissions":["incomeAccount","rateAccount"],',
             '"presentation":["renderer","artworkRenderer"],"optionalPeriphery":[]}'
         );
         return string(data);

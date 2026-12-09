@@ -93,8 +93,14 @@ First party module callbacks validate canonical membership, binding, phase, acto
 | Ordinary funded NFT bid | No live ownership token or native ownership sale | `fill` with zero supplied ETH; funded price, fee, royalty and seller minimum; fixed recipient | Separate token and collection candidate scopes with bounded pages |
 | Optional transferable NFT bid position | Explicit empty deduction policy | Zero supplied ETH; funded price, fee, royalty and seller minimum; current controller receives the NFT | Separate token and collection candidate scopes with bounded pages |
 | Reserved operation | No deductions; requires the committed target code and a readable matching Reserved grant | Exact exercise price; exact target value; explicit remainder beneficiary | Target resource scope and recorded executor, followed by terms and reservation validation |
+| NFT fee income right | No deductions | Current holder supplies zero ETH, collects assigned credits from bounded canonical sources and allocates available capital to a beneficiary | Fixed `incomeAccount()` lookup on the accepted fee policy |
+| NFT fee rate right | No deductions | Current holder supplies zero ETH and sets a default from zero through 100 bps for future activations | Fixed `rateAccount()` lookup on the accepted fee policy |
 
-NFT fee rate and recipient are immutable module constructor terms, also exposed in activation terms. The default deployment rate is 100 basis points; the constructor maximum is 100. Changing those terms requires a new module. The core has no fee.
+Each NFT trading module binds an `INFTFeePolicy` address and its income recipient immutably at deployment. The canonical `NFTFeeRights` policy starts at 100 basis points and exposes the fixed income account plus a bounded current default. A creator's `expectedFeeBps` must match that default exactly during activation, which saves `abi.encode(uint16 feeBps, address feeRecipient)` once. Quotes, fills, partial fills and delivery ownership resales use those saved terms for the account's lifetime. The module's `feeBps()` getter describes new activations; `viewOf(account)` describes the account's accepted rate. The core has no fee.
+
+`NFTFeeRights.initialize()` issues the Income and Rate NFTs atomically to the constructor's fixed initial owners. Both are ordinary `OwnerOnly` rights with no expiry or cancellation, and every successful exercise leaves them active. The Income holder selects up to 32 canonical sources per claim and credits the collected available capital to a beneficiary. The Rate holder can set a future default from zero through 100 basis points. Native asks and `buyAndExecute` apply to both. See [FEE_RIGHTS.md](FEE_RIGHTS.md) for the encodings, authentication and transfer semantics.
+
+Pending credits assigned to the income account and future fees remain attached to that account when its NFT changes hands. Credits already allocated to another beneficiary, including the previous holder's native sale proceeds, remain that beneficiary's property. There is no universal income index, guaranteed trading volume, minimum future fee, or administrator recovery path. The permissionless core remains available to alternative modules and fee policies.
 
 Ownership sale policies use a static call with a 500,000 gas limit and at most eight total payout entries, including zero amounts. Invalid, oversized or reverting results fail. Seller minimum proceeds applies to base proceeds after every deduction, even when the seller is also another payout beneficiary. Required royalties are queried with bounded gas and return data, validated and capped at price less the NFT fee.
 
@@ -113,6 +119,8 @@ The release promises supported resource lookups and bounded candidate enumeratio
 ## Immutability and later changes
 
 Each core and account commits its rules. A new compatible module can use the same core and collection. A change to common lifecycle, accounting or authority requires a new core and collection. Consumers opt in to those addresses explicitly. A website can show multiple generations without giving a new one authority over old positions.
+
+Changing the future NFT fee default is an explicitly committed operation under those fixed rules. It cannot change a module or policy address, the income account, the 100 bps ceiling, or any existing activation terms. Changing those bindings or the permitted authority requires a new deployment and explicit adoption.
 
 Migration uses permitted old exits and a new creation. Fixed beneficiary collateral, third party credits and binding commitments remain governed by their old terms. An immutable factory can continue creating old generation accounts after applications stop recommending it.
 

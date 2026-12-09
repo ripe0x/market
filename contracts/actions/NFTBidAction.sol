@@ -7,13 +7,14 @@ import {ActionAccount} from "../ActionAccount.sol";
 import {IMarket} from "../IMarket.sol";
 import {AccountState, ExecutionAccess} from "../MarketTypes.sol";
 import {NFTTradeBase} from "./NFTTradeBase.sol";
+import {INFTFeePolicy} from "../interfaces/INFTFeePolicy.sol";
 
 /// @notice A funded offer to buy eligible NFTs for its current controller. Sellers approve
 /// this module and execute their chosen account. The account allocates ETH credits; NFTs
 /// use callback free transferFrom. Resale of the bid position itself has no module payouts.
 /// The accepted collection must differ from the bound Market's action collection.
 contract NFTBidAction is NFTTradeBase {
-    bytes32 public constant SCHEMA_ID = keccak256("market.nft-bid.config.1");
+    bytes32 public constant SCHEMA_ID = keccak256("market.nft-bid.config.fee-terms.1");
     uint256 public constant MAX_PAGE_SIZE = 64;
 
     struct Schedule {
@@ -29,6 +30,7 @@ contract NFTBidAction is NFTTradeBase {
         uint256 tokenId;
         Schedule schedule;
         uint64 maxExecutions;
+        uint16 expectedFeeBps; // Activation requires this exact current rate.
     }
 
     struct BidView {
@@ -84,7 +86,7 @@ contract NFTBidAction is NFTTradeBase {
     event CandidateAdded(bytes32 indexed scope, address indexed account, uint256 revision);
     event CandidateRemoved(bytes32 indexed scope, address indexed account, uint256 revision);
 
-    constructor(IMarket market_, uint16 feeBps_, address feeRecipient_) NFTTradeBase(market_, feeBps_, feeRecipient_) {}
+    constructor(IMarket market_, INFTFeePolicy feePolicy_) NFTTradeBase(market_, feePolicy_) {}
 
     function configOf(address account) external view returns (Config memory) {
         return abi.decode(_read(account).config(), (Config));
@@ -101,8 +103,7 @@ contract NFTBidAction is NFTTradeBase {
         v.remaining = _remaining(account, v.config);
         v.capital = a.availableCapital();
         v.currentPrice = priceAt(v.config.schedule, block.timestamp);
-        v.feeBps = feeBps;
-        v.feeRecipient = feeRecipient;
+        (v.feeBps, v.feeRecipient) = _decodeFeeTerms(a.activationTerms());
         v.scope = scopeOf[account];
     }
 
@@ -112,8 +113,9 @@ contract NFTBidAction is NFTTradeBase {
     function quoteExecution(address account, uint256 tokenId) external view returns (ExecutionQuote memory q) {
         ActionAccount a = _read(account);
         Config memory c = abi.decode(a.config(), (Config));
-        q.deductions = _deductions(c.nft, tokenId, priceAt(c.schedule, block.timestamp));
-        _validPayout(account, feeRecipient, q.deductions.fee);
+        (uint16 committedRate, address committedRecipient) = _decodeFeeTerms(a.activationTerms());
+        q.deductions = _deductions(c.nft, tokenId, priceAt(c.schedule, block.timestamp), committedRate);
+        _validPayout(account, committedRecipient, q.deductions.fee);
         _validPayout(account, q.deductions.royaltyTo, q.deductions.royalty);
         q.active = a.isActive();
         q.started = block.timestamp >= c.schedule.startTime;
@@ -139,8 +141,9 @@ contract NFTBidAction is NFTTradeBase {
                 || (c.anyToken && c.tokenId != 0)
         ) revert InvalidConfig();
         if (address(c.nft) == address(market)) revert IneligibleToken();
+        terms = _snapshotFee(c.expectedFeeBps);
         _add(account, scopeFor(c.nft, c.anyToken, c.tokenId));
-        return _feeTerms();
+        return terms;
     }
 
     /// @param input abi.encode(uint256 tokenId, uint256 minProceeds, address proceedsTo).
@@ -164,11 +167,12 @@ contract NFTBidAction is NFTTradeBase {
         (bool known, address owner) = _ownerOf(c.nft, tokenId);
         if (!known || owner != actor) revert NotAuthorized();
 
-        Deductions memory d = _deductions(c.nft, tokenId, priceAt(c.schedule, block.timestamp));
+        (uint16 committedRate, address committedRecipient) = _decodeFeeTerms(terms);
+        Deductions memory d = _deductions(c.nft, tokenId, priceAt(c.schedule, block.timestamp), committedRate);
         if (a.availableCapital() < d.price) revert InsufficientFunding();
         if (d.proceeds < minProceeds) revert BelowMinimumProceeds(d.proceeds, minProceeds);
         _validPayout(address(a), proceedsTo, d.proceeds);
-        _validPayout(address(a), feeRecipient, d.fee);
+        _validPayout(address(a), committedRecipient, d.fee);
         _validPayout(address(a), d.royaltyTo, d.royalty);
         address recipient = a.controller();
         if (recipient == actor) revert InvalidRecipient();
@@ -180,7 +184,7 @@ contract NFTBidAction is NFTTradeBase {
         if (complete) _remove(address(a));
         _credit(a, proceedsTo, d.proceeds);
         _credit(a, d.royaltyTo, d.royalty);
-        _credit(a, feeRecipient, d.fee);
+        _credit(a, committedRecipient, d.fee);
         c.nft.transferFrom(actor, recipient, tokenId);
         (known, owner) = _ownerOf(c.nft, tokenId);
         if (!known || owner != recipient) revert DeliveryFailed();

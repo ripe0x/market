@@ -1,13 +1,14 @@
 # Market: project instructions
 
-The first canonical release candidate is Market `1.0.0`, an immutable onchain market for authorized contract actions. `Market` combines the factories, separate right and offer provenance registries, and ERC721 ledger. `ActionAccount` holds the immutable right commitment, native ownership offer, phase boundaries, credits and frozen recovery policy. `OfferAccount` holds ordinary funded conditions with a fixed maker and recipient, protected credits and maker recovery; completion alone mints its receipt. `IActionModule` and `IOfferModule` define distinct authenticated callbacks. Read `README.md`, then `docs/market/README.md`, `docs/market/SPEC.md`, `docs/market/OFFERS.md`, `docs/market/MODULES.md`, `docs/market/SECURITY.md`, `docs/market/STATUS.md` and `docs/DECISIONS.md`.
+The first canonical release candidate is Market `1.0.0`, an immutable onchain market for authorized contract actions. `Market` combines the factories, separate right and offer provenance registries, and ERC721 ledger. `ActionAccount` holds the immutable right commitment, native ownership offer, phase boundaries, credits and frozen recovery policy. `OfferAccount` holds ordinary funded conditions with a fixed maker and recipient, protected credits and maker recovery; completion alone mints its receipt. `IActionModule` and `IOfferModule` define distinct authenticated callbacks. `NFTFeeRights` uses two ordinary rights for assigned income and the bounded NFT fee default offered to future accounts; existing accounts retain their accepted activation terms. Read `README.md`, then `docs/market/README.md`, `docs/market/SPEC.md`, `docs/market/OFFERS.md`, `docs/market/FEE_RIGHTS.md`, `docs/market/MODULES.md`, `docs/market/SECURITY.md`, `docs/market/STATUS.md` and `docs/DECISIONS.md`.
 
 Canonical contracts live under `contracts/`, with current scripts, examples, tests and documentation under their `market/` paths. The older source and deployment records remain historical experiments. They are not the canonical release graph. Preserve historical decisions and the source snapshots to which they apply. Contract names occur in both historical and canonical source, so use full source selectors when deploying or inspecting artifacts.
 
 ## Layout
 
 * `contracts/`: `Market`, `ActionAccount`, fixed `PayoutRelay`, bounded static calls, shared types and interfaces.
-* `contracts/actions/`: shared callback authentication and immutable NFT economics; NFT delivery, funded bids and reserved operations.
+* `contracts/actions/`: shared callback authentication, NFT delivery, funded bid positions, reserved operations and native NFT income and rate permissions.
+* `contracts/interfaces/INFTFeePolicy.sol`, `contracts/nft/`: the narrow current fee interface and shared validation of accepted NFT economics. Modules pin their policy and income recipient; each account snapshots the exact rate it accepts.
 * `contracts/reservations/`: executor consent, generic reservation bookkeeping and optional discovery. The historical helper remains at its original path.
 * `contracts/metadata/`: immutable canonical metadata with the narrow `IAddressArtwork.svg(address)` interface. The Market deployment binds `periphery/RepriseRenderer.sol`; the original `ScoreRenderer` remains compatible.
 * `examples/market/`: a non-NFT resource with target enforced reservations and an independent onchain consumer.
@@ -25,6 +26,7 @@ Canonical contracts live under `contracts/`, with current scripts, examples, tes
 4. Every change to authority, settlement or money handling needs a focused test, including a hostile case. Fix the design rather than the test when a test exposes a problem.
 5. Keep `docs/market/STATUS.md` accurate and preserve the historical `docs/STATUS.md` record: what was run, the result, and what remains unverified. Never call the contracts safe or audited.
 6. No mainnet deployment, funded signing, real-asset transactions or paid services without the owner's explicit approval.
+7. Keep NFT fee changes within the explicitly authorized Rate right: zero through 100 bps for future activations only. Require exact `expectedFeeBps` consent and use saved activation terms in every existing account quote, fill and delivery resale. The Income right may collect only assigned credits and unallocated capital through its bounded source path. Protected beneficiary credits and native sale proceeds never become claimable income. Neither right introduces a core administrator or universal rescue.
 
 ## Commands
 

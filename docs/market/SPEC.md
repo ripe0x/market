@@ -4,7 +4,7 @@
 
 Date: December 9, 2026.
 
-This specification describes the first canonical Market release, `1.0.0`. The implementation lives under `contracts/`, with current examples, tests and scripts under their `market/` paths. It includes the approved audit corrections, canonical naming decision and separation of action rights from ordinary funded offers. [STATUS.md](STATUS.md) records actual execution evidence; this specification defines the required behavior.
+This specification describes the first canonical Market release, `1.0.0`. The implementation lives under `contracts/`, with current examples, tests and scripts under their `market/` paths. It includes the approved audit corrections, canonical naming decision, separation of action rights from ordinary funded offers, and native NFT income and rate permissions. [STATUS.md](STATUS.md) records actual execution evidence for named snapshots; this specification defines the required behavior. Earlier review does not establish coverage for later source changes.
 
 Sections describing token ownership, acquisition, holder policies and reserved purchase budgets apply to `ActionAccount`. Ordinary `OfferAccount` semantics are specified in [Rights and funded offers](OFFERS.md), which is part of this specification. Both account kinds share protected beneficiary credits, immutable commitments and independently authenticated modules. An ordinary offer has no live ownership NFT.
 
@@ -62,14 +62,16 @@ The evolution policy is equally important: existing actions retain their origina
 | D19 | Use a separate maker-controlled offer account for ordinary funded conditions. The actual factory caller is its immutable maker; the resolved delivery recipient is fixed. |
 | D20 | Mint one collectible receipt to the maker only when an ordinary offer completes. Receipt transfers do not change capital, cancellation authority or beneficiary credits. |
 | D21 | Deploy `NFTBidOffer` as the default funded NFT bid module. Keep `NFTBidAction` available for the explicit transferable position use case. |
+| D22 | Represent assigned NFT income and bounded future fee setting as two ordinary, perpetual `OwnerOnly` Market rights. Keep their module, canonical accounts, rate ceiling and authority rules fixed. |
+| D23 | Require exact fee consent at NFT account activation and preserve the accepted rate and recipient for the account's entire lifetime. A Rate right exercise changes only the default for future activations. |
 
 ### Initial scope
 
-The first release includes ETH settlement for native ownership purchases, separate NFT delivery and ordinary funded bid modules, a reserved operation module, typed discovery, and a concrete non-NFT consumer example. The transferable bid position module is optional. Test fixtures also exercise fixed beneficiary collateral recovery and interface-only offer composition.
+The first release includes ETH settlement for native ownership purchases, separate NFT delivery and ordinary funded bid modules, a reserved operation module, native NFT income and rate rights, typed discovery, and a concrete non-NFT consumer example. The transferable bid position module is optional. Test fixtures also exercise fixed beneficiary collateral recovery and interface-only offer composition.
 
 The general action model can support other assets and operations through modules. That does not require a generic core ledger for every token standard or settlement currency.
 
-The following are outside this release: native auctions, native price curves, ERC20 ownership purchase settlement, global enumeration of every action, automatic best offer selection, arbitrary account upgrades, generic custody graphs, universal migration, a protocol fee switch, governance, or a required protocol token.
+The following are outside this release: native auctions, native price curves, ERC20 ownership purchase settlement, global enumeration of every action or income source, automatic best offer selection, arbitrary account upgrades, generic custody graphs, universal migration, a core protocol fee switch, general governance, or a required protocol token.
 
 The funded bid module's price schedule governs its NFT acquisition operation. Native ownership asks remain fixed.
 
@@ -90,6 +92,9 @@ The funded bid module's price schedule governs its NFT acquisition operation. Na
 | Closing holder | The token owner captured when the action enters a terminal state. It never changes afterward. |
 | ETH recovery beneficiary | The party entitled to unallocated ETH after closure under the action's immutable recovery policy. |
 | Credit beneficiary | The party to whom a recorded ETH credit is owed. Credits are independent of ownership and recovery policy. |
+| Income right | The perpetual permission to collect credits assigned to the canonical income account and allocate its available capital. |
+| Rate right | The perpetual permission to set the NFT fee default offered to new accounts, within an immutable 100 bps ceiling. |
+| Accepted NFT fee | The rate and recipient saved in an account's activation terms after exact creator consent; every fee charged by that account uses this tuple. |
 | Acquisition price | The gross amount paid to acquire ownership of the action. |
 | Execution value | The explicitly designated ETH supplied for the underlying operation. |
 | Execution capital | ETH available to module execution after protected credits and any in-flight reserved budget are excluded. |
@@ -137,7 +142,7 @@ There is no owner or issuer arbitrary call path. Modules use ordinary calls thro
 
 ### 3.3 Modules
 
-Modules authenticate accounts against an accepted immutable Market and their own binding. Mutable state is keyed by account. They implement operation specific behavior, typed views, and their native ownership sale policy.
+Modules authenticate accounts against an accepted immutable Market and their own binding. Operation state such as fill counts is keyed by account. They implement operation specific behavior, typed views, and their native ownership sale policy. `NFTFeeRights` additionally maintains the bounded default for future NFT activations, controlled only through its fixed Rate account. Trading modules bind that policy and its income recipient at construction and snapshot accepted fee terms for each new account.
 
 Canonical Market membership proves that an account uses that core's rules. It does not certify that an arbitrary module is useful, immutable in all dependencies, or economically sound. Consumers explicitly choose the modules they support.
 
@@ -422,7 +427,7 @@ For a direct `execute`, the module receives the caller's exact `msg.value` as su
 
 Credits belong to named beneficiaries independently of action ownership. They survive transfers, completion, cancellation, expiry, receipt transfer, and version replacement.
 
-Reject nonzero credits to zero, the paying account itself or its canonical payout relay. A liability owed to the account itself can otherwise be released back into the same balance and become execution capital without an independent creditor's decision. The relay has no authority to claim or redirect a liability and rejects payments to itself. Fixed ETH recovery, positive immutable NFT fee configuration and ownership destinations also reject that relay. Excluding it from ownership prevents HolderAtClose from resolving recovery to that unusable beneficiary. Zero amount entries create no liability. Credits to other Market accounts remain allowed.
+Reject nonzero credits to zero, the paying account itself or its canonical payout relay. A liability owed to the account itself can otherwise be released back into the same balance and become execution capital without an independent creditor's decision. The relay has no authority to claim or redirect a liability and rejects payments to itself. Fixed ETH recovery, positive accepted NFT fee terms and ownership destinations also reject that relay. Excluding it from ownership prevents HolderAtClose from resolving recovery to that unusable beneficiary. Zero amount entries create no liability. Credits to other Market accounts remain allowed.
 
 When beneficiaries overlap with the seller, buyer, or other payout recipients, add amounts to the existing ledger. Never overwrite prior credits.
 
@@ -522,10 +527,14 @@ The following economic terms describe the default modules and the separately ava
 | NFTBidAction fill | Does not acquire the bid position | Funded NFT purchase price, module fee, royalty, and minimum seller proceeds |
 | ReservedAction ownership resale | No ownership sale charge by default | Separate committed exercise price |
 | ReservedAction exercise | Does not add an acquisition charge | Exact exercise price, exact target call value, remainder credited under the module's declared payee rule |
+| NFTFeeRights income permission | No ownership sale charge | Zero supplied ETH; collect assigned credits from bounded sources and credit available capital to a selected beneficiary |
+| NFTFeeRights rate permission | No ownership sale charge | Zero supplied ETH; set the default for future NFT activations within zero through 100 bps |
 
-First party NFT trading has a default and maximum rate of 100 basis points. Rate and recipient are immutable module constructor terms, also exposed in activation terms. Changing these terms requires a new module address on the compatible core.
+The canonical NFT fee policy starts with a 100 basis point default and has an immutable 100 bps ceiling. Every trading module permanently binds the `INFTFeePolicy` address and its income recipient in its constructor. The canonical policy's Rate NFT holder may select a future default from zero through 100 bps. A creator supplies `expectedFeeBps` in module config, and activation requires an exact match. It snapshots `abi.encode(uint16 feeBps, address feeRecipient)` once before NFT custody calls. A changed rate, even a lower one, causes activation to revert until the creator explicitly accepts it.
 
-The deployment has no mutable FeeConfig. This preserves a fee free core while making each issued action's relevant module fee terms fixed. The fee free resale of a bid or reserved position is an explicit choice; the core must not silently apply the NFT delivery fee to all action ownership transfers.
+Every existing account uses its accepted activation terms for all subsequent fee quotes, partial fills and delivery ownership resales, independently of the policy's later default or availability. Funding, ownership transfers and changes in the default do not replace the tuple. `feeBps()` on a trading module reports the current default for new accounts; `viewOf(account)` reports that account's accepted terms. Changing module logic, policy binding, income destination or the ceiling requires a new deployment and explicit adoption.
+
+The core remains fee free. The Income and Rate permissions are defined by an ordinary immutable module, with no core fee switch or upgrade authority. Resale of a bid position, reserved position or fee right has no module deduction. Users remain free to choose other modules and policies on the same core. No trading volume or future income is promised, and the Rate holder may set future fees to zero.
 
 ### 10.2 NFTDeliveryAction
 
@@ -557,7 +566,7 @@ On fill, authenticate the original actor, validate token eligibility, funding, d
 
 Complete after the final permitted fill. Partial fills invalidate a native ownership ask. Replenishing capital does not.
 
-Reject both specific token and collection bids on the bound Market's ownership collection, including completed receipts. Generic NFT criteria do not describe a live action's remaining capital, capacity or external permissions. Native ownership asks continue to serve live positions. Any later capability bid must define the economic conditions it accepts. Other generations are external collections and receive no implicit capability validation. The initial bid configuration contains no minimum action lifetime field; its encoding is identified by `market.nft-bid.config.1`.
+Reject both specific token and collection bids on the bound Market's ownership collection, including completed receipts. Generic NFT criteria do not describe a live action's remaining capital, capacity or external permissions. Native ownership asks continue to serve live positions. Any later capability bid must define the economic conditions it accepts. Other generations are external collections and receive no implicit capability validation. The bid configuration includes exact `expectedFeeBps` consent and contains no minimum action lifetime field; its encoding is identified by `market.nft-bid.config.fee-terms.1`.
 
 Native ownership resale of the bid position uses the empty payout policy by default. It does not apply a royalty for an NFT that has not yet been purchased. An ownership quote does not certify available capital, remaining fills or immediate fillability. Underfunded or future bids can remain valid positions. A consumer purchasing for particular funding or capacity conditions checks those conditions atomically with acquisition.
 
@@ -593,6 +602,20 @@ An issuer commits collateral with FixedBeneficiary ETH recovery, a holder may ac
 
 This is a verification fixture for the generic architecture. It does not require shipping a new financial product in the initial production deployment.
 
+### 10.6 NFTFeeRights
+
+`NFTFeeRights(IMarket market, uint16 initialFeeBps, address incomeOwner, address rateOwner)` fixes the Market and initial owners. Its permissionless `initialize()` issues exactly two ordinary accounts atomically to those owners. Activation requires self issuance during the expected phase, canonical provenance, the exact role, fixed owner and complete lifecycle policy. Additional externally created accounts cannot obtain either authority. `currentFee()` remains unavailable until both accounts have been initialized.
+
+The two config encodings are `abi.encode(Role.Income)` and `abi.encode(Role.Rate)`, enum values zero and one, under schema `market.nft-fee-rights.config.1`. Their activation terms encode the role and maximum rate. Both use `OwnerOnly`, deadline zero, cancellation disabled, zero activation funding and `HolderAtClose` with a zero fixed beneficiary. Every valid execution returns `complete == false`. There is no terminal release or administrator reassignment.
+
+The Income role takes `abi.encode(address recipient, uint256 minimumAmount, address[] sources)` with zero supplied ETH. It accepts at most 32 entries that are canonical action or offer accounts from this Market, excluding itself. Through the authenticated income account it calls only `withdrawCredit(incomeAccount)` on each source, receiving only credits already assigned to that account. It then requires available capital to meet the minimum and allocates all of it as a protected beneficiary credit. Zero, the income account and the canonical relay are invalid beneficiaries. An empty source list can allocate capital already received; duplicate sources are harmless after their first withdrawal. All effects revert if any source or the minimum check fails. The beneficiary later uses the ordinary credit withdrawal API.
+
+Pending credits assigned to the income account, capital already received but not allocated, and future assigned fees remain attached to its NFT across ownership transfers. Credits already allocated to a beneficiary remain that beneficiary's property, including the prior holder's native sale proceeds and any acquisition refund. Those liabilities never become claimable income. There is no universal source registry or aggregate income guarantee; claims name a bounded set of sources.
+
+The Rate role takes `abi.encode(uint16 newFeeBps)` with zero supplied ETH and changes only the future default within zero through 100 bps. It cannot change an existing account's activation terms, the income destination, the ceiling, module code or policy bindings. Income and Rate can have different owners, so an income purchaser accepts the separate rate authority and the possibility of a zero future default.
+
+Both roles use ordinary native asks, transfer rules and `buyAndExecute`. Their inherited native sale policy has no deductions. Successful execution invalidates the previous ask, even though the permission remains active. A buyer may atomically acquire and collect with a minimum amount, or acquire and set a new future default. Their holder has no generic account call, token approval, asset rescue or universal migration path. The complete integration reference is [FEE_RIGHTS.md](FEE_RIGHTS.md).
+
 ## 11. Readable commitments and typed views
 
 Core structural reads must remain available without executing arbitrary module or renderer code.
@@ -608,6 +631,7 @@ Typed module views must expose meaningful operation facts:
 | NFT delivery | Collection, token ID, custody, delivery restrictions, fee terms, royalty policy, and ownership quote |
 | NFT bid | Collection, token criteria, price schedule, remaining fills, available capital, eligibility, gross price, deductions, and net seller proceeds |
 | Reservation | Target, committed operation, reservation state, exercise price, target value, deadline, access mode, payee rule and target code match |
+| NFT fee rights | Fixed income and rate accounts, initial owners, initialized flag, current future default, immutable ceiling and source limit, plus each account's committed role and native ask |
 
 Reservation scope discovery starts with the target resource. The target derives its scope, and `accountForScope(target, scope)` validates the current executor. `ReservationView` does not expose a reverse scope lookup.
 
@@ -619,7 +643,7 @@ Interface identifiers describe decodable interfaces, not trustworthy economic be
 
 ### External token compatibility
 
-Retain ERC721, ERC165, metadata, and ERC4906 behavior in the merged ledger. Keep royalty advertisement as a separate module read interface, with an explicit zero-royalty implementation in ActionBase. NFT delivery advertises its declared underlying royalty; the initial bid and reservation modules advertise zero for their ownership tokens. A completed receipt advertises zero.
+Retain ERC721, ERC165, metadata, and ERC4906 behavior in the merged ledger. Keep royalty advertisement as a separate module read interface, with an explicit zero-royalty implementation in ActionBase. NFT delivery advertises its declared underlying royalty; the bid, reservation and fee rights modules advertise zero for their ownership tokens. A completed receipt advertises zero.
 
 Market's ERC2981 adapter validates and bounds the answer, caps it at the requested price, and fails explicitly when a required answer is unavailable or malformed. A failed module query does not become a zero royalty answer. Native settlement uses its own mandatory payout policy, which also includes module fees and seller constraints. Royalty advertisement alone does not enforce payment in an outside venue.
 
@@ -672,6 +696,10 @@ Do not maintain a global best pointer. Consumers may choose the best acceptable 
 A target scope may point to an executor from any generation. A consumer accepts only the core and module versions it supports. Unknown versions return unsupported instead of inheriting trust from a mutable latest-version directory.
 
 Public discovery claims must remain precise: supported resource lookups and bounded candidate enumeration are provided; cheap global search, complete enumeration of arbitrary third party semantics, and universally optimal pricing are not.
+
+### 12.6 Fee permission lookup
+
+An accepted `NFTFeeRights` address provides fixed `incomeAccount()` and `rateAccount()` lookups after initialization. A consumer authenticates the returned account's Market membership, module, issuer, role config and lifecycle policy, then reads its current holder and native ask. Interface support alone does not authenticate an arbitrary policy address. The fixed permission lookup does not enumerate every source owing income; source credits remain individually readable through `creditOf(incomeAccount)`.
 
 ## 13. Cleanup and withdrawals
 
@@ -730,13 +758,13 @@ Each core generation fixes its account implementation, ownership rules, acquisit
 
 There is no upgradeable proxy, beacon, admin-editable module pointer, or runtime dependency on a recommended/latest core for existing action execution.
 
-Ordinary state changes remain possible under those fixed rules: ownership transfers, ask changes, execution, funding, credit withdrawal, and closure.
+Ordinary state changes remain possible under those fixed rules: ownership transfers, ask changes, execution, funding, credit withdrawal, closure, and an authorized Rate right exercise that selects a bounded default for future NFT activations. Existing fee commitments remain unchanged.
 
 ### 15.2 New modules
 
 New operation types, integrations, and module logic changes deploy at new addresses. A compatible module may use the existing core and collection. Existing accounts never switch to it automatically.
 
-First party modules should use immutable implementations and committed economics. A permissionless third party module may have mutable external assumptions; the core's provenance does not certify otherwise. Typed views and documentation must make supported dependency rules explicit.
+First party modules use immutable implementations and committed account economics. The canonical NFT fee policy has one explicitly bounded mutable default, exercised by its Rate account and accepted separately by each new account. Existing account terms never follow that changing default. A permissionless third party module may have other external assumptions; the core's provenance does not certify otherwise. Typed views and documentation must make supported dependency rules explicit.
 
 ### 15.3 New core
 
@@ -771,7 +799,7 @@ Applications can stop recommending an old generation and publish corrected deplo
 
 ### 15.6 Release manifest
 
-Publish chain ID, source revision, compiler and settings, Market/collection address, both account implementations, relay, default first party modules, renderer, runtime code hashes, interface and schema versions, and any mutable external assumptions. Include bytecode/source verification references and distinguish required contracts from optional modules and periphery.
+Publish chain ID, source revision, compiler and settings, Market/collection address, both account implementations, relay, default first party modules, renderer, runtime code hashes, interface and schema versions, and any mutable external assumptions. Include the fee policy, its fixed Income and Rate accounts, initial owners, initial default and ceiling, initialized state, and each trading module's policy and recipient binding. Include bytecode/source verification references and distinguish required contracts from optional modules and periphery.
 
 A release's stateful bindings must never be repointed in a way that silently changes an older release. Pure libraries and stateless renderers may be shared when their behavior and interface are fixed.
 
@@ -801,9 +829,9 @@ The deployed release uses the following source graph. Historical root source pat
 | `contracts/PayoutRelay.sol` | Exact stateless ETH forwarding |
 | `contracts/IMarket.sol`, `contracts/IActionModule.sol`, `contracts/MarketTypes.sol` | Core interface, module callbacks and common types |
 | `contracts/BoundedCall.sol`, `contracts/ActionMetadata.sol` | Bounded reads and shared lifecycle metadata |
-| `contracts/actions/` | Authenticated right module base, NFT delivery, optional transferable bids and reserved operations |
+| `contracts/actions/` | Authenticated right module base, NFT delivery, optional transferable bids, reserved operations and native NFT income and rate permissions |
 | `contracts/offers/`, `contracts/IOfferModule.sol`, `contracts/IOfferMarket.sol` | Ordinary offer modules and distinct authenticated callback interfaces |
-| `contracts/interfaces/`, `contracts/nft/` | Public integration and structural interfaces; shared immutable NFT economic rules |
+| `contracts/interfaces/`, `contracts/nft/` | Public integration, fee policy and structural interfaces; shared validation of accepted NFT economics |
 | `contracts/reservations/` | Reservation execution, exact executor consent, target bookkeeping and optional scope discovery |
 | `contracts/metadata/` | Immutable metadata adapter and address artwork interface |
 | `periphery/RepriseRenderer.sol` | Shared pure Reprise artwork dependency |
@@ -838,6 +866,9 @@ Contract names also exist in retained historical code. Build and inspection tool
 | I16 | Ordinary offer maker and recipient never change; its free terminal ETH remains the maker's regardless of receipt ownership. |
 | I17 | Ordinary offers have no live NFT. Completion mints exactly one receipt; cancellation and expiry mint none. |
 | I18 | Right and offer provenance are disjoint. First party callbacks authenticate the appropriate account kind and full callback context. |
+| I19 | Every NFT account's rate and recipient are fixed at activation after exact rate consent; later policy changes cannot alter its quotes, partial fills or delivery resale fees. |
+| I20 | Only the current controller of the exact canonical Rate account can change the future default, within zero through 100 bps. No role can replace policy, recipient or ceiling. |
+| I21 | Income collection can withdraw only credits assigned to the fixed income account and allocate only available capital. Previously allocated credits, native sale proceeds and acquisition refunds remain protected. |
 
 ### 18.2 Creation and authority cases
 
@@ -868,6 +899,9 @@ Contract names also exist in retained historical code. Build and inspection tool
 - A recipient refusing a later withdrawal preserves its credit and does not affect other beneficiaries' credits.
 - A relay never distributes unrelated ETH and cannot become an alternate account execution path.
 - Reservation ownership quotes and purchases require matching current grant terms, Reserved state and the committed target code.
+- NFT activation requires exact rate consent, and rate changes preserve all existing account quotes, partial fills and delivery ownership resale terms.
+- The fixed Income and Rate accounts can be sold and exercised through the ordinary native account paths without altering another beneficiary's credits.
+- Bounded income collection preserves existing credits and native sale proceeds, validates canonical source accounts and restores all source withdrawals when its minimum is unmet.
 
 ### 18.4 Recovery and receipt cases
 
@@ -893,6 +927,7 @@ Contract names also exist in retained historical code. Build and inspection tool
 7. **Compatible module release:** issue new accounts on a new module under the same core and prove old accounts still use the old module.
 8. **New core generation:** demonstrate explicit consumer opt-in and unchanged old commitments; a shared UI does not confer onchain trust.
 9. **Metadata failure:** exercise all required economic and structural paths with renderer failure.
+10. **Native fee rights:** initialize the fixed permissions, accrue real module fees, acquire and collect with a minimum, transfer the Rate permission and update the future default, then confirm old account fees and protected beneficiary credits remain unchanged.
 
 ### 18.6 Measurement and verification
 

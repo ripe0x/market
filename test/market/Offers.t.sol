@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {StaticFeePolicy} from "./helpers/StaticFeePolicy.sol";
+
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {IERC721Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
@@ -50,7 +52,7 @@ contract OffersTest is CoreBase {
         feeTo = makeAddr("offer module fee");
         royaltyTo = makeAddr("offer NFT royalty");
         nftRecipient = makeAddr("immutable NFT recipient");
-        bids = new NFTBidOffer(IOfferMarket(address(market)), 100, feeTo);
+        bids = new NFTBidOffer(IOfferMarket(address(market)), new StaticFeePolicy(100, feeTo));
         nft = new OfferNFT(royaltyTo);
         vm.prank(buyer);
         nft.setApprovalForAll(address(bids), true);
@@ -472,7 +474,7 @@ contract OffersTest is CoreBase {
         offer.fill(abi.encode(uint256(14), 0.94 ether, buyer));
         uint256 receiptId = _id(offer);
 
-        NFTDeliveryAction delivery = new NFTDeliveryAction(IMarket(address(market)), 100, feeTo);
+        NFTDeliveryAction delivery = new NFTDeliveryAction(IMarket(address(market)), new StaticFeePolicy(100, feeTo));
         vm.prank(issuer);
         market.approve(address(delivery), receiptId);
         CreateSpec memory spec = CreateSpec({
@@ -482,7 +484,7 @@ contract OffersTest is CoreBase {
             holderMayCancel: true,
             ethRecoveryMode: EthRecoveryMode.HolderAtClose,
             fixedEthRecoveryBeneficiary: address(0),
-            config: abi.encode(NFTDeliveryAction.Config(IERC721(address(market)), receiptId))
+            config: abi.encode(NFTDeliveryAction.Config(IERC721(address(market)), receiptId, 100))
         });
         vm.prank(issuer);
         ActionAccount sale = market.createAndList(spec, address(0), AskParams(2 ether, 0, 1.98 ether, ""));
@@ -524,7 +526,8 @@ contract OffersTest is CoreBase {
             anyToken: true,
             tokenId: 0,
             schedule: INFTBidOffer.Schedule(1 ether, 1 ether, 1_000_000, 1_000_000),
-            maxFills: maxFills
+            maxFills: maxFills,
+            expectedFeeBps: 100
         });
     }
 

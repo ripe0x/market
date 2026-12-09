@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {StaticFeePolicy} from "../../test/market/helpers/StaticFeePolicy.sol";
+
 import {Script, console} from "forge-std/Script.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {ERC721Royalty} from "@openzeppelin/contracts/token/ERC721/extensions/ERC721Royalty.sol";
@@ -101,8 +103,8 @@ contract Measure is Script {
         vm.deal(ISSUER, 100 ether);
         vm.deal(BUYER, 100 ether);
         market = new Market(address(0));
-        delivery = new NFTDeliveryAction(IMarket(address(market)), 100, FEE);
-        bids = new NFTBidOffer(IOfferMarket(address(market)), 100, FEE);
+        delivery = new NFTDeliveryAction(IMarket(address(market)), new StaticFeePolicy(100, FEE));
+        bids = new NFTBidOffer(IOfferMarket(address(market)), new StaticFeePolicy(100, FEE));
         nft = new MeasurementNFT(ROYALTY);
         for (uint256 i = 1; i <= 3; ++i) nft.mint(ISSUER, i);
         nft.mint(BUYER, 10);
@@ -208,7 +210,8 @@ contract Measure is Script {
                     anyToken: true,
                     tokenId: 0,
                     schedule: INFTBidOffer.Schedule(1 ether, 1 ether, 0, 0),
-                    maxFills: 2
+                    maxFills: 2,
+                    expectedFeeBps: 100
                 })
             )
         });
@@ -315,7 +318,7 @@ contract Measure is Script {
             holderMayCancel: true,
             ethRecoveryMode: EthRecoveryMode.HolderAtClose,
             fixedEthRecoveryBeneficiary: address(0),
-            config: abi.encode(NFTDeliveryAction.Config(IERC721(address(nft)), id))
+            config: abi.encode(NFTDeliveryAction.Config(IERC721(address(nft)), id, 100))
         });
     }
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {StaticFeePolicy} from "./helpers/StaticFeePolicy.sol";
+
 import {Test} from "forge-std/Test.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
@@ -57,7 +59,9 @@ contract RepriseMetadataTest is Test {
         renderer = new ActionsRenderer(address(artwork));
         scoreRenderer = new ActionsRenderer(address(score));
         market = new Market(address(renderer));
-        delivery = new NFTDeliveryAction(IMarket(address(market)), 100, makeAddr("Reprise fee recipient"));
+        delivery = new NFTDeliveryAction(
+            IMarket(address(market)), new StaticFeePolicy(100, makeAddr("Reprise fee recipient"))
+        );
         nft = new MetadataNFT();
         vm.prank(issuer);
         nft.setApprovalForAll(address(delivery), true);
@@ -190,7 +194,7 @@ contract RepriseMetadataTest is Test {
             holderMayCancel: true,
             ethRecoveryMode: EthRecoveryMode.HolderAtClose,
             fixedEthRecoveryBeneficiary: address(0),
-            config: abi.encode(NFTDeliveryAction.Config(nft, nftId))
+            config: abi.encode(NFTDeliveryAction.Config(nft, nftId, 100))
         });
         vm.prank(issuer);
         return market.create(spec, issuer);

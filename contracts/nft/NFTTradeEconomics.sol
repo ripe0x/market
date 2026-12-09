@@ -6,16 +6,18 @@ import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {BoundedCall} from "../BoundedCall.sol";
+import {INFTFeePolicy} from "../interfaces/INFTFeePolicy.sol";
 
-/// @notice Shared first party NFT fee and royalty rules. All functions are internal;
-/// using this library adds no deployed dependency or mutable economics contract.
+/// @notice Shared fee commitment validation and royalty rules for first party NFT modules.
 library NFTTradeEconomics {
     uint16 internal constant MAX_FEE_BPS = 100;
     uint256 private constant INTERFACE_GAS = 30_000;
     uint256 private constant ROYALTY_GAS = 200_000;
     uint256 private constant OWNER_GAS = 50_000;
+    uint256 private constant FEE_POLICY_GAS = 50_000;
 
     error InvalidFee();
+    error FeePolicyUnavailable();
     error InvalidRoyaltyInterface();
     error RoyaltyUnavailable();
     error InvalidRoyaltyRecipient();
@@ -25,6 +27,38 @@ library NFTTradeEconomics {
         if (feeBps > MAX_FEE_BPS || (feeBps != 0 && (feeRecipient == address(0) || feeRecipient == payoutRelay))) {
             revert InvalidFee();
         }
+    }
+
+    /// @notice Read the policy once for a new commitment. Existing accounts use their saved terms.
+    function currentFee(INFTFeePolicy policy, address payoutRelay)
+        internal
+        view
+        returns (uint16 feeBps, address recipient)
+    {
+        (bool ok, bytes memory data) =
+            BoundedCall.query(address(policy), abi.encodeCall(INFTFeePolicy.currentFee, ()), FEE_POLICY_GAS, 64);
+        if (!ok || data.length != 64) revert FeePolicyUnavailable();
+        uint256 rateWord;
+        uint256 recipientWord;
+        assembly ("memory-safe") {
+            rateWord := mload(add(data, 0x20))
+            recipientWord := mload(add(data, 0x40))
+        }
+        if (rateWord > type(uint16).max || recipientWord > type(uint160).max) revert FeePolicyUnavailable();
+        feeBps = uint16(rateWord);
+        recipient = address(uint160(recipientWord));
+        validateFee(feeBps, recipient, payoutRelay);
+    }
+
+    /// @notice Decode the exact fee commitment recorded during account activation.
+    function decodeFeeTerms(bytes memory terms, address payoutRelay)
+        internal
+        pure
+        returns (uint16 feeBps, address recipient)
+    {
+        if (terms.length != 64) revert InvalidFee();
+        (feeBps, recipient) = abi.decode(terms, (uint16, address));
+        validateFee(feeBps, recipient, payoutRelay);
     }
 
     function deductions(IERC721 nft, uint256 tokenId, uint256 price, uint16 feeBps)

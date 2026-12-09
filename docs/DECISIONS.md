@@ -1,5 +1,18 @@
 # Decisions
 
+## Native NFT income and rate permissions, 2026-12-09
+
+The owner authorized making Market's own module permissions tradable through the protocol and explicitly included changing the fee percentage. The first canonical release remains `1.0.0`. These decisions supersede D608's fixed module constructor rate for the current candidate while preserving its fee free core and fixed account economics. The earlier rows and their source snapshots remain historical records.
+
+| ID | Decision | Reason and boundary |
+| --- | --- | --- |
+| D632 | Add `NFTFeeRights` with one Income account and one Rate account, each an ordinary `OwnerOnly` Market right with no expiry, cancellation or completing execution. | The protocol's own useful permissions can be owned, sold and exercised through the same native asks and account paths as other actions. No privileged core token class or administrator API is required. |
+| D633 | Keep the initial NFT default at 100 bps and permit the Rate holder to select any future default from zero through 100. Require exact `expectedFeeBps` creator consent and save rate and recipient once in each trading account's activation terms. | The authorized rate permission remains meaningful while existing commitments stay fixed through partial fills, later funding and delivery ownership resales. Even a lower changed default requires fresh creator consent. Current policy availability is outside existing account fee calculation. |
+| D634 | Bind every trading module to an immutable policy address and income recipient. Issue both fee accounts atomically through permissionless initialization to owners fixed in the constructor and authenticate the actual canonical role accounts. | Ownership changes who may exercise the permission without replacing its code, recipient, ceiling or accepted economic terms. There is no second issuer, role reassignment or unrestricted policy administrator. |
+| D635 | Let the Income holder collect its account's assigned credits from at most 32 canonical action or offer sources per execution, then allocate available capital as a protected beneficiary credit subject to a minimum. | Pending and future assigned income travels with the right. Previously allocated beneficiary credits, native sale proceeds and purchase refunds remain protected. The bounded explicit source list avoids an unbounded income registry, and the fixed withdrawal selector supplies no arbitrary call path. |
+| D636 | Keep the Income and Rate permissions separate, with no volume guarantee, minimum future rate, universal rescue or required use by other modules. | Their owners can differ, the rate holder may choose zero, and alternative economics remain possible on the permissionless core. The permission's value depends on actual adoption and the income still assigned to its account. |
+| D637 | Identify the changed NFT configs with `market.nft-delivery.config.fee-terms.1`, `market.nft-bid-offer.config.fee-terms.1` and `market.nft-bid.config.fee-terms.1`; use `market.nft-fee-rights.config.1` for the role module. Require fresh evidence for the resulting source and deployment graph. | Exact fee consent changes ABI and bytecode. Earlier audit and deployment evidence remains tied to its named source; current status must record the new checks without rewriting old review or artwork snapshots. |
+
 ## Ordinary offers and explicit ownership, 2026-12-09
 
 The architecture reassessment distinguishes owning an action right from fulfilling an ordinary funded offer. This remains the first canonical Market release, `1.0.0`; it requires new build evidence and review before deployment.

@@ -34,7 +34,7 @@ A contract calling the factory is the maker. A contract calling `fill` is the ac
 
 ## Ordinary NFT bid journey
 
-The maker creates and funds an offer with `NFTBidOffer`. Its config specifies the collection, a single token or collection scope, a bounded price schedule and `maxFills`. The default module uses ETH and ERC721 NFTs; other condition and asset types belong in other modules.
+The maker creates and funds an offer with `NFTBidOffer`. Its config specifies the collection, a single token or collection scope, a bounded price schedule, `maxFills` and `expectedFeeBps`. Activation requires that exact fee rate from the module's immutable policy address and records the rate and fixed income account in activation terms. A different current rate, including a lower rate, requires the maker to submit a new accepted value. The default module uses ETH and ERC721 NFTs; other condition and asset types belong in other modules.
 
 A seller discovers a candidate using the module's bounded pages, authenticates its Market and module, reads the committed recipient and criteria, and obtains a current fill quote. Candidates are not promises of present fillability. Quotes do not reserve a price, token, funds or transaction ordering.
 
@@ -61,7 +61,9 @@ availableCapital = balance - totalCredits
 
 An offer has no acquisition transaction and no reserved acquisition budget. Its bound module can allocate credits only during filling. Module calls can spend only available capital. Terminal module cleanup carries zero ETH. There is no unrestricted maker call or universal asset sweep.
 
-The default NFT modules share strict royalty inspection, fee rounding, royalty capping and payout admission in an internal library. The library introduces no deployed dependency. The default fee is an immutable 100 basis points. The core charges no fee.
+The default NFT modules share strict royalty inspection, fee rounding, royalty capping and payout admission in an internal library. The library introduces no deployed dependency. The modules bind a separate immutable fee policy address and income recipient. The canonical policy starts at 100 basis points; its Rate NFT holder can set the default for new activations from zero through 100. Each offer retains its accepted fee tuple through all partial fills, later funding and terminal settlement. Current policy changes or unavailability do not replace that offer's saved terms. The core charges no fee.
+
+Fees are credited to the canonical policy's fixed income account. Its transferable Income NFT authorizes collection of credits assigned to that account. It grants no control over an offer's maker, delivery recipient, seller proceeds or remaining capital. The separate Rate NFT likewise cannot reprice an existing offer. These are ordinary action rights described in [FEE_RIGHTS.md](FEE_RIGHTS.md); sellers continue to fill an ordinary bid without acquiring either right.
 
 For gross price `p`, the module fee is `floor(p * feeBps / 10_000)`. The required royalty is capped at `p - fee`; seller base proceeds are the remainder. The seller's minimum applies to those base proceeds even if the seller is also the royalty or fee beneficiary.
 

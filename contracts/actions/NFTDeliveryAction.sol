@@ -9,16 +9,18 @@ import {IOfferMarket} from "../IOfferMarket.sol";
 import {IAccountMetadata} from "../interfaces/IAccountMetadata.sol";
 import {AccountState, ExecutionAccess, Payout, OwnershipQuote} from "../MarketTypes.sol";
 import {NFTTradeBase} from "./NFTTradeBase.sol";
+import {INFTFeePolicy} from "../interfaces/INFTFeePolicy.sol";
 
-/// @notice Delivery of one escrowed ERC721. Native account resale applies the fixed module
+/// @notice Delivery of one escrowed ERC721. Native account resale applies its activated
 /// fee and the collection's royalty. Delivery itself is free and uses transferFrom, without
 /// a receiver callback. The controller must choose a recipient capable of managing the NFT.
 contract NFTDeliveryAction is NFTTradeBase {
-    bytes32 public constant SCHEMA_ID = keccak256("market.nft-delivery.config.1");
+    bytes32 public constant SCHEMA_ID = keccak256("market.nft-delivery.config.fee-terms.1");
 
     struct Config {
         IERC721 nft;
         uint256 tokenId;
+        uint16 expectedFeeBps; // Activation requires this exact current rate.
     }
 
     struct DeliveryView {
@@ -40,7 +42,7 @@ contract NFTDeliveryAction is NFTTradeBase {
     event Delivered(address indexed account, address indexed recipient, address indexed nft, uint256 tokenId);
     event CustodyReleased(address indexed account, address indexed recipient, address indexed nft, uint256 tokenId);
 
-    constructor(IMarket market_, uint16 feeBps_, address feeRecipient_) NFTTradeBase(market_, feeBps_, feeRecipient_) {}
+    constructor(IMarket market_, INFTFeePolicy feePolicy_) NFTTradeBase(market_, feePolicy_) {}
 
     function configOf(address account) external view returns (Config memory) {
         return abi.decode(_read(account).config(), (Config));
@@ -56,8 +58,7 @@ contract NFTDeliveryAction is NFTTradeBase {
         address owner;
         (v.custodyKnown, owner) = _ownerOf(v.config.nft, v.config.tokenId);
         v.escrowed = v.custodyKnown && owner == account;
-        v.feeBps = feeBps;
-        v.feeRecipient = feeRecipient;
+        (v.feeBps, v.feeRecipient) = _decodeFeeTerms(a.activationTerms());
         v.closingHolder = a.closingHolder();
     }
 
@@ -84,13 +85,14 @@ contract NFTDeliveryAction is NFTTradeBase {
         _requirePolicies(a, ExecutionAccess.OwnerOnly);
         Config memory c = abi.decode(config, (Config));
         if (address(c.nft).code.length == 0) revert InvalidConfig();
+        terms = _snapshotFee(c.expectedFeeBps);
         _validateBacking(c);
         (bool known, address owner) = _ownerOf(c.nft, c.tokenId);
         if (!known || owner != a.issuer()) revert NotEscrowed();
         c.nft.transferFrom(owner, account, c.tokenId);
         (known, owner) = _ownerOf(c.nft, c.tokenId);
         if (!known || owner != account) revert NotEscrowed();
-        return _feeTerms();
+        return terms;
     }
 
     /// @param input abi.encode(address recipient). Zero supplied ETH is required.
@@ -147,7 +149,8 @@ contract NFTDeliveryAction is NFTTradeBase {
         (bool known, address owner) = _ownerOf(c.nft, c.tokenId);
         if (!known) revert DiscoveryUnavailable();
         if (owner != account) revert NotEscrowed();
-        Deductions memory d = _deductions(c.nft, c.tokenId, price);
+        (uint16 committedRate, address committedRecipient) = _decodeFeeTerms(a.activationTerms());
+        Deductions memory d = _deductions(c.nft, c.tokenId, price, committedRate);
         uint16 maxRoyaltyBps = 10_000;
         if (sellerTerms.length != 0) {
             if (sellerTerms.length != 32) revert InvalidSellerTerms();
@@ -156,10 +159,10 @@ contract NFTDeliveryAction is NFTTradeBase {
         }
         uint256 royaltyLimit = Math.mulDiv(price, maxRoyaltyBps, 10_000);
         if (d.royalty > royaltyLimit) revert RoyaltyAboveLimit(d.royalty, royaltyLimit);
-        _validPayout(account, feeRecipient, d.fee);
+        _validPayout(account, committedRecipient, d.fee);
         _validPayout(account, d.royaltyTo, d.royalty);
         payouts = new Payout[](2);
-        payouts[0] = Payout(feeRecipient, d.fee);
+        payouts[0] = Payout(committedRecipient, d.fee);
         payouts[1] = Payout(d.royaltyTo, d.royalty);
     }
 

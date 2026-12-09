@@ -1,15 +1,16 @@
 # Market module schemas and discovery
 
-The core has no NFT assumption. The default modules are NFT delivery, ordinary funded NFT bids and reserved operations. `NFTBidAction` remains an optional transferable bid position module. Right modules bind `IMarket` and advertise `IActionModule` and `IActionRoyalty`; ordinary offer modules bind `IOfferMarket` and advertise `IOfferModule`. Both authenticate their distinct canonical account kind. `SCHEMA_ID` identifies the config encoding. Interface support describes decodability; a consumer must still accept the actual implementation and external dependencies.
+The core has no NFT assumption. The default modules are NFT delivery, ordinary funded NFT bids, reserved operations and the two native permissions supplied by `NFTFeeRights`. `NFTBidAction` remains an optional transferable bid position module. Right modules bind `IMarket` and advertise `IActionModule` and `IActionRoyalty`; ordinary offer modules bind `IOfferMarket` and advertise `IOfferModule`. Both authenticate their distinct canonical account kind. `SCHEMA_ID` identifies the config encoding. Interface support describes decodability; a consumer must still accept the actual implementation and external dependencies.
 
 Each `SCHEMA_ID` is `keccak256` of the exact UTF-8 string below:
 
 | Module | Schema string |
 | --- | --- |
-| `NFTDeliveryAction` | `market.nft-delivery.config.1` |
-| `NFTBidOffer` | `market.nft-bid-offer.config.1` |
-| `NFTBidAction` | `market.nft-bid.config.1` |
+| `NFTDeliveryAction` | `market.nft-delivery.config.fee-terms.1` |
+| `NFTBidOffer` | `market.nft-bid-offer.config.fee-terms.1` |
+| `NFTBidAction` | `market.nft-bid.config.fee-terms.1` |
 | `ReservedAction` | `market.reserved-operation.config.1` |
+| `NFTFeeRights` | `market.nft-fee-rights.config.1` |
 
 ## Economic outcomes
 
@@ -22,24 +23,34 @@ In the table, the acquisition price is the account's native ask. The execution p
 | NFT bid, `ModuleControlled` | Buyer pays the ask, credited in full to the seller, and receives control of the position. This does not certify its current funding or capacity. | An eligible NFT owner supplies zero ETH. The account allocates the scheduled gross price from available capital to credits and delivers the NFT to its current controller. | Seller's chosen `proceedsTo` receives net proceeds; the module fee and required royalty go to their respective beneficiaries. | Remaining unallocated ETH belongs to the frozen closing holder. Filled NFTs have already gone to the controller; module cleanup removes the candidate entry. |
 | Reserved operation, `OwnerOnly` | Buyer pays the ask, credited in full to the seller, and receives the position. Quote and settlement require current recorded backing. | Controller supplies exactly `price`. The account forwards exactly `targetValue` to the committed target and requires consumption of the exact grant. | The issuer receives `price - targetValue`. | Unallocated ETH belongs to the frozen closing holder. Module cleanup asks the target to release the grant and reports its observed final state. |
 | Reserved operation, `ModuleControlled` | Buyer pays the ask, credited in full to the seller, and receives the position. Quote and settlement require current recorded backing. | Any actor satisfying the module and target conditions supplies exactly `price`; exactly `targetValue` reaches the target. | The controller at exercise receives `price - targetValue`. | The same holder recovery and target cleanup rules as the owner only mode apply. |
+| NFT income permission, `OwnerOnly` | Buyer pays the ask, credited in full to the seller, and receives the collection permission. | Controller supplies zero ETH and names a beneficiary, minimum amount and at most 32 canonical sources. The account collects its assigned source credits and remains active. | All available capital is credited to the selected beneficiary. Existing credits and reserved acquisition amounts are excluded. | No terminal path: no expiry, cancellation or completion. The bounded collection operation remains the income exit. |
+| NFT rate permission, `OwnerOnly` | Buyer pays the ask, credited in full to the seller, and receives the rate permission. | Controller supplies zero ETH and selects a future default from zero through 100 bps. Existing account terms remain fixed; the right remains active. | None. | No terminal path or general capital recovery. The account is issued with zero activation funding. |
 
 Native acquisition overpayment becomes a credit to the acquiring caller. `buyAndExecute` keeps that refund and the acquisition price separate from its explicit execution budget. Failed combined execution reverts acquisition and all associated effects. Existing credits survive every closure and remain excluded from unallocated ETH recovery.
 
 Successful settlement events describe credits or completed module operations. Receipt of a credited ETH payout is established by a successful withdrawal. Market's ERC2981 advertisement is a separate compatibility quote; native settlement uses the mandatory ownership sale policy and its full deductions. Outside venues decide whether to honor an advertised royalty.
 
+## NFT fee commitments
+
+Every NFT trading module takes an `INFTFeePolicy` in its constructor. The module permanently binds that policy address and the recipient returned during construction. `feeBps()` reads the policy's current default for a new activation. Each creation config includes `expectedFeeBps`, which must equal that default exactly. A changed rate causes activation to revert, even when the new rate is lower. The caller can read the new rate and explicitly accept it in a new request.
+
+Activation snapshots `abi.encode(uint16 feeBps, address feeRecipient)` before NFT custody calls. Every later quote, fill and delivery ownership sale reads that account's snapshot. Partial fills, later funding, ownership changes and repeated delivery ownership resales retain the accepted rate and recipient. Existing economic reads do not depend on another successful current policy query. `viewOf(account)` exposes the accepted fee; the module's `feeBps()` getter is not the fee of every account it has issued.
+
+The canonical policy is `NFTFeeRights`, initialized before the trading modules are constructed. Its starting default is 100 bps and its Rate NFT can change future defaults from zero through 100. Its income account never changes. The core permits alternative modules and policies; canonical membership alone does not certify them. The different NFT schema strings above identify the addition of exact fee consent to config.
+
 ## NFT delivery
 
-Constructor: `NFTDeliveryAction(IMarket market, uint16 feeBps, address feeRecipient)`.
+Constructor: `NFTDeliveryAction(IMarket market, INFTFeePolicy feePolicy)`.
 
-Config: `abi.encode(NFTDeliveryAction.Config(IERC721(nft), tokenId))`.
+Config: `abi.encode(NFTDeliveryAction.Config(IERC721(nft), tokenId, expectedFeeBps))`.
 
 Required core policies: `OwnerOnly`, holder cancellation enabled, `HolderAtClose`, zero fixed beneficiary. Activation checks that the issuer currently owns the configured NFT, uses that issuer's approval to the module to escrow it, then verifies custody. A configured NFT already sent to a prospective account cannot substitute for issuer origin. Unrelated ETH or NFTs at the address do not block issuance.
 
-Activation terms: `abi.encode(uint16 feeBps, address feeRecipient)`.
+Activation terms: `abi.encode(uint16 feeBps, address feeRecipient)`, accepted once under the exact fee consent above.
 
 Execution input: `abi.encode(address recipient)`. Supplied execution value must be zero. The recipient must be nonzero and different from the delivering account. The module calls the NFT from the account using `transferFrom`, verifies `ownerOf`, and completes. A recipient contract is responsible for managing received tokens; no ERC721 receiver callback is invoked by delivery.
 
-Native ownership sale terms: empty bytes means a maximum royalty of 10,000 basis points. Otherwise encode `abi.encode(uint16 maxRoyaltyBps)`, at most 10,000. Both the quote and settlement require a bounded `ownerOf` read confirming that the account still holds the configured NFT. An unavailable read or different owner fails the sale. The gross price pays the immutable module fee, the capped required royalty, and seller base proceeds. The account separately enforces `minSellerProceeds`. Native ownership purchase and delivery are separate operations, so there is no second fee when the holder executes delivery. Standalone purchase confirms present custody; only `buyAndExecute` can also require delivery to succeed in that same transaction.
+Native ownership sale terms: empty bytes means a maximum royalty of 10,000 basis points. Otherwise encode `abi.encode(uint16 maxRoyaltyBps)`, at most 10,000. Both the quote and settlement require a bounded `ownerOf` read confirming that the account still holds the configured NFT. An unavailable read or different owner fails the sale. The gross price pays the account's committed NFT fee, the capped required royalty, and seller base proceeds. The account separately enforces `minSellerProceeds`. Native ownership purchase and delivery are separate operations, so there is no second fee when the holder executes delivery. Standalone purchase confirms present custody; only `buyAndExecute` can also require delivery to succeed in that same transaction.
 
 Terminal cleanup: empty input returns the configured NFT to the frozen closing holder. That holder may encode another recipient. Anyone may trigger cleanup to the fixed closing holder. While the NFT is absent, repeated cleanup returns `abi.encode(false)`. If that same configured NFT later returns to the account, the frozen closing holder's entitlement still applies and cleanup can deliver it again. A failed ownership query is explicit. Cleanup never searches for or sweeps unrelated NFTs.
 
@@ -47,7 +58,7 @@ Typed reads:
 
 | Method | Result |
 | --- | --- |
-| `configOf(account)` | Collection and token ID |
+| `configOf(account)` | Collection, token ID and exact activation fee consent |
 | `viewOf(account)` | Config, lifecycle, active flag, custody known flag, escrow flag, fixed fees and closing holder |
 | `accountForToken(nft, tokenId)` | Matching active account derived from authoritative custody, including an unlisted account; zero for no match; failed ownership read reverts |
 | `quoteOwnershipSale(account, buyer)` | Native account ownership quote and required deductions |
@@ -58,9 +69,9 @@ This module refuses current-generation live action tokens, including expired tok
 
 ## Ordinary funded NFT bids
 
-Constructor: `NFTBidOffer(IOfferMarket market, uint16 feeBps, address feeRecipient)`.
+Constructor: `NFTBidOffer(IOfferMarket market, INFTFeePolicy feePolicy)`.
 
-Create through `Market.createOffer(OfferSpec(module, deadline, recipient, config))`. The maker is the actual factory caller; zero recipient resolves to the maker. Configuration is `abi.encode(INFTBidOffer.Config(nft, anyToken, tokenId, schedule, maxFills))`, using schema `market.nft-bid-offer.config.1`. Activation terms encode the immutable fee tuple. No live NFT is minted.
+Create through `Market.createOffer(OfferSpec(module, deadline, recipient, config))`. The maker is the actual factory caller; zero recipient resolves to the maker. Configuration is `abi.encode(INFTBidOffer.Config(nft, anyToken, tokenId, schedule, maxFills, expectedFeeBps))`, using schema `market.nft-bid-offer.config.fee-terms.1`. Activation terms encode the accepted fee tuple once. No live NFT is minted.
 
 Fill through `IOfferAccount.fill(abi.encode(tokenId, minProceeds, proceedsTo))` with zero supplied ETH. The authenticated actor must own the selected token and approve the module. Delivery goes to the fixed offer recipient, which must differ from that actor. The whole gross price is allocated into protected credits, and delivery is checked. The final permitted fill mints one collectible receipt to the maker. Cancellation and expiry do not mint receipts.
 
@@ -68,9 +79,9 @@ The module exposes `configOf`, `viewOf`, `quoteFill`, `fills`, `remaining`, `pri
 
 ## Optional transferable NFT bid positions
 
-Constructor: `NFTBidAction(IMarket market, uint16 feeBps, address feeRecipient)`.
+Constructor: `NFTBidAction(IMarket market, INFTFeePolicy feePolicy)`.
 
-Config uses schema `market.nft-bid.config.1` and encodes `NFTBidAction.Config` in this field order:
+Config uses schema `market.nft-bid.config.fee-terms.1` and encodes `NFTBidAction.Config` in this field order:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -79,12 +90,13 @@ Config uses schema `market.nft-bid.config.1` and encodes `NFTBidAction.Config` i
 | `tokenId` | `uint256` | Specific token; canonical zero for collection scope |
 | `schedule` | `Schedule` | `startPrice`, `endPrice`, `startTime`, `endTime` |
 | `maxExecutions` | `uint64` | Positive total fill capacity |
+| `expectedFeeBps` | `uint16` | Exact rate accepted when the account activates |
 
 Required policies: `ModuleControlled`, holder cancellation enabled, `HolderAtClose`, zero fixed beneficiary. Funding is available execution capital and can be replenished by direct ETH donations. The schedule interpolates linearly and clamps at the endpoints; `endTime` is the interpolation endpoint, not the account expiry. Fills independently require the start time to have arrived and the account to be active.
 
 Between the endpoints, let `elapsed = timestamp - startTime` and `duration = endTime - startTime`. Increasing schedules use `startPrice + floor((endPrice - startPrice) * elapsed / duration)`. Decreasing schedules use `startPrice - floor((startPrice - endPrice) * elapsed / duration)`. The mathematical price therefore rounds down while increasing and up while decreasing, in whole wei. Halfway from 10 to 13 wei the price is 11 wei; halfway from 13 to 10 wei it is 12 wei. A zero duration schedule uses `endPrice` at or after its start, and `startPrice` before it. The contract's `priceAt` and `quoteExecution` expose this exact rule.
 
-Activation terms are the same immutable fee tuple as delivery.
+Activation terms are the same accepted fee tuple as delivery and remain fixed through every partial fill and ownership transfer.
 
 Execution input: `abi.encode(uint256 tokenId, uint256 minProceeds, address proceedsTo)`. Supplied execution value must be zero. The actor must own the eligible token and approve this module. The current controller must differ from that actor, so a no-op self transfer cannot consume capacity as a purchase. The module validates funding and deductions, consumes capacity, creates protected credits for the whole gross price, moves the actor's token to the current controller, and verifies ownership. Failure restores capacity, credits and token state together. The final permitted fill completes; an earlier fill leaves the account active and invalidates its ownership ask.
 
@@ -108,6 +120,22 @@ The index stores current membership in an array. Insertion or swap-and-pop remov
 Completed fills remove themselves. Terminal cleanup or permissionless `prune(account)` removes canceled, completed or irrevocably expired entries. Cancellation itself does not call module cleanup, so a stale candidate can remain until pruned. Underfunded and not-yet-started bids remain members because their availability can change. Consumers inspect each candidate and apply their own price, capital, capacity, timing, ownership, approval and proceeds conditions. There is no sorting or best bid guarantee.
 
 The bound Market's entire ownership collection is rejected at activation, for both specific token and collection bids. This includes completed receipts. A token identifier and deadline cannot express the capital, remaining uses or target permissions a buyer expects from a live action. Native ownership asks continue to serve those positions. A future capability bid needs typed economic conditions; receipt bids would need an explicit collectible criterion or module. Other Market generations are external collections and receive no implicit capability validation.
+
+## Native NFT income and rate permissions
+
+Constructor: `NFTFeeRights(IMarket market, uint16 initialFeeBps, address incomeOwner, address rateOwner)`. The initial rate must be at most 100 bps. The owners are fixed, nonzero destinations other than the policy itself or the canonical payout relay.
+
+Anyone may call `initialize()` once. It creates both accounts atomically through ordinary `Market.create` calls and returns their addresses. The module accepts activation only from its own issuance sequence, with the expected role, actual canonical account, owner and complete policies. Calling the factory independently cannot create an additional authoritative fee right. `currentFee()` is unavailable until initialization completes.
+
+Config is `abi.encode(NFTFeeRights.Role.Income)` or `abi.encode(NFTFeeRights.Role.Rate)`, with enum values zero and one. Activation terms are `abi.encode(Role role, uint16 maximumFeeBps)`, where the maximum is 100. Both accounts use `OwnerOnly`, deadline zero, `holderMayCancel == false`, `HolderAtClose` with a zero fixed beneficiary, and zero activation funding. Both always return `complete == false`; neither has a release operation.
+
+Income input is `abi.encode(address recipient, uint256 minimumAmount, address[] sources)`. At most 32 entries may name canonical action or offer accounts from this Market, excluding the income account itself. Each call requests only that income account's `withdrawCredit` amount to itself. The operation then allocates all `availableCapital()` to the selected beneficiary and returns `abi.encode(uint256 creditedAmount)`. It enforces the minimum and rejects zero, the income account and the canonical relay as beneficiary. Empty source lists are allowed. All source transfers and allocations revert together on failure. The operation creates a protected credit; the beneficiary withdraws separately through the usual account API.
+
+Rate input is `abi.encode(uint16 newFeeBps)`, bounded from zero through 100. The operation updates the future default and returns `abi.encode(uint16 newFeeBps)`. Both roles require zero supplied ETH and the exact role account's current controller. ERC721 approval alone confers no execution authority.
+
+Typed reads are `incomeAccount()`, `rateAccount()`, `initialIncomeOwner()`, `initialRateOwner()`, `initialized()`, `feeBps()`, `MAX_FEE_BPS()`, `MAX_SOURCES()` and `currentFee()`. The last returns `(uint16 feeBps, address feeRecipient)` under `INFTFeePolicy`, which the module also advertises through ERC165. Inspect each returned account's canonical membership, binding, config, immutable policies and current native ask before acquiring it.
+
+Income rights transfer with pending credits assigned to their fixed account and future fees, subject to the accepted module rules and actual trading activity. Already allocated beneficiary credits and native sale proceeds remain separate liabilities. A claim can also allocate unallocated ETH previously received by the income account. The rate holder may set future defaults to zero. There is no minimum income, guaranteed volume, global income enumeration, administrator rescue or arbitrary account call path. Native ownership resale of both permissions uses the inherited empty payout policy. [FEE_RIGHTS.md](FEE_RIGHTS.md) provides the full integration and transfer semantics.
 
 ## Reserved operations
 
@@ -151,7 +179,7 @@ The consumer retains the historical receipt and records the initiating caller's 
 
 NFT queries use 30,000 gas per ERC165 check, 200,000 for a collection royalty and 50,000 for ownership. The core's separate module royalty advertisement allows 500,000. Delivery accepts only completed receipts from its bound Market, whose core royalty advertisement returns zero without calling a module. Reservation and scope reads use 100,000. Replies have exact bounded encodings. A failed required query is reported explicitly. A valid explicit lack of ERC2981 support means zero underlying royalty; malformed ERC165 support is not accepted as that declaration.
 
-A positive immutable NFT fee requires a recipient other than zero or the canonical payout relay. Positive execution and ownership payout quotes reject the paying account and that relay as well. Zero amount entries create no liability; unrelated action accounts remain valid payees.
+A current fee policy read is bounded to 50,000 gas and an exact 64 byte tuple. Rates above 100 bps or an invalid positive fee recipient fail. Every activation must preserve the module's constructor recipient binding and the caller's exact rate consent. Saved activation terms receive the same fee validation. Positive execution and ownership payout quotes reject the paying account and the canonical relay as well. Zero amount entries create no liability; unrelated action accounts remain valid payees.
 
 These NFT modules require the ERC721/ERC165 interaction model they document. A different token standard or permission system, including a legacy marketplace with its own transfer API, needs an appropriate module. The generic account can support those modules without rewriting NFT semantics into the core.
 

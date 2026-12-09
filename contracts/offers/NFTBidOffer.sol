@@ -10,6 +10,7 @@ import {IOfferAccount} from "../interfaces/IOfferAccount.sol";
 import {INFTBidOffer} from "../interfaces/INFTBidOffer.sol";
 import {AccountState} from "../MarketTypes.sol";
 import {NFTTradeEconomics} from "../nft/NFTTradeEconomics.sol";
+import {INFTFeePolicy} from "../interfaces/INFTFeePolicy.sol";
 import {OfferBase} from "./OfferBase.sol";
 
 /// @notice A funded offer to buy eligible NFTs for its fixed recipient. Sellers approve
@@ -17,10 +18,10 @@ import {OfferBase} from "./OfferBase.sol";
 /// callback free transferFrom. The offer has no transferable position while active.
 /// The accepted collection must differ from the bound Market's collection.
 contract NFTBidOffer is OfferBase, INFTBidOffer {
-    bytes32 public constant override SCHEMA_ID = keccak256("market.nft-bid-offer.config.1");
+    bytes32 public constant override SCHEMA_ID = keccak256("market.nft-bid-offer.config.fee-terms.1");
     uint256 public constant override MAX_PAGE_SIZE = 64;
     uint16 public constant override MAX_FEE_BPS = NFTTradeEconomics.MAX_FEE_BPS;
-    uint16 public immutable override feeBps;
+    INFTFeePolicy public immutable override feePolicy;
     address public immutable override feeRecipient;
     address private immutable _payoutRelay;
 
@@ -40,6 +41,8 @@ contract NFTBidOffer is OfferBase, INFTBidOffer {
     error InvalidInput();
     error InvalidPageSize();
     error InvalidFee();
+    error FeePolicyUnavailable();
+    error FeeRateChanged(uint16 expected, uint16 actual);
     error InvalidRoyaltyInterface();
     error RoyaltyUnavailable();
     error InvalidRoyaltyRecipient();
@@ -59,12 +62,17 @@ contract NFTBidOffer is OfferBase, INFTBidOffer {
     event CandidateAdded(bytes32 indexed scope, address indexed offer, uint256 revision);
     event CandidateRemoved(bytes32 indexed scope, address indexed offer, uint256 revision);
 
-    constructor(IOfferMarket market_, uint16 feeBps_, address feeRecipient_) OfferBase(market_) {
+    constructor(IOfferMarket market_, INFTFeePolicy feePolicy_) OfferBase(market_) {
         address relay = market_.payoutRelay();
-        NFTTradeEconomics.validateFee(feeBps_, feeRecipient_, relay);
-        feeBps = feeBps_;
-        feeRecipient = feeRecipient_;
+        (, address recipient) = NFTTradeEconomics.currentFee(feePolicy_, relay);
+        feePolicy = feePolicy_;
+        feeRecipient = recipient;
         _payoutRelay = relay;
+    }
+
+    /// @notice Current default for new offers. Existing offers retain their activation fee.
+    function feeBps() public view override returns (uint16 rate) {
+        (rate,) = _currentFee();
     }
 
     function supportsInterface(bytes4 interfaceId) external pure override returns (bool) {
@@ -87,8 +95,7 @@ contract NFTBidOffer is OfferBase, INFTBidOffer {
         v.remaining = _remaining(offer, v.config);
         v.capital = a.availableCapital();
         v.currentPrice = priceAt(v.config.schedule, block.timestamp);
-        v.feeBps = feeBps;
-        v.feeRecipient = feeRecipient;
+        (v.feeBps, v.feeRecipient) = _decodeFeeTerms(a.activationTerms());
         v.scope = scopeOf[offer];
     }
 
@@ -98,8 +105,9 @@ contract NFTBidOffer is OfferBase, INFTBidOffer {
     function quoteFill(address offer, uint256 tokenId) external view returns (OfferFillQuote memory q) {
         IOfferAccount a = _read(offer);
         Config memory c = abi.decode(a.config(), (Config));
-        q.deductions = _deductions(c.nft, tokenId, priceAt(c.schedule, block.timestamp));
-        _validPayout(offer, feeRecipient, q.deductions.fee);
+        (uint16 committedRate, address committedRecipient) = _decodeFeeTerms(a.activationTerms());
+        q.deductions = _deductions(c.nft, tokenId, priceAt(c.schedule, block.timestamp), committedRate);
+        _validPayout(offer, committedRecipient, q.deductions.fee);
         _validPayout(offer, q.deductions.royaltyTo, q.deductions.royalty);
         q.active = a.isActive();
         q.started = block.timestamp >= c.schedule.startTime;
@@ -124,8 +132,9 @@ contract NFTBidOffer is OfferBase, INFTBidOffer {
                 || (c.anyToken && c.tokenId != 0)
         ) revert InvalidConfig();
         if (address(c.nft) == address(market)) revert IneligibleToken();
+        terms = _snapshotFee(c.expectedFeeBps);
         _add(offer, scopeFor(c.nft, c.anyToken, c.tokenId));
-        return abi.encode(feeBps, feeRecipient);
+        return terms;
     }
 
     /// @param input abi.encode(uint256 tokenId, uint256 minProceeds, address proceedsTo).
@@ -149,11 +158,12 @@ contract NFTBidOffer is OfferBase, INFTBidOffer {
         (bool known, address owner) = NFTTradeEconomics.ownerOf(c.nft, tokenId);
         if (!known || owner != actor) revert NotAuthorized();
 
-        Deductions memory d = _deductions(c.nft, tokenId, priceAt(c.schedule, block.timestamp));
+        (uint16 committedRate, address committedRecipient) = _decodeFeeTerms(terms);
+        Deductions memory d = _deductions(c.nft, tokenId, priceAt(c.schedule, block.timestamp), committedRate);
         if (a.availableCapital() < d.price) revert InsufficientFunding();
         if (d.proceeds < minProceeds) revert BelowMinimumProceeds(d.proceeds, minProceeds);
         _validPayout(address(a), proceedsTo, d.proceeds);
-        _validPayout(address(a), feeRecipient, d.fee);
+        _validPayout(address(a), committedRecipient, d.fee);
         _validPayout(address(a), d.royaltyTo, d.royalty);
         address recipient = a.recipient();
         if (recipient == actor) revert InvalidRecipient();
@@ -165,7 +175,7 @@ contract NFTBidOffer is OfferBase, INFTBidOffer {
         if (complete) _remove(address(a));
         _credit(a, proceedsTo, d.proceeds);
         _credit(a, d.royaltyTo, d.royalty);
-        _credit(a, feeRecipient, d.fee);
+        _credit(a, committedRecipient, d.fee);
         c.nft.transferFrom(actor, recipient, tokenId);
         (known, owner) = NFTTradeEconomics.ownerOf(c.nft, tokenId);
         if (!known || owner != recipient) revert DeliveryFailed();
@@ -243,9 +253,29 @@ contract NFTBidOffer is OfferBase, INFTBidOffer {
         return false;
     }
 
-    function _deductions(IERC721 nft, uint256 tokenId, uint256 price) private view returns (Deductions memory d) {
+    function _snapshotFee(uint16 expectedFeeBps) private view returns (bytes memory) {
+        (uint16 rate, address recipient) = _currentFee();
+        if (rate != expectedFeeBps) revert FeeRateChanged(expectedFeeBps, rate);
+        return abi.encode(rate, recipient);
+    }
+
+    function _currentFee() private view returns (uint16 rate, address recipient) {
+        (rate, recipient) = NFTTradeEconomics.currentFee(feePolicy, _payoutRelay);
+        if (recipient != feeRecipient) revert InvalidFee();
+    }
+
+    function _decodeFeeTerms(bytes memory terms) private view returns (uint16 rate, address recipient) {
+        (rate, recipient) = NFTTradeEconomics.decodeFeeTerms(terms, _payoutRelay);
+        if (recipient != feeRecipient) revert InvalidFee();
+    }
+
+    function _deductions(IERC721 nft, uint256 tokenId, uint256 price, uint16 committedFeeBps)
+        private
+        view
+        returns (Deductions memory d)
+    {
         d.price = price;
-        (d.fee, d.royaltyTo, d.royalty, d.proceeds) = NFTTradeEconomics.deductions(nft, tokenId, price, feeBps);
+        (d.fee, d.royaltyTo, d.royalty, d.proceeds) = NFTTradeEconomics.deductions(nft, tokenId, price, committedFeeBps);
     }
 
     function _validPayout(address offer, address beneficiary, uint256 amount) private view {
