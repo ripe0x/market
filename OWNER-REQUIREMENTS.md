@@ -119,3 +119,22 @@ The owner identified this implementation as the canonical first release before p
 | ID | Acceptance outcome | Evidence location |
 | --- | --- | --- |
 | R35 | Publish the first canonical release as Market, version `1.0.0`. Use plain contract and interface names in `contracts/`, current scripts in `script/market/` and current documentation in `docs/market/`. Keep prior implementations, deployment records, review snapshots and artwork handoffs as historical records. Regenerate release evidence for the canonical names and identity domains. | D623 in [docs/DECISIONS.md](docs/DECISIONS.md), canonical source and [current verification](docs/market/STATUS.md) |
+
+## Ongoing commit publication, 2026-12-09
+
+The owner explicitly instructed: "please push all commits as you wrk on them."
+
+| ID | Acceptance outcome | Boundary |
+| --- | --- | --- |
+| R36 | Publish committed Market work to its corresponding GitHub review branch as work proceeds, including completed implementation, documentation and verification commits. This is standing authorization; do not ask again for each push. | Supersedes R20's separate push approval gate for this ongoing project work. Merging into main, funded signing, public deployment, real asset transactions and production cutover retain their existing separate authorization requirements. |
+
+Use the connected `ripe0x` GitHub account for this repository. If command line write credentials are unavailable, publish through the supported GitHub connector and verify the exact file tree. Preserve original local commits and explicitly record any changed commit identity caused by publication metadata. Do not silently relabel validation or review evidence as a different implementation.
+
+## Native permissions and internal design confirmation, 2026-12-09
+
+The latest permission implementation follows the owner's instruction that the protocol should embody tradable permissions itself, explicitly including changing the fee percentage. D632 through D637 record that implementation direction. The owner subsequently said: "no, i want to confirm the design and do another full review internally first," and asked to confirm the EIP and ERC721 versus ERC1155 decisions and their rationale.
+
+| ID | Acceptance outcome | Boundary |
+| --- | --- | --- |
+| R37 | Represent assigned NFT module income and the bounded future fee default as separate, ordinary, reusable Market rights. Existing trading accounts retain their exact accepted fee terms. | Supersedes R32's immutable constructor rate for future activations only. The zero through 100 bps ceiling, fixed income account, fee free core and existing commitments remain fixed. D632 through D637 describe the implemented candidate, which remains subject to the requested renewed review. |
+| R38 | Confirm the complete design and conduct another full internal review before advancing deployment preparation. Include architecture, authority, accounting, economics, lifecycle, composition, standards and alignment with the posted tweet. | Existing local tests and narrower reviews are evidence, not a substitute for this renewed review or owner design confirmation. Retain R36's standing publication authorization. Record recommendations separately from choices the owner has confirmed. |

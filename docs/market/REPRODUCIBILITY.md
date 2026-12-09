@@ -2,7 +2,9 @@
 
 [`script/market/release_evidence.py`](../../script/market/release_evidence.py) generates and verifies the compiler input, artifact fingerprints and local deployment comparison for Market `1.0.0`. It uses Python's standard library and the selected local `solc`, `forge` and `cast` binaries. It reads files and Git objects, queries binary versions and uses `cast keccak` locally. It has no RPC, signing or broadcast path.
 
-The current native fee rights bundle is under `docs/market/verification/native-fee-rights/` and names source `1ea401ff58dfb1fa558adeac7a24e1bf470f9fab`, tree `623e181af53a5ffca1a2c8098612205a683bcc34`. It has passed generation and exact invocation verification against the recovered complete linked Forge build. A separate native Solidity standard JSON replay has not been run for this candidate. The preceding rights and offers bundle and the original files directly under `docs/market/verification/` retain their earlier source scopes. Use the source and evidence script matching each historical record.
+The current native fee rights bundle is under `docs/market/verification/native-fee-rights/` and names source `cd285bd99e5b248246a61783df9bbe0ff0d9ec08`, tree `623e181af53a5ffca1a2c8098612205a683bcc34`. It has passed generation and exact invocation verification against the recovered complete linked Forge build. A separate native Solidity standard JSON replay has not been run for this candidate. The preceding rights and offers bundle and the original files directly under `docs/market/verification/` retain their earlier source scopes. Use the source and evidence script matching each historical record.
+
+The [publication record](verification/native-fee-rights/PUBLICATION.md) maps the published source to original local source `1ea401ff58dfb1fa558adeac7a24e1bf470f9fab` with an identical complete tree. Compilation and the full test suite were not repeated merely because GitHub assigned different commit metadata. Local deployment and evidence verification were repeated with the published source reference.
 
 The script accepts an explicit frozen source commit and a complete Forge build information file. Production source content must agree with both the checkout and that commit, including dependency content at the committed submodule pins. `foundry.toml` must also match. The build must include every tracked Solidity file under the configured `contracts`, `test` and `script` roots.
 
@@ -79,7 +81,7 @@ Use the pinned toolchain from [STATUS.md](STATUS.md) and initialize the pinned s
 MARKET_SOLC=/absolute/path/to/solc-0.8.30
 MARKET_FORGE=/absolute/path/to/forge
 MARKET_CAST=/absolute/path/to/cast
-MARKET_SOURCE_REVISION=1ea401ff58dfb1fa558adeac7a24e1bf470f9fab
+MARKET_SOURCE_REVISION=cd285bd99e5b248246a61783df9bbe0ff0d9ec08
 
 "$MARKET_FORGE" build --force --build-info --sizes --no-dynamic-test-linking \
   --use "$MARKET_SOLC" --offline

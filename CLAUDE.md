@@ -27,6 +27,8 @@ Canonical contracts live under `contracts/`, with current scripts, examples, tes
 5. Keep `docs/market/STATUS.md` accurate and preserve the historical `docs/STATUS.md` record: what was run, the result, and what remains unverified. Never call the contracts safe or audited.
 6. No mainnet deployment, funded signing, real-asset transactions or paid services without the owner's explicit approval.
 7. Keep NFT fee changes within the explicitly authorized Rate right: zero through 100 bps for future activations only. Require exact `expectedFeeBps` consent and use saved activation terms in every existing account quote, fill and delivery resale. The Income right may collect only assigned credits and unallocated capital through its bounded source path. Protected beneficiary credits and native sale proceeds never become claimable income. Neither right introduces a core administrator or universal rescue.
+8. Push committed Market work to its corresponding GitHub review branch as work proceeds. The owner's December 9 standing authorization is recorded in OWNER-REQUIREMENTS.md R36 and supersedes the historical per-push approval gate. Use the connected ripe0x account when command line write credentials are unavailable, verify exact file trees, and preserve source identity mappings if publication metadata changes a local commit ID. Merge and public chain authorization remain separate.
+9. The current task is renewed design confirmation and a full internal review, including standards and ERC721 versus ERC1155 rationale, before deployment preparation. Do not treat earlier validation or a proposed Sepolia runner as owner approval of the final design. OWNER-REQUIREMENTS.md R38 records the latest direction.
 
 ## Commands
 

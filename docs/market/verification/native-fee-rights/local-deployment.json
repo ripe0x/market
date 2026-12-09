@@ -1,16 +1,16 @@
 {
   "kind": "local deployment simulation",
-  "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+  "sourceRevision": "cd285bd99e5b248246a61783df9bbe0ff0d9ec08",
   "chainId": 31337,
   "rpcUsed": false,
   "broadcast": false,
   "signingAccountArgument": null,
   "initialOwnersRole": "distinct explicit local test fixtures; production holders are not selected or validated",
-  "gasUsed": 28158828,
+  "gasUsed": 28158378,
   "manifest": {
     "version": "1.0.0",
     "chainId": 31337,
-    "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+    "sourceRevision": "cd285bd99e5b248246a61783df9bbe0ff0d9ec08",
     "compiler": "0.8.30",
     "evmVersion": "prague",
     "optimizerRuns": 200,
@@ -66,7 +66,7 @@
     "bindingReadback": "passed",
     "sourceVerificationStatus": "not-submitted",
     "sourceVerificationReferences": [],
-    "sourceReference": "https://github.com/ripe0x/market/tree/1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+    "sourceReference": "https://github.com/ripe0x/market/tree/cd285bd99e5b248246a61783df9bbe0ff0d9ec08",
     "mutableDeploymentDependencies": [],
     "feePolicyMutableState": {
       "field": "feeBps",

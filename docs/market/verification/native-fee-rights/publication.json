@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-09",
+  "reason": "Command line GitHub write credentials were unavailable. The authorized connected GitHub account published the identical file trees. GitHub commit creation assigns publication identity metadata, so commit IDs differ.",
+  "hashAlgorithm": "SHA-256",
+  "commitMappings": [
+    {
+      "role": "implementation",
+      "originalLocalCommit": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+      "publishedCommit": "cd285bd99e5b248246a61783df9bbe0ff0d9ec08",
+      "tree": "623e181af53a5ffca1a2c8098612205a683bcc34",
+      "exactTreeMatch": true
+    },
+    {
+      "role": "verification and continuation",
+      "originalLocalCommit": "a311bf867fd314a917ed425de2ee88c48cbb6fab",
+      "publishedCommit": "071742ac06dcee575365701bacfdc10b0e1df505",
+      "tree": "91a09e1cc60ccf4ca3608e5364008a18edb5c624",
+      "exactTreeMatch": true
+    }
+  ],
+  "originalCommitBundle": {
+    "file": "original-local-commits.bundle",
+    "bytes": 899517,
+    "sha256": "e87e8319440e3326b97686c04e71e6524cff11dd883ec5c6adbbb113ad9558cc",
+    "prerequisiteCommit": "cfd1bdc10f188a8b47be823570a73ff2778b020e",
+    "tip": "a311bf867fd314a917ed425de2ee88c48cbb6fab",
+    "gitBundleVerify": "passed"
+  },
+  "validationAttribution": "The 643-test suite, complete compiler input and independent source reviews apply to the original implementation. The published implementation has exactly the same complete Git tree. Publication changes commit metadata, not source, tests, dependencies or compiler settings.",
+  "futurePublicationAuthorization": "OWNER-REQUIREMENTS.md R36"
+}

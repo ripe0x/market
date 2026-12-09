@@ -109,14 +109,16 @@
     "ownersAreLocalFixtures": true,
     "lifecycleGas": 21330144,
     "measurementHarnessGas": 52822425,
-    "deploymentSimulatedGas": 28158828,
+    "deploymentSimulatedGas": 28158378,
     "lifecycleChecks": [
       "Buy Rate right and select 50 bps",
       "Existing delivery retains 100 bps while new delivery accepts 50 bps",
       "Buy Income right and collect assigned credits",
       "Preserve prior beneficiary claims and native sale proceeds",
       "Complete NFT deliveries and independent withdrawals"
-    ]
+    ],
+    "originalLocalDeploymentSimulatedGas": 28158828,
+    "deploymentSourceRevision": "cd285bd99e5b248246a61783df9bbe0ff0d9ec08"
   },
   "releaseEvidence": {
     "artifactCount": 13,
@@ -136,7 +138,8 @@
       "pushDataSkipped": true,
       "delegatecall": 0,
       "selfdestruct": 0
-    }
+    },
+    "sourceRevision": "cd285bd99e5b248246a61783df9bbe0ff0d9ec08"
   },
   "sourceInventoryEquivalence": "../../reviews/2026-12-09-native-fee-rights/published-source-equivalence.json",
   "logIntegrity": "log-integrity.json",
@@ -155,5 +158,8 @@
     "Measurement gas uses a local static fee policy and does not measure native permission operations.",
     "Permission clone address equality across chains additionally depends on Market creation nonce at initialization.",
     "Production initial permission holders, signing access and public chain transactions remain separate deployment work."
-  ]
+  ],
+  "publishedSourceRevision": "cd285bd99e5b248246a61783df9bbe0ff0d9ec08",
+  "publication": "publication.json",
+  "sourceAttribution": "Original compilation, 643-test suite, lifecycle and measurements retain sourceRevision. The publishedSourceRevision has the identical complete Git tree. Deployment simulation and release evidence were then repeated with the published source reference; command-results.json records each actual invocation."
 }

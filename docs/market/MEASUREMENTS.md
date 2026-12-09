@@ -2,6 +2,8 @@
 
 These figures describe the first canonical Market release candidate, `1.0.0`, at source `1ea401ff58dfb1fa558adeac7a24e1bf470f9fab`. They were recorded on December 9, 2026 with Solidity 0.8.30, Prague EVM, optimizer 200, via IR and Foundry 1.10.1. Artifacts and new local simulations use the same complete build with dynamic test linking disabled. [STATUS.md](STATUS.md) records the verification scope.
 
+Published implementation `cd285bd99e5b248246a61783df9bbe0ff0d9ec08` has the exact same complete Git tree as the original source named above. The [publication record](verification/native-fee-rights/PUBLICATION.md) preserves this equivalence without presenting the original operation measurements as another run.
+
 The [preceding frozen measurements](https://github.com/ripe0x/market/blob/cfd1bdc10f188a8b47be823570a73ff2778b020e/docs/market/MEASUREMENTS.md) belong to the rights and offers snapshot. Their source identities, addresses and runtime hashes must not be combined with this candidate's results.
 
 ## Contract sizes

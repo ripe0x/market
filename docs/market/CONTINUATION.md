@@ -10,7 +10,8 @@ This record continues the conversation titled **Write Market Tweet**. The latest
 | --- | --- |
 | Repository | `ripe0x/market` |
 | Branch | `codex/market-native-fee-rights` |
-| Implementation commit | `1ea401ff58dfb1fa558adeac7a24e1bf470f9fab` |
+| Published implementation commit | `cd285bd99e5b248246a61783df9bbe0ff0d9ec08` |
+| Original local implementation commit | `1ea401ff58dfb1fa558adeac7a24e1bf470f9fab` |
 | Implementation tree | `623e181af53a5ffca1a2c8098612205a683bcc34` |
 | Preceding rights and offers head | `cfd1bdc10f188a8b47be823570a73ff2778b020e` |
 | Original worktree | `/workspace/scratch/246ae0077e80/market-native-fee-rights` |
@@ -18,7 +19,7 @@ This record continues the conversation titled **Write Market Tweet**. The latest
 
 The fee permission implementation was already committed when recovered. The continuation changed documentation and preserved fresh validation and independent review evidence. It did not change production Solidity, tests, deployment scripts, pinned dependencies or compiler settings.
 
-The latest checked remote state still has the older `main`, draft PR #29 for the immutable canonical system, and draft PR #31 for the rights and offers separation. The fee permission branch was local with no upstream when recovered. None of these observations establishes a public deployment.
+The remote state has the older `main`, draft PR #29 for the immutable canonical system, and draft PR #31 for the rights and offers separation. The fee permission branch was local with no upstream when recovered and has now been published to GitHub. Implementation publication `cd285bd99e5b248246a61783df9bbe0ff0d9ec08` and evidence publication `071742ac06dcee575365701bacfdc10b0e1df505` have exactly the same file trees as the corresponding original local commits. The [publication record](verification/native-fee-rights/PUBLICATION.md) preserves the mapping and original commit bundle. None of these observations establishes a public deployment.
 
 ## Governing product decisions
 
@@ -78,9 +79,11 @@ The [validation record](verification/native-fee-rights/validation.json), command
 
 ## Remaining work
 
-This continuation and its evidence are recorded in the local documentation commit following the implementation source. GitHub publication remains distinct from local validation. Historical owner requirement R20 requires explicit authorization before a push; the recovered latest implementation request authorizes the feature work but does not clearly supply a new explicit push instruction. Do not infer merge or deployment permission from a draft PR or from local tests.
+The owner subsequently authorized pushing all commits as work proceeds. OWNER-REQUIREMENTS.md R36 records that standing permission and supersedes R20's separate push gate. Continue publishing project commits without asking again. Merge and public deployment remain separate decisions.
 
-After publication and review, establish the exact clean source to deploy and the actual initial Income and Rate holders. Prepare the canonical Sepolia transaction runner and perform real acceptance transactions under the existing signer and authorization process. Mainnet requires approval of the concrete configuration and spending plan after Sepolia evidence.
+The owner then corrected the proposed deployment sequence: confirm the design and complete another full internal review first. The immediate task is [internal design review](INTERNAL-REVIEW.md), including the posted tweet, the EIP decisions and the ERC721 versus ERC1155 rationale. Do not implement the proposed Sepolia runner or advance public deployment preparation while those design questions remain under review. [STANDARDS.md](STANDARDS.md) records the standards boundary.
+
+After design confirmation and review closure, the later release work still includes selecting the exact source and initial Income and Rate holders, preparing the canonical public acceptance runner, and obtaining chain evidence under the existing authorization process. This later sequence is recorded for continuity, not selected as the current task.
 
 Base remains optional and outside the UI. Equal CREATE2 inputs alone do not guarantee equal permission account addresses: those two clones also depend on Market's creation nonce at initialization. Future deployment planning must retain actual account addresses, recipient bindings and runtime comparisons.
 

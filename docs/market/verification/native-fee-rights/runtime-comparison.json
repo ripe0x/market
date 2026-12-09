@@ -1,9 +1,9 @@
 {
   "kind": "local artifact and simulation comparison",
   "releaseVersion": "1.0.0",
-  "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+  "sourceRevision": "cd285bd99e5b248246a61783df9bbe0ff0d9ec08",
   "portableCompilerInputSha256": "424d3ece0867469b96287fc20f557937efbd3dd006d7f6ddb614e4a84dbb35df",
-  "manifestSha256": "44fbbf2ecc6cb41ef016f9664f3b94a23f0372f33953eac44d5a327a1837dce5",
+  "manifestSha256": "92c9ed4db3a076991e3a6391dd0906e8a423857e22fe82dfa54af39307163b79",
   "method": "Derive CREATE2 addresses from complete initcode and CREATE addresses from recorded nonces; patch compiled runtime immutableReferences by source, contract and AST variable identity; reconstruct the two permission clone runtimes and compare Ethereum Keccak-256 with the local manifest.",
   "create2Factory": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
   "create2SaltPreimage": "market.actions.1.0.0",

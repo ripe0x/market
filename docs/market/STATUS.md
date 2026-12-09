@@ -2,6 +2,8 @@
 
 Market `1.0.0` is the first canonical release and has not been publicly deployed. The current candidate adds native Income and Rate permission NFTs and explicitly accepted activation fee terms. Its complete build, full local regression suite, lifecycle and deployment simulations, and exact invocation evidence verification are recorded for the frozen source below.
 
+The current task is renewed design confirmation and a full internal review before deployment preparation, at the owner's explicit request. [INTERNAL-REVIEW.md](INTERNAL-REVIEW.md) tracks that separate review. Earlier test counts and narrower source reviews are supporting evidence and do not imply that this renewed review or design confirmation is complete.
+
 The Income permission collects assigned credits and available capital while preserving existing beneficiary claims. The Rate permission changes only the default offered to future NFT accounts, within the immutable zero through 100 basis point limit. Existing accounts retain their accepted terms. Both permissions are ordinary Market rights, issued once to fixed initial owners during deployment setup and listed only by their holders. See [FEE_RIGHTS.md](FEE_RIGHTS.md).
 
 ## Frozen candidate
@@ -9,12 +11,15 @@ The Income permission collects assigned credits and available capital while pres
 | Identity | Value |
 | --- | --- |
 | Review branch | `codex/market-native-fee-rights` |
-| Implementation source | `1ea401ff58dfb1fa558adeac7a24e1bf470f9fab` |
+| Published implementation source | `cd285bd99e5b248246a61783df9bbe0ff0d9ec08` |
+| Original local implementation source | `1ea401ff58dfb1fa558adeac7a24e1bf470f9fab` |
 | Source tree | `623e181af53a5ffca1a2c8098612205a683bcc34` |
 | Comparison baseline | `cfd1bdc10f188a8b47be823570a73ff2778b020e` |
 | Validation date | December 9, 2026 |
 
 The change adds `NFTFeeRights`, a narrow fee policy interface and fee snapshots in the NFT modules. It preserves the separate right and ordinary offer account models. The core contracts, Reprise artwork algorithm and approved artwork handoffs are unchanged from the comparison baseline. The default deployment uses `NFTBidOffer`; the transferable `NFTBidAction` remains optional. Current account semantics are described in [OFFERS.md](OFFERS.md) and [MODULES.md](MODULES.md).
+
+The published and original implementation commits have the identical complete Git tree. [PUBLICATION.md](verification/native-fee-rights/PUBLICATION.md) records the mapping and preserves the original commits. Original compilation, tests, lifecycle, measurements and source reviews retain their original attribution. Local deployment and evidence verification were subsequently repeated with the published source reference.
 
 ## Completed local validation
 
@@ -41,7 +46,7 @@ The [local lifecycle](../../script/market/LocalLifecycle.s.sol) buys the Rate pe
 
 The test suite includes historical regressions as well as canonical tests; the separate canonical count identifies the latter. Fork tests were excluded. The scripts reused the complete build, and Foundry trace parser warnings did not prevent their execution or assertions. No live chain, signing account or broadcast was used.
 
-The [runtime comparison](verification/native-fee-rights/runtime-comparison.json) reconstructs the graph recorded in the [local manifest](verification/native-fee-rights/local-deployment.json). Initial Income and Rate owners `0x0000000000000000000000000000000000000fee` and `0x0000000000000000000000000000000000000bee` are explicit local fixtures. The fee recipient is the derived Income account, not either holder address. Initialization used Market CREATE nonces 4 and 5. These addresses and successful local bindings are not public deployment evidence. The deployment harness used 28,158,828 gas across the simulated graph, rather than in one production transaction.
+The [runtime comparison](verification/native-fee-rights/runtime-comparison.json) reconstructs the graph recorded in the [local manifest](verification/native-fee-rights/local-deployment.json). Initial Income and Rate owners `0x0000000000000000000000000000000000000fee` and `0x0000000000000000000000000000000000000bee` are explicit local fixtures. The fee recipient is the derived Income account, not either holder address. Initialization used Market CREATE nonces 4 and 5. These addresses and successful local bindings are not public deployment evidence. The latest deployment harness used 28,158,378 gas across the simulated graph with the published source reference, rather than in one production transaction. The original local source reference run used 28,158,828 gas and remains preserved in the publication record.
 
 [MEASUREMENTS.md](MEASUREMENTS.md) records current artifact sizes and operation observations. Market remains 21,994 runtime bytes and 47,372 initcode bytes including its constructor argument, leaving 2,582 and 1,780 bytes respectively under the enforced limits. The new fee policy has 8,218 runtime bytes. Current metadata regression tests pass their existing response and gas budgets; historical renderer sample maxima are not presented as fresh measurements.
 
@@ -79,6 +84,6 @@ Historical audit prompts retain their named targets. Use the matching frozen evi
 
 The current source and local evidence are ready for review. The default graph now includes the fee policy and its two ordinary permission accounts in addition to both account implementations and the default NFT modules. Any subsequent compiled source, constructor term or deployment configuration change requires corresponding evidence updates.
 
-The intended public chain sequence remains Sepolia deployment, complete functionality transactions and readbacks, then a separately authorized mainnet deployment. Confirm the actual initial Income and Rate holders and intended signer, verify source, and compare deployed runtime and immutable bindings to the frozen candidate. The permission account addresses depend on Market's creation history at initialization, so check the actual accounts and recipient bindings on the selected chain. No public source verification or chain transactions are claimed here.
+Design confirmation and the renewed internal review come first. Later public acceptance work remains Sepolia deployment, complete functionality transactions and readbacks, then a separately authorized mainnet deployment. That later work must select actual initial Income and Rate holders and the intended signer, verify source, and compare deployed runtime and immutable bindings to the frozen candidate. The permission account addresses depend on Market's creation history at initialization, so actual accounts and recipient bindings must be checked on the selected chain. No public source verification or chain transactions are claimed here.
 
 External collections, royalty policies, reservation targets, recipient usability and application specific outcome requirements retain the assumptions in [SECURITY.md](SECURITY.md). No local test or module runtime hash freezes those dependencies.
