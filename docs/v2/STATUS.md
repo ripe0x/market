@@ -53,7 +53,7 @@ Review found no blocking renderer defect. Its fixed 120 by 104 field permits at 
 
 The [current local deployment manifest](verification/local-deployment.json) records source `a96d222797aef107594dd97e744b83b8be23a21c`, chain ID 31337, the Reprise mapping version, runtime hashes and binding readbacks. It used test fee recipient `0x0000000000000000000000000000000000000fee`, no RPC, no signer account and no broadcast flag. The simulation consumed **21,165,850 gas**. Its addresses are local simulation results, and explorer verification remains not submitted. The prior Score binding is preserved in the separate initial manifest below.
 
-Independent economic and security audit prompts are in [audit-prompts/README.md](audit-prompts/README.md). Both pin complete audit snapshot `43e38b72bf512df61396408407c2bb0145fcc877`, which includes the current deployment manifest and has identical implementation and build inputs to the source candidate above. They require separate fresh Daybreak Blue sessions. The prompts do not constitute completed independent audits.
+Independent review prompts are in [audit-prompts/README.md](audit-prompts/README.md). They pin complete audit snapshot `43e38b72bf512df61396408407c2bb0145fcc877`, which includes the current deployment manifest and has identical implementation and build inputs to the source candidate above. Use separate fresh Astra and Daybreak Blue sessions for the complementary economic/architectural and security reviews. The prompts do not constitute completed independent audits.
 
 ## Initial V2 candidate tests
 
