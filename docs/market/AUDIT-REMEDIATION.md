@@ -63,7 +63,7 @@ The obsolete special royalty gas allowance for live action bidding was removed. 
 
 The owner confirmed that this deployment is Market's first canonical release. Public contracts use names such as `Market` and `ActionAccount`, and release and interface versions are `1.0.0`. The current implementation is under `contracts/`, with scripts, tests and examples under their `market/` paths.
 
-A normalized source comparison found only the declared path, identifier, version and domain changes in this naming pass. Schema, commitment and offer identifiers, candidate scope keys and deployment identities change accordingly. The artwork mapping stays unchanged, while artwork for new account addresses may differ because its input address changes. Fresh compiler inputs, measurements, addresses and runtime hashes are required for the canonical snapshot.
+A normalized source comparison found the declared path, identifier, version and domain changes in this naming pass. The copied reservation interface also uses current canonical documentation. Schema, commitment and offer identifiers, candidate scope keys and deployment identities change accordingly. The artwork mapping stays unchanged, while artwork for new account addresses may differ because its input address changes. Fresh compiler inputs, measurements, addresses and runtime hashes are required for the canonical snapshot.
 
 ## Verification and independent closure
 

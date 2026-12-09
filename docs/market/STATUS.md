@@ -14,10 +14,10 @@ The supplied independent reports informed the corrections described in [AUDIT-RE
 | EVM and optimizer | Prague, 200 runs, via IR |
 | OpenZeppelin | `cab19933c33c2ad1d4c7a84864a3601dddfd16f3` |
 | forge-std | `f3dae6e6ee381f25eb6a246f7da9b85c91a68219` |
-| Complete build ID | `7727998fcb7b70c7` |
-| Canonical JSON compiler input SHA256 | `7008a3c05f4d4b5b45ec858d30e6fa5b95b4aaed6af5034938db9607d7121c53` |
+| Complete build ID | `d59d11839887058f` |
+| Canonical JSON compiler input SHA256 | `fd6cb2cf8cca886c8d5b9951b9d4b96373a6ddf198f62ab544a1e889afe5f150` |
 
-The clean complete build compiled 183 repository source files in 494.07 seconds. Its compiler input contains five additional Foundry generated deployment helpers. Foundry preprocessing changes three test inputs: `test/market/Integration.t.sol`, `test/market/Modules.t.sol` and `test/market/RepriseMetadata.t.sol`. Every production source input matches its repository file. Compiler source inventory and preprocessing records are part of the release evidence.
+The clean complete build compiled 183 repository source files in 525.98 seconds. Its compiler input contains five additional Foundry generated deployment helpers. Foundry preprocessing changes three test inputs: `test/market/Integration.t.sol`, `test/market/Modules.t.sol` and `test/market/RepriseMetadata.t.sol`. Every production source input matches its repository file. Compiler source inventory and preprocessing records are part of the release evidence. The final interface documentation cleanup changed one repository source input; all ten recorded ABI hashes and production size measurements matched the preceding canonical build.
 
 The build passed with warnings, principally existing source and test warnings. Local scripts also emitted Foundry source trace parser warnings while their assertions and execution completed successfully. No script or measurement triggered a further compilation after the clean build.
 
@@ -36,6 +36,7 @@ The build passed with warnings, principally existing source and test warnings. L
 | Production runtime and initcode limits | All deployment contracts fit |
 | Account implementation opcode scan | No DELEGATECALL or SELFDESTRUCT outside metadata and PUSH data |
 | Scoped Solidity formatting and patch whitespace | Passed |
+| GitHub CI for the clean source commit | [Passed](https://github.com/ripe0x/market/actions/runs/48228368882) |
 
 The seven current suites contain 41 core, 36 module, 15 integration, 16 ledger, five metadata, nine reservation consent and one invariant test. The remaining tests preserve historical regression and shared artwork coverage. Historical mainnet fork tests under `test/fork/` were excluded from the local run and are not canonical integration coverage.
 
@@ -56,16 +57,16 @@ git diff --check
 
 ## Deployment evidence
 
-The canonical source and all compiled inputs are frozen at commit [`88a84ab66c12b39d7f8225c46c30dfbd6f8c15d6`](https://github.com/ripe0x/market/tree/88a84ab66c12b39d7f8225c46c30dfbd6f8c15d6), tree `312b9c84806ed823774b21e82bb1e4b7b449ae72`. The deployment simulation ran from that exact clean checkout against the complete build recorded above. Later evidence and audit handoff commits change documentation only.
+The canonical source and all compiled inputs are frozen at commit [`f84f6af8fb1dcfc804d9cfc3e01a0817e2591860`](https://github.com/ripe0x/market/tree/f84f6af8fb1dcfc804d9cfc3e01a0817e2591860), tree `152fc2430d9e2014ce65a3019621168906962723`. The deployment simulation ran from that exact clean checkout against the complete build recorded above. Later evidence and audit handoff commits change documentation only.
 
 ```bash
 forge script script/market/Deploy.s.sol:Deploy \
   --sig 'run(address,string)' \
   0x0000000000000000000000000000000000000fee \
-  88a84ab66c12b39d7f8225c46c30dfbd6f8c15d6
+  f84f6af8fb1dcfc804d9cfc3e01a0817e2591860
 ```
 
-The local run used the pinned compiler with `--offline`, no RPC, no signing account and no broadcast flag. The manifest identifies local chain 31337 and the test fee recipient above. It recorded 21,787,467 gas including the complete deployment graph. All constructor, module, fee, metadata, interface and schema binding readbacks passed.
+The local run used the pinned compiler with `--offline`, no RPC, no signing account and no broadcast flag. The manifest identifies local chain 31337 and the test fee recipient above. It recorded 21,787,557 gas including the complete deployment graph. All constructor, module, fee, metadata, interface and schema binding readbacks passed.
 
 | Evidence | Result |
 | --- | --- |

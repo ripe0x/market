@@ -1,8 +1,8 @@
 {
   "kind": "local artifact and simulation comparison",
   "releaseVersion": "1.0.0",
-  "sourceRevision": "88a84ab66c12b39d7f8225c46c30dfbd6f8c15d6",
-  "compilerInputSha256": "7008a3c05f4d4b5b45ec858d30e6fa5b95b4aaed6af5034938db9607d7121c53",
+  "sourceRevision": "f84f6af8fb1dcfc804d9cfc3e01a0817e2591860",
+  "compilerInputSha256": "fd6cb2cf8cca886c8d5b9951b9d4b96373a6ddf198f62ab544a1e889afe5f150",
   "method": "Patch compiled runtime templates using Solidity immutableReferences and AST variable identities; compare Ethereum Keccak-256 with emitted runtime code hashes. Independently derive CREATE2 and constructor CREATE addresses.",
   "create2Factory": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
   "create2SaltPreimage": "market.actions.1.0.0",
@@ -78,16 +78,16 @@
       "expectedAddress": "0xc1044e4217789b1ac02e63005be013b86b8bccf9"
     },
     "ReservedAction": {
-      "address": "0x3817cf1d9123d23ddbc7047804b91f16860ce082",
+      "address": "0x24a06a43ead62ca2666d94b38741db323f5e9b39",
       "runtimeBytes": 10917,
-      "expectedRuntimeCodehash": "0x5d34f9fb5f31bf812ddbc51943a1db43723a92a2c4563c79888bf6f43f786241",
-      "manifestRuntimeCodehash": "0x5d34f9fb5f31bf812ddbc51943a1db43723a92a2c4563c79888bf6f43f786241",
+      "expectedRuntimeCodehash": "0x2febfc62a2a6ab9f161236a6737bffccd4a04a6d1f7553eba0af9d249f0a7535",
+      "manifestRuntimeCodehash": "0x2febfc62a2a6ab9f161236a6737bffccd4a04a6d1f7553eba0af9d249f0a7535",
       "immutableBindings": {
         "market": "0x43b0d09bd9a90539053f56afa25426429d2c8e68"
       },
       "matched": true,
       "addressDerivation": "CREATE2 with the pinned factory, salt and complete initcode",
-      "expectedAddress": "0x3817cf1d9123d23ddbc7047804b91f16860ce082"
+      "expectedAddress": "0x24a06a43ead62ca2666d94b38741db323f5e9b39"
     },
     "ActionsRenderer": {
       "address": "0x9108ff53856aa99205059f2abc040db7235553ab",
