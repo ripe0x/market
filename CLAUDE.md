@@ -8,7 +8,7 @@ V2 is implemented in explicit versioned paths. The existing unversioned contract
 
 * `src/v2/`: `MarketV2`, `ActionAccountV2`, fixed `PayoutRelay`, bounded static calls, shared types and interfaces.
 * `actions/v2/`: shared callback authentication and immutable NFT economics; NFT delivery, funded bids and reserved operations.
-* `reservations/v2/`: optional reservation discovery interface. The existing generic reservation target helper remains reusable.
+* `reservations/v2/`: executor consent, versioned generic reservation bookkeeping and optional discovery. The unversioned target helper preserves the previous generation.
 * `periphery/v2/`: immutable canonical metadata with the narrow `IAddressArtworkV2.svg(address)` interface. The V2 deployment binds `periphery/RepriseRenderer.sol`; the original `ScoreRenderer` remains compatible.
 * `examples/v2/`: a non-NFT resource with target enforced reservations and an independent onchain consumer.
 * `test/v2/`: V2 kernel, module, integration, accounting and authority tests.
@@ -31,7 +31,7 @@ V2 is implemented in explicit versioned paths. The existing unversioned contract
 ```bash
 forge build
 forge test --match-path test/v2/<File>.t.sol     # per V2 change
-forge script script/v2/LocalLifecycleV2.s.sol   # local simulated lifecycles; no broadcast
+forge script script/v2/LocalLifecycleV2.s.sol:LocalLifecycleV2   # local simulated lifecycles; no broadcast
 CANDIDATE_RUN=1 forge test                       # whole suite, once per release candidate
 forge test --match-path test/Gas.t.sol --isolate # updates snapshots/GasTest.json
 forge test --match-path "test/fork/*" --isolate  # mainnet fork, updates snapshots/NFTFork.json

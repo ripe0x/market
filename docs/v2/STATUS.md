@@ -2,7 +2,9 @@
 
 Date: 2026-12-08. Branch: `codex/immutable-market-v2`. Baseline: `c10daa7db68b8c4a9fa30fb02b052ed11141e0c6`.
 
-This is the implementation candidate for the approved V2 design. No V2 public deployment, funded signing or real asset operation has occurred. The previous generation's core contracts, deployed addresses and original artwork sources remain intact. The initial V2 implementation was verified at commit `a7d3c26e0f94d727c90d208f1346bc7e3817d4d8`. The current source candidate is `a96d222797aef107594dd97e744b83b8be23a21c`, which merges PR #30 and the V2 Reprise integration recorded below. Subsequent evidence and audit prompt changes are documentation only. Initial candidate evidence is retained separately.
+This is the unpublished V2 implementation candidate after review of the independent model reports on snapshot `43e38b72bf512df61396408407c2bb0145fcc877`. The accepted corrections cover relay beneficiary admission, exact executor consent for reservations, lifecycle metadata, current NFT delivery custody and the initial funded bid scope. Source and integration documentation now describe those changes. The clean whole-project build, complete local suite and local lifecycle and gas checks pass. A fresh local deployment manifest and exact review snapshot are the remaining publication steps. Independent fix closure remains separate from these implementation checks.
+
+No V2 public deployment, funded signing or real asset operation has occurred. Historical V1 source and deployments, Reprise and Score artwork sources, mappings and original handoffs remain unchanged. The sections labeled historical below retain evidence for earlier snapshots and do not establish the result of the remediation candidate.
 
 ## Environment
 
@@ -18,7 +20,36 @@ This is the implementation candidate for the approved V2 design. No V2 public de
 
 CI is pinned to the same Foundry release. The Solidity compiler and dependencies remain pinned in the existing project configuration. Local commands used the native compiler with `--use /workspace/scratch/246ae0077e80/toolchain/solc-0.8.30 --offline`; the `forge` executable was `/workspace/scratch/246ae0077e80/toolchain/bin/forge`.
 
-## Reprise integration from PR #30
+## Current remediation candidate verification
+
+| Check | Result |
+| --- | --- |
+| Clean complete build | Passed with the pinned compiler and `forge build --force --build-info`; 182 source files |
+| Complete local nonfork suite | **584 passed, 0 failed, 0 skipped across 69 suites** |
+| Current V2 tests | **123 passed** across seven suites |
+| V2 accounting and authority invariant | **128 runs, 8,192 handler calls, zero reverts** |
+| Focused review | Separate read-only source review found no blocking issue in the remediation diff |
+| Local lifecycle simulation | Passed NFT creation, purchase, delivery, credit withdrawal and receipt transfer |
+| Operation gas measurements | Passed all assertions in `MeasureV2` |
+| Production size build | Every required runtime and constructor-inclusive initcode fits its deployment limit |
+| Metadata budget | 24 real accounts return the exact renderer result through Market; maximum measured call 3,177,951 gas and 5,792 ABI response bytes |
+| Formatting and whitespace | V2 `forge fmt --check` and `git diff --check` pass |
+
+The current V2 totals are Core 41, Modules 36, Integration 15, MarketLedger 16, RepriseMetadata 5, ReservationConsent 9 and Invariant 1. The price schedule fuzz check runs 1,000 cases. Existing Reprise reference parity and artwork checks also pass in the full local suite. No artwork source or original handoff was edited.
+
+The complete local test command was:
+
+```bash
+CANDIDATE_RUN=1 forge test --use /path/to/solc-0.8.30 --offline --no-match-path 'test/fork/*' --summary
+```
+
+All final tests and measurements reused the same complete build without recompilation. Incremental sessions had produced differing artwork artifacts despite unchanged artwork source, so release measurements use the clean compilation only. The build inventory and artifact digests accompany the final local manifest. Current measurements supersede earlier candidate sizes and gas figures.
+
+The lifecycle command uses the explicit contract selector `script/v2/LocalLifecycleV2.s.sol:LocalLifecycleV2`; that source also contains a fixture contract. The earlier path-only invocation was ambiguous and did not run. The corrected command passed. Existing compiler warnings and Foundry trace-source parser warnings were reported; neither prevented the recorded checks from completing.
+
+[The remediation record](AUDIT-REMEDIATION.md) maps the independent report items to code and integration changes. The independent review prompts remain separate from completed review evidence. Historical fork suites were not run locally and do not establish V2 compatibility.
+
+## Historical Reprise integration from PR #30
 
 Incorporated source: `045d318ca3280d828008d2c676b0738c9619f150`. `RepriseRenderer.sol`, `reference_v1.py`, the binary contract fixtures, the original Reprise handoff and the original Score renderer/handoff remain byte for byte unchanged. The V2 adapter now accepts the narrow `svg(address)` interface and binds its artwork immutably. `DeployV2` deploys Reprise, verifies that binding and records `artworkRenderer`, `artworkCodehash` and `artworkVersion` in its manifest. Economic core and module source and the native rendering limits are unchanged.
 
@@ -51,11 +82,11 @@ The strengthened comparison tool requires the complete expected labels and addre
 
 Review found no blocking renderer defect. Its fixed 120 by 104 field permits at most 960 rectangles; the 21,504 byte SVG buffer includes the required serialization bound. With the current V2 JSON template, that SVG bound expands to at most 39,104 ABI response bytes, below the existing cap. The exact parity claim applies to `reprise-neutral-solidity-v1` and its matching reference. None of the original handoff's 200 A/B address images is reproduced, because the original Python uses a different random stream and sampling implementation. The Beta quantile table is an approximation; similar observed frequencies do not establish identical distributions. Mapping wording and comparison tooling are reviewed with those boundaries explicit.
 
-The [current local deployment manifest](verification/local-deployment.json) records source `a96d222797aef107594dd97e744b83b8be23a21c`, chain ID 31337, the Reprise mapping version, runtime hashes and binding readbacks. It used test fee recipient `0x0000000000000000000000000000000000000fee`, no RPC, no signer account and no broadcast flag. The simulation consumed **21,165,850 gas**. Its addresses are local simulation results, and explorer verification remains not submitted. The prior Score binding is preserved in the separate initial manifest below.
+The [historical Reprise local deployment manifest](verification/local-deployment-reprise.json) records source `a96d222797aef107594dd97e744b83b8be23a21c`, chain ID 31337, the Reprise mapping version, runtime hashes and binding readbacks. It used test fee recipient `0x0000000000000000000000000000000000000fee`, no RPC, no signer account and no broadcast flag. The simulation consumed **21,165,850 gas**. Its addresses are local simulation results, and explorer verification remains not submitted. The prior Score binding is preserved in the separate initial manifest below.
 
-Independent review prompts are in [audit-prompts/README.md](audit-prompts/README.md). They pin complete audit snapshot `43e38b72bf512df61396408407c2bb0145fcc877`, which includes the current deployment manifest and has identical implementation and build inputs to the source candidate above. Use separate fresh Astra and Daybreak Blue sessions for the complementary economic/architectural and security reviews. The prompts do not constitute completed independent audits.
+The earlier independent model reviews used complete snapshot `43e38b72bf512df61396408407c2bb0145fcc877`, containing the Reprise deployment manifest and identical implementation and build inputs to `a96d222797aef107594dd97e744b83b8be23a21c`. Their reports informed the remediation candidate. Current review handoffs are maintained separately in [audit-prompts/README.md](audit-prompts/README.md).
 
-## Initial V2 candidate tests
+## Historical initial V2 candidate tests
 
 ```bash
 CANDIDATE_RUN=1 forge test --use /path/to/solc-0.8.30 --offline --no-match-path 'test/fork/*' --summary
@@ -80,7 +111,7 @@ Schedule fuzz coverage ran 1,000 cases. No larger V2 invariant campaign or forma
 
 | Check | Command or target | Result |
 | --- | --- | --- |
-| Local lifecycle | `forge script script/v2/LocalLifecycleV2.s.sol` | Passed: custody discovery, native acquisition plus delivery, seller/fee credits, relay payouts, transferable completion receipt and frozen entitlements |
+| Local lifecycle | `forge script script/v2/LocalLifecycleV2.s.sol:LocalLifecycleV2` | Passed: custody discovery, native acquisition plus delivery, seller/fee credits, relay payouts, transferable completion receipt and frozen entitlements |
 | Local measurements | `forge script script/v2/MeasureV2.s.sol:MeasureV2` | Passed, including maximum eight payouts, full 64-entry candidate page and 4 KiB config |
 | Production sizes | `forge build --sizes` and constructor argument accounting | Passed; all required production contracts fit runtime and initcode limits. Full table in MEASUREMENTS.md |
 | Deployment script | `forge script script/v2/DeployV2.s.sol:DeployV2` with explicit `run(address,string)` inputs | Passed locally from the clean committed source; all core, module, fee, renderer, interface and schema binding readbacks passed |
@@ -91,9 +122,9 @@ The [initial Score-based local manifest](verification/local-deployment-score.jso
 
 See [MEASUREMENTS.md](MEASUREMENTS.md) for exact contract sizes, operation gas and measurement limits. The existing approved ScoreRenderer and its handoff were not edited. Existing ScoreRenderer tests passed in the full local suite.
 
-## Review findings resolved during implementation
+## Historical findings resolved during initial implementation
 
-Separate static source reviews examined the kernel/factory and the modules/independent consumer. They did not find a remaining concrete authority or credit-accounting defect in the reviewed paths. This is agent-assisted source review and test evidence, not an independent human audit.
+For the initial implementation, separate static source reviews examined the kernel/factory and the modules/independent consumer. They did not find a remaining concrete authority or credit-accounting defect in the reviewed paths. This is agent-assisted source review and test evidence, not an independent human audit.
 
 The review produced these concrete changes and checks:
 

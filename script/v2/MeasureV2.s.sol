@@ -207,8 +207,7 @@ contract MeasureV2 is Script {
                     anyToken: true,
                     tokenId: 0,
                     schedule: NFTBidAction.Schedule(1 ether, 1 ether, 0, 0),
-                    maxExecutions: 2,
-                    minActionTimeLeft: 0
+                    maxExecutions: 2
                 })
             )
         });

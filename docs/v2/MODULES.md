@@ -14,9 +14,9 @@ Activation terms: `abi.encode(uint16 feeBps, address feeRecipient)`.
 
 Execution input: `abi.encode(address recipient)`. Supplied execution value must be zero. The recipient must be nonzero and different from the delivering account. The module calls the NFT from the account using `transferFrom`, verifies `ownerOf`, and completes. A recipient contract is responsible for managing received tokens; no ERC721 receiver callback is invoked by delivery.
 
-Native ownership sale terms: empty bytes means a maximum royalty of 10,000 basis points. Otherwise encode `abi.encode(uint16 maxRoyaltyBps)`, at most 10,000. The gross price pays the immutable module fee, the capped required royalty, and seller base proceeds. The account separately enforces `minSellerProceeds`. Native ownership purchase and delivery are separate operations, so there is no second fee when the holder executes delivery.
+Native ownership sale terms: empty bytes means a maximum royalty of 10,000 basis points. Otherwise encode `abi.encode(uint16 maxRoyaltyBps)`, at most 10,000. Both the quote and settlement require a bounded `ownerOf` read confirming that the account still holds the configured NFT. An unavailable read or different owner fails the sale. The gross price pays the immutable module fee, the capped required royalty, and seller base proceeds. The account separately enforces `minSellerProceeds`. Native ownership purchase and delivery are separate operations, so there is no second fee when the holder executes delivery. Standalone purchase confirms present custody; only `buyAndExecute` can also require delivery to succeed in that same transaction.
 
-Terminal cleanup: empty input returns the configured NFT to the frozen closing holder. That holder may encode another recipient. Anyone may trigger cleanup to the fixed closing holder. If the NFT is no longer in the account, repeated cleanup returns `abi.encode(false)`. A failed ownership query is explicit. Cleanup never searches for or sweeps unrelated NFTs.
+Terminal cleanup: empty input returns the configured NFT to the frozen closing holder. That holder may encode another recipient. Anyone may trigger cleanup to the fixed closing holder. While the NFT is absent, repeated cleanup returns `abi.encode(false)`. If that same configured NFT later returns to the account, the frozen closing holder's entitlement still applies and cleanup can deliver it again. A failed ownership query is explicit. Cleanup never searches for or sweeps unrelated NFTs.
 
 Typed reads:
 
@@ -35,7 +35,7 @@ This module refuses current-generation live action tokens, including expired tok
 
 Constructor: `NFTBidAction(IMarketV2 market, uint16 feeBps, address feeRecipient)`.
 
-Config encodes `NFTBidAction.Config` in this field order:
+Config uses schema `market.v2.nft-bid.config.2` and encodes `NFTBidAction.Config` in this field order:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -44,7 +44,6 @@ Config encodes `NFTBidAction.Config` in this field order:
 | `tokenId` | `uint256` | Specific token; canonical zero for collection scope |
 | `schedule` | `Schedule` | `startPrice`, `endPrice`, `startTime`, `endTime` |
 | `maxExecutions` | `uint64` | Positive total fill capacity |
-| `minActionTimeLeft` | `uint64` | Minimum lifetime for a specific live current-generation action; zero for other collections |
 
 Required policies: `ModuleControlled`, holder cancellation enabled, `HolderAtClose`, zero fixed beneficiary. Funding is available execution capital and can be replenished by direct ETH donations. The schedule interpolates linearly and clamps at the endpoints; `endTime` is the interpolation endpoint, not the account expiry. Fills independently require the start time to have arrived and the account to be active.
 
@@ -71,7 +70,7 @@ The index stores current membership in an array. Insertion or swap-and-pop remov
 
 Completed fills remove themselves. Terminal cleanup or permissionless `prune(account)` removes canceled, completed or irrevocably expired entries. Cancellation itself does not call module cleanup, so a stale candidate can remain until pruned. Underfunded and not-yet-started bids remain members because their availability can change. Consumers inspect each candidate and apply their own price, capital, capacity, timing, ownership, approval and proceeds conditions. There is no sorting or best bid guarantee.
 
-Current-generation collection wide action bids are rejected. A specific live action bid authenticates the underlying account and committed remaining lifetime. Completed receipts are ineligible for this criterion; receipt trading would need an explicitly different criterion or module. Required royalties use Market's strict advertisement; they are never silently waived after a failed query.
+The bound Market's entire ownership collection is rejected at activation, for both specific token and collection bids. This includes completed receipts. A token identifier and deadline cannot express the capital, remaining uses or target permissions a buyer expects from a live action. Native ownership asks continue to serve those positions. A future capability bid needs typed economic conditions; receipt bids would need an explicit collectible criterion or module. Other Market generations are external collections and receive no implicit capability validation.
 
 ## Reserved operations
 
@@ -81,9 +80,13 @@ Config: `abi.encode(ReservedActionV2.Config(target, operation, price, targetValu
 
 Core policies: holder cancellation enabled, `HolderAtClose`, zero fixed beneficiary. `OwnerOnly` restricts execution to the controller; `ModuleControlled` permits the module's public exercise flow. The module does not duplicate that choice in config.
 
-Activation names the issuer, account executor, operation, deadline and target value in the target's `reserve` call. The issuer must have the authority that target requires, including authorizing the module where relevant. The module checks the recorded reservation afterward. Activation terms encode the target's runtime code hash.
+The target must implement `IReservedActionConsent` as well as `IReservedActionTarget`. During authenticated activation, the module first calls the target through the account to approve one exact reservation request: issuer, module as operator, operation hash, deadline and target value. The module then calls `reserve` as the issuer's authorized operator. The target must match and consume the executor's approval, independently authorize the resource owner and operator, and record the grant. The module checks the recorded reservation afterward. Activation terms encode the target's runtime code hash.
+
+`ReservedActionTargetV2` supplies this consent and reservation bookkeeping. `reservationApproval(executor)` is the hash of the pending request, scoped to that executor and target. An executor can replace or clear its pending approval. A successful grant consumes it; a failed grant reverts the entire change. Clearing an approval does not revoke a granted reservation. Each executor can still receive at most one reservation ever, and a live grant retains its original operation, deadline and value. The unversioned helper preserves the previous generation's behavior.
 
 Execution takes exact supplied value equal to `price`. It calls only the committed target's `performAction(operation, input)` through the account, forwards exactly `targetValue`, and verifies the reservation became consumed with matching terms. The target validates any dynamic `input`.
+
+The execution result is the raw low level call returndata. Since `performAction` returns `bytes`, decode the result once as `bytes` before decoding the target's inner payload. For the switchboard, use `abi.decode(abi.decode(result, (bytes)), (bool))` to read its resulting setting.
 
 The remainder `price - targetValue` becomes a credit. For `OwnerOnly`, its beneficiary is the issuer. For `ModuleControlled`, it is the controller at exercise. Native ownership resale has no deduction. External target refunds received by the account become capital and follow the account's recovery policy.
 
@@ -91,7 +94,7 @@ Terminal cleanup takes empty input and calls the committed target's idempotent `
 
 Typed reads: `configOf`, `viewOf` and `accountForScope(target, scope)`. The view reports operation, price, target value, state, deadline, access, payee, target code match, whether the reservation read succeeded and the recorded reservation terms. The lookup validates the scope pointer's core, module, target, runtime code commitment, liveness and reservation terms. The consumer also checks the desired operation against the target's resource-to-scope derivation.
 
-`IReservedActionDiscovery` is a separate optional ERC165 extension exposing `scopeExecutor`. The existing target helper's pointer may remain after expiry. A nonzero pointer is not a live offer. The lookup and consumer validate current liveness rather than treating it as one.
+`IReservedActionDiscovery` is a separate optional ERC165 extension exposing `scopeExecutor`. The target helper's pointer may remain after expiry. A nonzero pointer is not a live offer. The lookup and consumer validate current liveness rather than treating it as one.
 
 ### Independent non-NFT example
 
@@ -101,7 +104,9 @@ The consumer retains the historical receipt and records the initiating caller's 
 
 ## Bounds and dependency assumptions
 
-NFT queries use 30,000 gas per ERC165 check, 200,000 for an underlying collection royalty and 50,000 for ownership. The supported live Action bid path uses explicit wrapper budgets: 750,000 for the NFT module to query its pinned Market and 500,000 for Market to query the bound action module. The underlying collection still has the same 200,000 ceiling. This leaves room for authentication and interface work around the nested royalty read. Reservation and scope reads use 100,000. Replies have exact bounded encodings. A failed required query is reported explicitly. A valid explicit lack of ERC2981 support means zero underlying royalty; malformed ERC165 support is not accepted as that declaration.
+NFT queries use 30,000 gas per ERC165 check, 200,000 for a collection royalty and 50,000 for ownership. The core's separate module royalty advertisement allows 500,000. Delivery accepts only completed receipts from its bound Market, whose core royalty advertisement returns zero without calling a module. Reservation and scope reads use 100,000. Replies have exact bounded encodings. A failed required query is reported explicitly. A valid explicit lack of ERC2981 support means zero underlying royalty; malformed ERC165 support is not accepted as that declaration.
+
+A positive immutable NFT fee requires a recipient other than zero or the canonical payout relay. Positive execution and ownership payout quotes reject the paying account and that relay as well. Zero amount entries create no liability; unrelated action accounts remain valid payees.
 
 These NFT modules require the ERC721/ERC165 interaction model they document. A different token standard or permission system, including a legacy marketplace with its own transfer API, needs an appropriate module. The generic account can support those modules without rewriting NFT semantics into the core.
 

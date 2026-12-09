@@ -29,6 +29,13 @@ contract RepriseMetadataV2Test is Test {
     using Strings for address;
     using Strings for uint256;
 
+    string private constant ACTIVE_DESCRIPTION =
+        "A transferable Market action with committed onchain execution rules. Execution is subject to its current state, module, and target conditions.";
+    string private constant COMPLETED_DESCRIPTION =
+        "A transferable historical receipt of a completed Market action. Receipt ownership grants no live execution authority, previously allocated credits, or frozen recovery rights.";
+    string private constant EXPIRED_DESCRIPTION =
+        "An expired Market action awaiting finalization. It cannot be executed or transferred. Finalization burns the ownership token.";
+
     RepriseRenderer private artwork;
     ScoreRenderer private score;
     ActionsRendererV2 private renderer;
@@ -73,7 +80,7 @@ contract RepriseMetadataV2Test is Test {
         ActionAccountV2 account = _create(1, uint64(block.timestamp + 1 days));
         uint256 id = account.tokenId();
         string memory expectedSvg = artwork.svg(address(account));
-        string memory active = _assertMetadata(account, "active", expectedSvg);
+        string memory active = _assertMetadata(account, "active", ACTIVE_DESCRIPTION, expectedSvg);
         assertEq(nft.ownerOf(1), address(account));
         assertEq(market.ownerOf(id), issuer);
         assertEq(account.controller(), issuer);
@@ -82,7 +89,9 @@ contract RepriseMetadataV2Test is Test {
         market.transferFrom(issuer, holder, id);
         assertEq(market.ownerOf(id), holder);
         assertEq(account.controller(), holder);
-        assertEq(_assertMetadata(account, "active", expectedSvg), active, "transfer preserves metadata");
+        assertEq(
+            _assertMetadata(account, "active", ACTIVE_DESCRIPTION, expectedSvg), active, "transfer preserves metadata"
+        );
 
         vm.prank(holder);
         account.execute(abi.encode(recipient));
@@ -90,23 +99,34 @@ contract RepriseMetadataV2Test is Test {
         assertEq(uint256(account.state()), uint256(AccountState.Completed));
         assertEq(market.ownerOf(id), holder);
         assertEq(account.controller(), address(0));
-        string memory completed = _assertMetadata(account, "completed", expectedSvg);
+        string memory completed = _assertMetadata(account, "completed", COMPLETED_DESCRIPTION, expectedSvg);
+        assertNotEq(completed, active, "completion changes the receipt description");
 
         vm.prank(holder);
         market.transferFrom(holder, recipient, id);
         assertEq(market.ownerOf(id), recipient);
-        assertEq(_assertMetadata(account, "completed", expectedSvg), completed, "receipt transfer preserves metadata");
+        assertEq(
+            _assertMetadata(account, "completed", COMPLETED_DESCRIPTION, expectedSvg),
+            completed,
+            "receipt transfer preserves metadata"
+        );
 
-        vm.warp(block.timestamp + 2 days);
-        assertEq(_assertMetadata(account, "completed", expectedSvg), completed, "completion survives the deadline");
+        vm.warp(1_000_000 + 2 days);
+        assertEq(
+            _assertMetadata(account, "completed", COMPLETED_DESCRIPTION, expectedSvg),
+            completed,
+            "completion survives the deadline"
+        );
     }
 
-    function testExpiryChangesOnlyStatusAndLeavesAddressArtworkIntact() public {
+    function testExpiryUpdatesLifecycleTextAndLeavesAddressArtworkIntact() public {
         ActionAccountV2 account = _create(2, uint64(block.timestamp + 1 hours));
         string memory expectedSvg = artwork.svg(address(account));
-        _assertMetadata(account, "active", expectedSvg);
-        vm.warp(block.timestamp + 2 hours);
-        _assertMetadata(account, "expired", expectedSvg);
+        _assertMetadata(account, "active", ACTIVE_DESCRIPTION, expectedSvg);
+        vm.warp(1_000_000 + 1 hours);
+        _assertMetadata(account, "expired", EXPIRED_DESCRIPTION, expectedSvg);
+        assertEq(uint256(account.state()), uint256(AccountState.Active), "expiry precedes finalization");
+        assertEq(account.controller(), address(0));
         uint256 id = account.tokenId();
         account.finalizeExpiry();
         vm.expectRevert();
@@ -176,22 +196,24 @@ contract RepriseMetadataV2Test is Test {
         return market.create(spec, issuer);
     }
 
-    function _assertMetadata(ActionAccountV2 account, string memory status, string memory expectedSvg)
-        private
-        view
-        returns (string memory json)
-    {
+    function _assertMetadata(
+        ActionAccountV2 account,
+        string memory status,
+        string memory description,
+        string memory expectedSvg
+    ) private view returns (string memory json) {
         json = _json(market.tokenURI(account.tokenId()));
         assertEq(_svg(json), expectedSvg, "Reprise image is the account address artwork");
         assertEq(vm.parseJsonString(json, ".name"), string.concat("Market Action ", address(account).toHexString()));
-        assertEq(
-            vm.parseJsonString(json, ".description"), "A transferable position with committed onchain execution rules."
-        );
+        assertEq(vm.parseJsonString(json, ".description"), description);
         assertEq(vm.parseJsonString(json, ".attributes[0].value"), address(market).toHexString());
         assertEq(vm.parseJsonString(json, ".attributes[1].value"), issuer.toHexString());
         assertEq(vm.parseJsonString(json, ".attributes[2].value"), address(delivery).toHexString());
         assertEq(vm.parseJsonString(json, ".attributes[3].value"), uint256(account.commitmentHash()).toHexString(32));
         assertEq(vm.parseJsonString(json, ".attributes[4].value"), status);
+        string memory fallbackJson = _json(market.defaultURI(account.tokenId()));
+        assertEq(vm.parseJsonString(fallbackJson, ".description"), description, "fallback lifecycle description");
+        assertEq(vm.parseJsonString(fallbackJson, ".attributes[8].value"), status, "fallback lifecycle status");
 
         string memory scoreJson = _json(scoreRenderer.tokenURI(address(account)));
         string memory image = vm.parseJsonString(json, ".image");

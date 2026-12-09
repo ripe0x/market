@@ -14,9 +14,9 @@ abstract contract NFTTradeBaseV2 is ActionBaseV2 {
     uint16 public constant MAX_FEE_BPS = 100;
     uint16 public immutable feeBps;
     address public immutable feeRecipient;
+    address private immutable _payoutRelay;
     uint256 private constant INTERFACE_GAS = 30_000;
     uint256 private constant ROYALTY_GAS = 200_000;
-    uint256 private constant MARKET_ROYALTY_GAS = 750_000;
     uint256 private constant OWNER_GAS = 50_000;
 
     struct Deductions {
@@ -35,9 +35,13 @@ abstract contract NFTTradeBaseV2 is ActionBaseV2 {
     error WrongPayment(uint256 expected, uint256 actual);
 
     constructor(IMarketV2 market_, uint16 feeBps_, address feeRecipient_) ActionBaseV2(market_) {
-        if (feeBps_ > MAX_FEE_BPS || (feeBps_ != 0 && feeRecipient_ == address(0))) revert InvalidFee();
+        address relay = address(market_.payoutRelay());
+        if (feeBps_ > MAX_FEE_BPS || (feeBps_ != 0 && (feeRecipient_ == address(0) || feeRecipient_ == relay))) {
+            revert InvalidFee();
+        }
         feeBps = feeBps_;
         feeRecipient = feeRecipient_;
+        _payoutRelay = relay;
     }
 
     function _feeTerms() internal view returns (bytes memory) {
@@ -64,11 +68,8 @@ abstract contract NFTTradeBaseV2 is ActionBaseV2 {
             revert InvalidRoyaltyInterface();
         }
         if (!_supports(nft, type(IERC2981).interfaceId)) return (address(0), 0);
-        // The fixed Market adapter queries the bound module, which may query an underlying
-        // NFT. Its outer allowance must preserve the underlying collection's own gas limit.
-        uint256 queryGas = address(nft) == address(market) ? MARKET_ROYALTY_GAS : ROYALTY_GAS;
         (bool ok, bytes memory data) =
-            BoundedCall.query(address(nft), abi.encodeCall(IERC2981.royaltyInfo, (tokenId, price)), queryGas, 64);
+            BoundedCall.query(address(nft), abi.encodeCall(IERC2981.royaltyInfo, (tokenId, price)), ROYALTY_GAS, 64);
         if (!ok || data.length != 64) revert RoyaltyUnavailable();
         uint256 receiverWord;
         assembly ("memory-safe") {
@@ -101,7 +102,9 @@ abstract contract NFTTradeBaseV2 is ActionBaseV2 {
         return (true, address(uint160(answer)));
     }
 
-    function _validPayout(address account, address beneficiary, uint256 amount) internal pure {
-        if (amount != 0 && (beneficiary == address(0) || beneficiary == account)) revert InvalidRecipient();
+    function _validPayout(address account, address beneficiary, uint256 amount) internal view {
+        if (amount != 0 && (beneficiary == address(0) || beneficiary == account || beneficiary == _payoutRelay)) {
+            revert InvalidRecipient();
+        }
     }
 }

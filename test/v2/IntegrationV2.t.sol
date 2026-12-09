@@ -9,8 +9,9 @@ import {ActionAccountV2} from "../../src/v2/ActionAccountV2.sol";
 import {IMarketV2} from "../../src/v2/IMarketV2.sol";
 import {ReservedActionV2} from "../../actions/v2/ReservedActionV2.sol";
 import {IReservedActionTarget} from "../../reservations/IReservedActionTarget.sol";
+import {IReservedActionConsent} from "../../reservations/v2/IReservedActionConsent.sol";
 import {IReservedActionDiscovery} from "../../reservations/v2/IReservedActionDiscovery.sol";
-import {ReservedActionTarget} from "../../reservations/ReservedActionTarget.sol";
+import {ReservedActionTargetV2} from "../../reservations/v2/ReservedActionTargetV2.sol";
 import {ReservedSwitchboard} from "../../examples/v2/ReservedSwitchboard.sol";
 import {ReservedSwitchConsumer} from "../../examples/v2/ReservedSwitchConsumer.sol";
 import {
@@ -69,9 +70,11 @@ contract IntegrationV2Test is CoreV2Base {
     function testContractDiscoversBuysAndExecutesNonTokenActionOnChain() public {
         assertTrue(target.supportsInterface(type(IERC165).interfaceId));
         assertTrue(target.supportsInterface(type(IReservedActionTarget).interfaceId));
+        assertTrue(target.supportsInterface(type(IReservedActionConsent).interfaceId));
         assertTrue(target.supportsInterface(type(IReservedActionDiscovery).interfaceId));
         assertFalse(target.supportsInterface(0xffffffff));
         ActionAccountV2 account = _reserved(1_000_100);
+        assertEq(target.reservationApproval(address(account)), bytes32(0));
         assertEq(target.scopeExecutor(target.scopeOf(RESOURCE)), address(account));
         vm.prank(buyer);
         ActionAccountV2 acquired =
@@ -102,6 +105,16 @@ contract IntegrationV2Test is CoreV2Base {
         consumer.acquireAndSet{value: 0.15 ether}(target, RESOURCE, true, 0.1 ether, 0);
         assertTrue(target.enabled(RESOURCE));
         assertEq(target.controllerOf(RESOURCE), other);
+        assertEq(uint256(account.state()), uint256(AccountState.Completed));
+    }
+
+    function testReservedExecutionReturnsTheTargetsAbiEncodedBytes() public {
+        ActionAccountV2 account = _reserved(1_000_100);
+        vm.prank(issuer);
+        bytes memory result = account.execute{value: 0.05 ether}("");
+        bytes memory targetResult = abi.decode(result, (bytes));
+        assertTrue(abi.decode(targetResult, (bool)));
+        assertTrue(target.enabled(RESOURCE));
         assertEq(uint256(account.state()), uint256(AccountState.Completed));
     }
 
@@ -145,10 +158,10 @@ contract IntegrationV2Test is CoreV2Base {
     }
 
     function testConsumerChecksCanonicalModuleForScope() public {
-        ActionAccountV2 unrelated = _create(0);
+        ReservedActionV2 independentModule = new ReservedActionV2(IMarketV2(address(market)));
         vm.prank(issuer);
-        target.reserve(issuer, address(unrelated), abi.encode(RESOURCE, true), 1_000_100, 0);
-        _list(unrelated, 0.1 ether);
+        target.setOperator(address(independentModule), true);
+        ActionAccountV2 unrelated = _reservedAt(market, independentModule, RESOURCE, 1_000_100);
         vm.prank(buyer);
         vm.expectRevert(ReservedSwitchConsumer.NoMatchingAction.selector);
         consumer.acquireAndSet{value: 0.1 ether}(target, RESOURCE, true, 0.1 ether, 0);
@@ -346,7 +359,7 @@ contract IntegrationV2Test is CoreV2Base {
 
     function testLiveScopeCannotBePromisedToAnotherAccount() public {
         ActionAccountV2 first = _reserved(1_000_100);
-        vm.expectRevert(ReservedActionTarget.ScopeReserved.selector);
+        vm.expectRevert(ReservedActionTargetV2.ScopeReserved.selector);
         _reserved(1_000_100);
         assertEq(target.scopeExecutor(target.scopeOf(RESOURCE)), address(first));
         assertTrue(target.isReservationLive(address(first)));

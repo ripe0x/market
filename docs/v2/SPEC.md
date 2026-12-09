@@ -8,7 +8,7 @@ Baseline: `ripe0x/market` at commit `c10daa7db68b8c4a9fa30fb02b052ed11141e0c6`. 
 
 This document records the design for the V2 implementation before public launch. It turns the architecture review into contract responsibilities, behavioral requirements, interface shapes, economic rules, source changes, and acceptance criteria. It is a design and implementation handoff. The implementation lives in the versioned V2 paths. Current build, test, and deployment evidence is recorded separately in [STATUS.md](STATUS.md); this design document is not an execution report.
 
-The requirements below describe the V2 release design. They do not describe the behavior of the currently deployed generation. Historical deployment records and prior approvals must remain intact; the implementation should append explicitly superseding decisions instead of rewriting that history.
+The requirements below describe the V2 release design, including the subsequent audit remediation decisions D618 through D622. They do not describe the behavior of the currently deployed generation. Historical deployment records and prior approvals remain intact; explicitly superseding decisions apply only to the new V2 candidate.
 
 The central objective is a market that another contract can use directly: locate a relevant action, authenticate it, read its commitments and price, acquire it, execute it, and verify the result without relying on an offchain order payload or a private service.
 
@@ -80,7 +80,7 @@ The funded bid module may retain its existing price schedule because that schedu
 | Issuer | The authenticated caller of `Market.create`. It is permanently recorded. A router calling the factory is the issuer unless a separate explicit authorization design says otherwise. |
 | Token owner | The ERC721 owner, including the holder of a completed receipt or an expired token that has not yet been finalized. |
 | Controller | The current owner while the action is active and unexpired. Returns zero once expired or terminal. |
-| Actor | The authenticated caller of the current account operation. It is passed explicitly through internal dispatch. |
+| Actor | Authenticated activation, acquisition, execution or release actor, passed through internal dispatch. Withdrawal, direct cancellation and expiry finalization do not set this context. |
 | Closing holder | The token owner captured when the action enters a terminal state. It never changes afterward. |
 | ETH recovery beneficiary | The party entitled to unallocated ETH after closure under the action's immutable recovery policy. |
 | Credit beneficiary | The party to whom a recorded ETH credit is owed. Credits are independent of ownership and recovery policy. |
@@ -416,7 +416,7 @@ For a direct `execute`, the module receives the caller's exact `msg.value` as su
 
 Credits belong to named beneficiaries independently of action ownership. They survive transfers, completion, cancellation, expiry, receipt transfer, and version replacement.
 
-Reject nonzero credits to zero or the paying account itself. A liability owed to the account itself can otherwise be released back into the same balance and become execution capital without an independent creditor's decision. This does not prohibit credits to other Market accounts.
+Reject nonzero credits to zero, the paying account itself or its canonical payout relay. A liability owed to the account itself can otherwise be released back into the same balance and become execution capital without an independent creditor's decision. The relay has no authority to claim or redirect a liability and rejects payments to itself. Fixed ETH recovery and positive immutable NFT fee configuration also reject that relay. Zero amount entries create no liability. Credits to other Market accounts remain allowed.
 
 When beneficiaries overlap with the seller, buyer, or other payout recipients, add amounts to the existing ledger. Never overwrite prior credits.
 
@@ -532,7 +532,7 @@ Execution requires zero supplied ETH. It transfers the configured NFT to the exp
 
 Use a documented ERC721 transfer method consistently and verify custody afterward. For the initial module, preserve callback free `transferFrom` delivery and make the caller responsible for choosing a recipient capable of managing the asset. A separate safe delivery adapter can be added when required.
 
-Native ownership sale policy applies the fixed NFT trading fee and the underlying NFT's ERC2981 royalty. Query and validate support and results. Preserve the existing cap at price minus module fee, then apply the seller's royalty limit and minimum base proceeds. A failed required lookup or invalid nonzero recipient cannot silently become zero royalty.
+Native ownership sale policy first requires a bounded ownership query confirming custody of the configured NFT. It then applies the fixed NFT trading fee and the underlying NFT's ERC2981 royalty. Query and validate support and results. Preserve the existing cap at price minus module fee, then apply the seller's royalty limit and minimum base proceeds. A failed required lookup or invalid nonzero recipient cannot silently become zero royalty. Standalone purchase checks present custody; acquisition and execution together additionally require successful delivery.
 
 Do not recursively unwrap other action accounts to infer royalties. The first party delivery module is not a universal wrapper for live capabilities. Reject this generation's active or expired but unfinalized action tokens as delivery backing; native ownership asks already serve those positions. Completed receipts may be handled as ordinary collectible tokens because they carry no live authority. Other generations or assets with unusual lifecycle behavior require explicit integration semantics rather than a promise of universal recovery.
 
@@ -550,7 +550,7 @@ On fill, authenticate the original actor, validate token eligibility, funding, d
 
 Complete after the final permitted fill. Partial fills invalidate a native ownership ask. Replenishing capital does not.
 
-Retain the rejection of collection wide bids on this generation's Actions collection, because those positions are not economically interchangeable. A token specific bid for a known active action must additionally check its canonical account, liveness, and the bid's committed minimum remaining lifetime. Use the strict ownership royalty advertisement described in section 11 for these fills; do not route them through an exception-to-zero compatibility fallback or recursively infer royalties from nested backing. Bidding on a completed receipt must be an explicitly separate collectible criterion; do not silently let a live capability bid accept a receipt.
+Reject both specific token and collection bids on the bound Market's ownership collection, including completed receipts. Generic NFT criteria do not describe a live action's remaining capital, capacity or external permissions. Native ownership asks continue to serve live positions. Any later capability bid must define the economic conditions it accepts. Other generations are external collections and receive no implicit capability validation. The initial bid configuration contains no minimum action lifetime field; its encoding is identified by `market.v2.nft-bid.config.2`.
 
 Native ownership resale of the bid position uses the empty payout policy by default. It does not apply a royalty for an NFT that has not yet been purchased.
 
@@ -564,11 +564,13 @@ Preserve target, operation, exercise price, target value, deadline, and runtime 
 
 For the initial module, require holder cancellation enabled and HolderAtClose ETH recovery. No initial ETH funding is required for its normal exact payment flow; unrelated ETH remains subject to the declared recovery policy.
 
-Activation must authenticate the issuer's authority, request the target reservation, and verify recorded executor, operation hash, deadline, target value, and reserved state. A successful reserve call by itself is not proof.
+Activation must authenticate the issuer's authority and obtain the executor's consent before requesting the target reservation. The module calls the consent target through the authenticated account to approve the exact issuer, module as operator, operation hash, deadline and target value. The target consumes that approval when granting the matching resource-authorized reservation. The module then verifies recorded executor, operation hash, deadline, target value and reserved state. A successful reserve call by itself is not proof. Pending consent can be replaced or cleared by its executor; granted reservations retain their original lifetime and cannot be overwritten.
 
 Execution requires exact supplied value equal to the committed exercise price. It forwards targetValue, calls the precise target entry point, and verifies consumption. Preserve the current documented payee rule: OwnerOnly execution credits the remainder to the issuer; ModuleControlled execution credits it to the current controller. Expose this rule explicitly in typed views. Additional beneficiary arrangements belong in a separately specified module version.
 
 Target input may remain dynamic where the target's operation contract validates it. The module must call the committed method with the committed operation; it does not provide an arbitrary target/calldata escape path.
+
+The returned execution result is raw call returndata. Consumers decode the ABI encoded `bytes` wrapper before interpreting the target's inner result.
 
 Terminal cleanup releases the reservation according to the target's rules. It does not infer a token or ETH recipient from a universal residual address.
 
@@ -670,7 +672,7 @@ The ETH recovery beneficiary does not automatically own an NFT, reservation, tar
 
 Cleanup remains terminal only, under the account guard, with zero value account calls and no new execution credits. Returned ETH follows the already resolved recovery policy. A more complex terminal distribution requires a deliberately specified module or backing adapter; it cannot silently rewrite the core ETH promise.
 
-Specify repeated cleanup behavior for each module. Repeated cleanup must not transfer an unrelated asset, repeat a consumed permission, or erase a new reservation. Return a defined no-op or error after successful cleanup.
+Specify repeated cleanup behavior for each module. Repeated cleanup must not transfer an unrelated asset, repeat a consumed permission, or erase a new reservation. NFT delivery cleanup returns a defined no-op while its configured NFT is absent. If that same NFT later returns, the frozen closing holder's entitlement applies again.
 
 ### 13.2 Credit withdrawals
 
@@ -768,7 +770,7 @@ Prefer a stateless canonical renderer accepting an authenticated account or cano
 
 Retain a built-in fallback. Bound external rendering gas and return-data handling; an unrestricted high-level copy of arbitrary renderer output is not a complete failure boundary. Optional module-provided artwork must remain subordinate to canonical identity and state and must have no economic authority.
 
-Keep the original completed Actions token as the single default receipt. Clearly label completion and zero live control. Exclude Scores from the required deployment and lifecycle.
+Keep the original completed Actions token as the single default receipt. Both normal and fallback descriptions must identify its historical status and explain that receipt ownership grants no live execution authority, previously allocated credits or frozen recovery rights. Describe unfinalized expiry as unavailable for execution and transfer. Exclude Scores from the required deployment and lifecycle.
 
 If optional Scores archives remain, their entitlement must be based on the completion holder or another explicitly committed art beneficiary. The current residual-based archive entitlement cannot be reused after ETH recovery becomes independently configurable. Receipt ownership and collateral recovery are different rights.
 

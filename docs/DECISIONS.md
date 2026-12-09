@@ -1,5 +1,17 @@
 # Decisions
 
+## V2 audit remediation, 2026-12-08
+
+These changes apply to the unpublished V2 candidate and supersede the corresponding initial V2 design assumptions. The owner authorized implementation after reviewing the independent reports. Historical V1 source, deployments and decisions remain unchanged.
+
+| ID | Decision | Reason and boundary |
+| --- | --- | --- |
+| D618 | Exclude the canonical payout relay from positive credits, fixed ETH recovery and positive immutable NFT fees. Keep zero amount entries and other account payees valid. | The relay cannot claim or redirect liabilities and rejects payment to itself. Quote and settlement admission must agree. |
+| D619 | Require exact executor consent in the versioned reservation target before resource-authorized issuance. | The one reservation ever limit must not be consumed by nominating an executor that did not approve the request. Activation submits consent through the account, then reserves through the issuer's approved module. The target remains independent of Market, and granted reservations retain their original lifetime. |
+| D620 | Share lifecycle descriptions between normal and fallback metadata. | A completed token is a transferable historical receipt; its ownership does not grant execution, earlier credits or frozen recovery. Expired unfinalized positions are unavailable. Reprise and Score artwork mappings and handoffs stay unchanged. This supersedes D617's preservation of the earlier description text. |
+| D621 | Require current NFT custody in delivery ownership sale policy. | A standalone sale must confirm the configured NFT is still escrowed. Atomic acquisition and execution additionally requires actual delivery. External collection behavior remains an explicit dependency. |
+| D622 | Exclude the bound Market's entire ownership collection from the initial generic NFT bid module. Remove the minimum action lifetime field and version its config schema to 2. | A token ID and lifetime cannot express the remaining economic value of an arbitrary capability. Native asks remain available; future capability bids require typed conditions. Other collections receive no implicit capability certification. |
+
 ## V2 immutable action market, 2026-12-08
 
 These decisions implement the owner's approved redesign in `docs/v2/SPEC.md`. They apply to the new generation under `v2` source paths. Historical decisions, deployed addresses and V1 source remain intact.

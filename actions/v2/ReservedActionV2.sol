@@ -6,6 +6,7 @@ import {IMarketV2} from "../../src/v2/IMarketV2.sol";
 import {BoundedCall} from "../../src/v2/BoundedCall.sol";
 import {AccountState, ExecutionAccess} from "../../src/v2/MarketTypes.sol";
 import {IReservedActionTarget} from "../../reservations/IReservedActionTarget.sol";
+import {IReservedActionConsent} from "../../reservations/v2/IReservedActionConsent.sol";
 import {IReservedActionDiscovery} from "../../reservations/v2/IReservedActionDiscovery.sol";
 import {ActionBaseV2} from "./ActionBaseV2.sol";
 
@@ -102,6 +103,8 @@ contract ReservedActionV2 is ActionBaseV2 {
         ) return address(0);
     }
 
+    /// @notice The account first consents to the exact request. The module then reserves as
+    /// the issuer's authorized operator. Targets must implement IReservedActionConsent.
     /// @return terms abi.encode(bytes32 targetCodehash).
     function onActivate(address account, bytes calldata config) external callback returns (bytes memory terms) {
         ActionAccountV2 a = _activating(account, config);
@@ -110,12 +113,22 @@ contract ReservedActionV2 is ActionBaseV2 {
         if (address(c.target).code.length == 0 || c.operation.length == 0 || c.targetValue > c.price) {
             revert InvalidConfig();
         }
+        a.call(
+            address(c.target),
+            0,
+            abi.encodeCall(
+                IReservedActionConsent.approveReservation,
+                (a.issuer(), address(this), keccak256(c.operation), a.deadline(), c.targetValue)
+            )
+        );
         c.target.reserve(a.issuer(), account, c.operation, a.deadline(), c.targetValue);
         _requireReservation(c, a, IReservedActionTarget.ReservationState.Reserved);
         return abi.encode(address(c.target).codehash);
     }
 
     /// @param input Target-validated dynamic input to the exact committed performAction method.
+    /// @return complete True after the exact reservation has been consumed.
+    /// @return result Raw call returndata, including the ABI encoding of the target's bytes return value.
     function onExecute(
         address actor,
         uint256 suppliedValue,

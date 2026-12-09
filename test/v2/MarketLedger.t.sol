@@ -434,6 +434,57 @@ contract MarketLedgerV2Test is Test {
         assertEq(account.controller(), address(0));
     }
 
+    function testFallbackDescriptionsDistinguishActiveExpiredAndCompletedReceipts() public {
+        _useRenderer(address(new LedgerRendererV2(1)));
+        CreateSpec memory spec = _spec();
+        spec.deadline = 1_000_100;
+        vm.prank(issuer);
+        ActionAccountV2 completed = market.create{value: 1 ether}(spec, address(0));
+        vm.prank(issuer);
+        ActionAccountV2 expired = market.create(spec, address(0));
+
+        string memory activeJson = _json(market.tokenURI(completed.tokenId()));
+        assertEq(vm.parseJsonString(activeJson, ".attributes[8].value"), "active");
+        assertEq(
+            vm.parseJsonString(activeJson, ".description"),
+            "A transferable Market action with committed onchain execution rules. Execution is subject to its current state, module, and target conditions."
+        );
+
+        vm.prank(issuer);
+        completed.execute(abi.encode(true, other, 0.25 ether));
+        string memory receiptURI = market.tokenURI(completed.tokenId());
+        string memory receiptJson = _json(receiptURI);
+        assertEq(vm.parseJsonString(receiptJson, ".attributes[8].value"), "completed");
+        assertEq(
+            vm.parseJsonString(receiptJson, ".description"),
+            "A transferable historical receipt of a completed Market action. Receipt ownership grants no live execution authority, previously allocated credits, or frozen recovery rights."
+        );
+        address receiptHolder = makeAddr("metadata receipt holder");
+        uint256 completedId = completed.tokenId();
+        vm.prank(issuer);
+        market.transferFrom(issuer, receiptHolder, completedId);
+        vm.warp(1_000_100);
+        assertEq(market.tokenURI(completedId), receiptURI, "receipt text survives transfer and old deadline");
+        assertEq(completed.controller(), address(0));
+        assertEq(completed.creditOf(other), 0.25 ether);
+        assertEq(completed.creditOf(receiptHolder), 0);
+        assertEq(completed.closingHolder(), issuer);
+        assertEq(completed.resolvedEthRecoveryBeneficiary(), issuer);
+
+        string memory expiredJson = _json(market.tokenURI(expired.tokenId()));
+        assertEq(vm.parseJsonString(expiredJson, ".attributes[8].value"), "expired");
+        assertEq(
+            vm.parseJsonString(expiredJson, ".description"),
+            "An expired Market action awaiting finalization. It cannot be executed or transferred. Finalization burns the ownership token."
+        );
+        assertEq(uint256(expired.state()), uint256(AccountState.Active));
+        assertEq(expired.controller(), address(0));
+        uint256 expiredId = expired.tokenId();
+        expired.finalizeExpiry();
+        vm.expectRevert();
+        market.tokenURI(expiredId);
+    }
+
     function testLargeActivationTermsDoNotConsumeTheRendererFallbackReserve() public {
         _useRenderer(address(new LedgerRendererV2(4)));
         module.setActivationTermsLength(8_192);

@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {ReservedActionTarget} from "../../reservations/ReservedActionTarget.sol";
+import {ReservedActionTargetV2} from "../../reservations/v2/ReservedActionTargetV2.sol";
 import {IReservedActionTarget} from "../../reservations/IReservedActionTarget.sol";
+import {IReservedActionConsent} from "../../reservations/v2/IReservedActionConsent.sol";
 import {IReservedActionDiscovery} from "../../reservations/v2/IReservedActionDiscovery.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 
 /// @notice A non-token example: reserve one change to a named resource's configuration.
-/// A resource's owner can authorize an operator to reserve that change. The resulting
-/// reservation remains valid when the resource changes owners, until consumed or released
+/// A resource's owner can authorize an operator to reserve that change. The executor must
+/// separately approve the exact reservation request. The resulting reservation remains
+/// valid when the resource changes owners, until consumed or released
 /// by its executor, or until its deadline. The target has no dependency on Market.
 /// Call value is a permanent application payment in this minimal example. The cumulative
 /// totalValueReceived counter is an observation, not a claim or a withdrawable balance.
-contract ReservedSwitchboard is ReservedActionTarget, IERC165 {
+contract ReservedSwitchboard is ReservedActionTargetV2, IERC165 {
     mapping(bytes32 resource => address) public controllerOf;
     mapping(bytes32 resource => bool) public enabled;
     mapping(bytes32 resource => uint256) public totalValueReceived;
@@ -29,7 +31,7 @@ contract ReservedSwitchboard is ReservedActionTarget, IERC165 {
 
     function supportsInterface(bytes4 id) external pure override returns (bool) {
         return id == type(IERC165).interfaceId || id == type(IReservedActionTarget).interfaceId
-            || id == type(IReservedActionDiscovery).interfaceId;
+            || id == type(IReservedActionConsent).interfaceId || id == type(IReservedActionDiscovery).interfaceId;
     }
 
     function createResource(bytes32 resource, bool initiallyEnabled) external {

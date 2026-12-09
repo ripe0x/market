@@ -114,7 +114,8 @@ contract NFTDeliveryAction is NFTTradeBaseV2 {
     }
 
     /// @notice Empty input returns custody to the frozen closing holder. That holder may
-    /// instead encode another recipient. After custody has left, repeated cleanup is a no-op.
+    /// instead encode another recipient. Cleanup is a no-op while this NFT is absent. If it
+    /// returns to the account, the frozen closing holder retains its cleanup entitlement.
     function onRelease(address actor, bytes calldata config, bytes calldata terms, bytes calldata input)
         external
         callback
@@ -132,7 +133,8 @@ contract NFTDeliveryAction is NFTTradeBaseV2 {
     }
 
     /// @notice sellerTerms is empty (10000 bps maximum royalty) or abi.encode(uint16 maxRoyaltyBps).
-    /// Seller base proceeds are enforced independently by the account's native ask.
+    /// Current readable custody is required for quotes and settlement. Seller base proceeds
+    /// are enforced independently by the account's native ask.
     function ownershipSalePayouts(address account, address seller, address, uint256 price, bytes calldata sellerTerms)
         external
         view
@@ -142,6 +144,9 @@ contract NFTDeliveryAction is NFTTradeBaseV2 {
         ActionAccountV2 a = _read(account);
         _requireSeller(a, seller);
         Config memory c = abi.decode(a.config(), (Config));
+        (bool known, address owner) = _ownerOf(c.nft, c.tokenId);
+        if (!known) revert DiscoveryUnavailable();
+        if (owner != account) revert NotEscrowed();
         Deductions memory d = _deductions(c.nft, c.tokenId, price);
         uint16 maxRoyaltyBps = 10_000;
         if (sellerTerms.length != 0) {

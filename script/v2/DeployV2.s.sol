@@ -114,7 +114,7 @@ contract DeployV2 is Script {
             r.delivery.feeRecipient() == feeRecipient && r.bids.feeRecipient() == feeRecipient, "fee recipient binding"
         );
         require(r.delivery.SCHEMA_ID() == keccak256("market.v2.nft-delivery.config.1"), "delivery schema");
-        require(r.bids.SCHEMA_ID() == keccak256("market.v2.nft-bid.config.1"), "bid schema");
+        require(r.bids.SCHEMA_ID() == keccak256("market.v2.nft-bid.config.2"), "bid schema");
         require(r.reserved.SCHEMA_ID() == keccak256("market.v2.reserved-operation.config.1"), "reservation schema");
         require(r.delivery.supportsInterface(type(IActionModule).interfaceId), "delivery module interface");
         require(r.bids.supportsInterface(type(IActionModule).interfaceId), "bid module interface");

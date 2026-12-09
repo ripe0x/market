@@ -4,7 +4,7 @@ Market is an onchain marketplace for authorized contract actions. Each action ha
 
 An action can deliver an NFT, purchase an NFT with committed capital, or exercise a permission reserved by another contract. The account and trading rules are shared. A bound module defines the actual operation and verifies its outcome.
 
-**V2 is an experimental implementation candidate.** It has not been deployed or independently audited. See [current verification](docs/v2/STATUS.md), [architecture and integration](docs/v2/README.md), and [the complete design](docs/v2/SPEC.md). Existing source and deployment records remain the previous generation; none of the addresses in the historical deployment records runs V2.
+**V2 is an experimental implementation candidate.** Independent model review reports informed the current remediation work; this is not a completed human audit or deployment approval. See [current verification](docs/v2/STATUS.md), [architecture and integration](docs/v2/README.md), and [the complete design](docs/v2/SPEC.md). It has no public V2 deployment. Existing source and deployment records remain the previous generation; none of the addresses in the historical deployment records runs V2.
 
 ## What this version provides
 
@@ -38,7 +38,7 @@ git submodule update --init --recursive
 forge build --sizes
 forge test --match-path 'test/v2/*.t.sol'
 forge test --no-match-path 'test/fork/*'
-forge script script/v2/LocalLifecycleV2.s.sol
+forge script script/v2/LocalLifecycleV2.s.sol:LocalLifecycleV2
 ```
 
 The final command simulates locally. Public deployment requires a separate decision and the documented signer and readback process. See [V2 deployment](docs/v2/DEPLOYMENT.md). Historical fork tests remain in `test/fork`; they exercise the previous generation.
@@ -48,7 +48,7 @@ The final command simulates locally. Public deployment requires a separate decis
 | Path | Contents |
 | --- | --- |
 | `src/v2`, `actions/v2` | V2 core, interfaces and first party modules |
-| `periphery/v2`, `reservations/v2` | Immutable metadata and reservation discovery interface |
+| `periphery/v2`, `reservations/v2` | Immutable metadata, executor consent, reservation bookkeeping and discovery |
 | `examples/v2`, `test/v2` | A non-NFT resource and independent consumer, kernel tests and integration coverage |
 | `script/v2`, `docs/v2` | V2 deployment and lifecycle scripts, specification and verification evidence |
 | Existing unversioned contract paths | Previous generation, preserved for existing deployments and regression tests |

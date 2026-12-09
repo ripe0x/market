@@ -44,6 +44,8 @@ contract ActionAccountV2 {
     Offer private _ask;
 
     AccountPhase public transient phase;
+    /// @notice Authenticated actor during activation, acquisition, execution and release.
+    /// Withdrawal and direct cancellation or expiry finalization do not set an actor.
     address public transient actor;
     uint256 public transient suppliedValue;
     bytes32 public transient inputHash;
@@ -473,6 +475,7 @@ contract ActionAccountV2 {
             deductions += p.amount;
         }
         net = terms.price - deductions;
+        if (net != 0) _validBeneficiary(terms.seller);
         if (net < terms.minSellerProceeds) revert BelowMinimumProceeds();
     }
 
@@ -570,7 +573,9 @@ contract ActionAccountV2 {
     }
 
     function _validBeneficiary(address beneficiary) private view {
-        if (beneficiary == address(0) || beneficiary == address(this)) revert InvalidBeneficiary();
+        if (beneficiary == address(0) || beneficiary == address(this) || beneficiary == address(payoutRelay)) {
+            revert InvalidBeneficiary();
+        }
     }
 
     function _requireIdle() private view {

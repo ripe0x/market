@@ -12,17 +12,19 @@ The script uses salt `keccak256("market.actions.v2.0.0")` through Foundry's stan
 
 ## Reproducible local verification
 
-Use the toolchain and compiler settings recorded in [STATUS.md](STATUS.md). Initialize pinned submodules. From the clean candidate commit:
+Use the toolchain and compiler settings recorded in [STATUS.md](STATUS.md). Initialize pinned submodules. From the clean candidate commit, force a complete project build before collecting release evidence:
 
 ```bash
-forge build --sizes
+forge build --force --build-info --sizes
 forge test --match-path 'test/v2/*.t.sol'
 forge test --no-match-path 'test/fork/*'
-forge script script/v2/LocalLifecycleV2.s.sol
+forge script script/v2/LocalLifecycleV2.s.sol:LocalLifecycleV2
 forge script script/v2/MeasureV2.s.sol:MeasureV2
 ```
 
 `MeasureV2` runs locally and has no broadcast path. It reports operation execution gas with cold accesses, including required royalty queries and a full bounded bid page. Measurements exclude transaction intrinsic/calldata gas and refunds. They are not wallet transaction cost quotes.
+
+Keep source and compiler inputs unchanged between that build, the tests, the measurements and deployment simulation. Do not combine runtime sizes or address predictions from unrelated incremental compilation sessions. The compiler input inventory and artifact digests in the verification record describe the complete release build; build caches are not release provenance.
 
 The deployment script accepts `MARKET_V2_FEE_RECIPIENT` and `MARKET_V2_SOURCE_REVISION` from the environment, or explicit `run(address,string)` arguments. The source revision must be the full lowercase 40 character SHA of the actual clean candidate. It is an input claim, so the operator must verify it against the checkout; validating its format does not prove source provenance.
 
@@ -37,6 +39,8 @@ Without `--broadcast`, Foundry simulates. A local simulation may need the standa
 ## Required readbacks
 
 The script checks code exists for each deployed component; Market's renderer, implementation and relay; implementation identity and its core/relay bindings; renderer's Reprise artwork binding; all module Market bindings; NFT fee rate and recipient; module schemas and supported common interfaces. The emitted manifest records the artwork mapping version and code hashes and reports binding readback success separately from explorer source verification.
+
+The candidate's `IMarketV2` interface includes its immutable `payoutRelay()` getter. Its ERC165 ID is derived from that current interface, and the bid configuration uses `market.v2.nft-bid.config.2`. Integrations must use the current ABI and schema rather than earlier candidate encodings. Reserved targets used by new actions must support the exact executor consent protocol documented in [MODULES.md](MODULES.md).
 
 A public release additionally records the actual chain, transaction receipts and explorer source verification references for every required component. Compare runtime hashes and constructor/configuration readbacks to the reviewed candidate. Existing deployments and stateful bindings must never be repointed to a new version.
 

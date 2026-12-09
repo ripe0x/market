@@ -14,6 +14,7 @@ import {
     PassiveERC1155V2
 } from "./helpers/CoreFixtures.sol";
 import {ActionAccountV2} from "../../src/v2/ActionAccountV2.sol";
+import {MarketV2} from "../../src/v2/MarketV2.sol";
 import {IMarketV2} from "../../src/v2/IMarketV2.sol";
 import {PayoutRelay} from "../../src/v2/PayoutRelay.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
@@ -22,6 +23,7 @@ import {
     CreateSpec,
     AskParams,
     BuyLimits,
+    OwnershipQuote,
     AccountState,
     AccountPhase,
     ExecutionAccess,
@@ -613,6 +615,91 @@ contract CoreV2Test is CoreV2Base {
         vm.expectRevert(ActionAccountV2.InvalidBeneficiary.selector);
         a.execute(_input(CoreProbeV2.Operation.Credit, address(a), 1, false));
         assertEq(a.availableCapital(), 1 ether);
+    }
+
+    function testPositiveRelayCreditIsRejectedWithoutChangingLiabilities() public {
+        ActionAccountV2 a = _create(1 ether);
+        address relay = address(market.payoutRelay());
+        vm.prank(issuer);
+        vm.expectRevert(ActionAccountV2.InvalidBeneficiary.selector);
+        a.execute(_input(CoreProbeV2.Operation.Credit, relay, 1, false));
+        assertEq(a.creditOf(relay), 0);
+        assertEq(a.totalCredits(), 0);
+        assertEq(a.availableCapital(), 1 ether);
+    }
+
+    function testZeroAmountCreditsDoNotCreateBeneficiaryLiabilities() public {
+        ActionAccountV2 a = _create(1 ether);
+        address[3] memory recipients = [address(0), address(a), address(market.payoutRelay())];
+        for (uint256 i; i < recipients.length; ++i) {
+            _credit(a, recipients[i], 0);
+            assertEq(a.creditOf(recipients[i]), 0);
+        }
+        assertEq(a.totalCredits(), 0);
+        assertEq(a.availableCapital(), 1 ether);
+    }
+
+    function testRelayPayoutAdmissionAgreesInQuoteAndSettlement() public {
+        CoreProbeV2.Config memory c = _config();
+        c.payoutBeneficiary = address(market.payoutRelay());
+        c.payoutAmount = 0.01 ether;
+        c.payoutCount = 1;
+        ActionAccountV2 a = _create(_spec(c), 0);
+        BuyLimits memory limits = _list(a, 0.1 ether);
+        vm.expectRevert(ActionAccountV2.InvalidBeneficiary.selector);
+        a.quoteOwnershipSale(buyer);
+        vm.prank(buyer);
+        vm.expectRevert(ActionAccountV2.InvalidBeneficiary.selector);
+        a.buy{value: 0.1 ether}(limits);
+        assertEq(a.controller(), issuer);
+        assertEq(a.totalCredits(), 0);
+        assertEq(address(a).balance, 0);
+        (,, bytes32 offerHash) = a.offer();
+        assertEq(offerHash, limits.expectedOffer);
+    }
+
+    function testZeroRelayPayoutDoesNotPreventOwnershipPurchase() public {
+        CoreProbeV2.Config memory c = _config();
+        c.payoutBeneficiary = address(market.payoutRelay());
+        c.payoutCount = 1;
+        ActionAccountV2 a = _create(_spec(c), 0);
+        BuyLimits memory limits = _list(a, 0.1 ether);
+        OwnershipQuote memory q = a.quoteOwnershipSale(buyer);
+        assertEq(q.sellerProceeds, 0.1 ether);
+        vm.prank(buyer);
+        a.buy{value: 0.1 ether}(limits);
+        assertEq(a.controller(), buyer);
+        assertEq(a.creditOf(issuer), 0.1 ether);
+        assertEq(a.creditOf(address(market.payoutRelay())), 0);
+    }
+
+    function testFixedRecoveryRejectsRelayBeforeCreatingAnAccount() public {
+        CreateSpec memory spec = _spec(_config());
+        spec.ethRecoveryMode = EthRecoveryMode.FixedBeneficiary;
+        spec.fixedEthRecoveryBeneficiary = address(market.payoutRelay());
+        for (uint256 funding; funding < 2; ++funding) {
+            vm.prank(issuer);
+            vm.expectRevert(MarketV2.InvalidRecoveryPolicy.selector);
+            market.create{value: funding}(spec, issuer);
+        }
+    }
+
+    function testOtherAccountCanReceiveCreditsAndFixedRecovery() public {
+        ActionAccountV2 recipient = _create(0);
+        CreateSpec memory spec = _spec(_config());
+        spec.ethRecoveryMode = EthRecoveryMode.FixedBeneficiary;
+        spec.fixedEthRecoveryBeneficiary = address(recipient);
+        ActionAccountV2 payer = _create(spec, 1 ether);
+        _credit(payer, address(recipient), 0.2 ether);
+        payer.releaseCredit(address(recipient));
+        assertEq(recipient.availableCapital(), 0.2 ether);
+        assertEq(payer.totalCredits(), 0);
+        vm.prank(issuer);
+        payer.cancel();
+        payer.releaseUnallocatedEth();
+        assertEq(payer.resolvedEthRecoveryBeneficiary(), address(recipient));
+        assertEq(recipient.availableCapital(), 1 ether);
+        assertEq(address(payer).balance, 0);
     }
 
     function testOperatorTransferApprovalDoesNotGrantExecutionOrCancellation() public {

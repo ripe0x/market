@@ -205,6 +205,69 @@ contract ModulesV2Test is CoreV2Base {
         assertEq(uint256(a.state()), uint256(AccountState.Completed));
     }
 
+    function testDeliverySaleRequiresCurrentReadableCustody() public {
+        nft.mint(issuer, 1);
+        ActionAccountV2 a = _delivery(1, 0);
+        BuyLimits memory limits = _list(a, 1 ether);
+        nft.setOwnerReadFails(true);
+        vm.expectRevert(ActionBaseV2.DiscoveryUnavailable.selector);
+        delivery.ownershipSalePayouts(address(a), issuer, buyer, 1 ether, "");
+        vm.expectRevert(ActionAccountV2.SalePolicyUnavailable.selector);
+        a.quoteOwnershipSale(buyer);
+        vm.prank(buyer);
+        vm.expectRevert(ActionAccountV2.SalePolicyUnavailable.selector);
+        a.buy{value: 1 ether}(limits);
+
+        nft.setOwnerReadFails(false);
+        // Move fixture custody to model a collection whose backing changed after issuance.
+        vm.prank(address(a));
+        nft.transferFrom(address(a), other, 1);
+        vm.expectRevert(NFTTradeBaseV2.NotEscrowed.selector);
+        delivery.ownershipSalePayouts(address(a), issuer, buyer, 1 ether, "");
+        vm.expectRevert(ActionAccountV2.SalePolicyUnavailable.selector);
+        a.quoteOwnershipSale(buyer);
+        vm.prank(buyer);
+        vm.expectRevert(ActionAccountV2.SalePolicyUnavailable.selector);
+        a.buy{value: 1 ether}(limits);
+        assertEq(a.controller(), issuer);
+        assertEq(a.totalCredits(), 0);
+        assertEq(address(a).balance, 0);
+        (, bool available, bytes32 offerHash) = a.offer();
+        assertTrue(available);
+        assertEq(offerHash, limits.expectedOffer);
+
+        vm.prank(other);
+        nft.transferFrom(other, address(a), 1);
+        assertEq(a.quoteOwnershipSale(buyer).sellerProceeds, 0.94 ether);
+        vm.prank(buyer);
+        a.buy{value: 1 ether}(limits);
+        assertEq(a.controller(), buyer);
+        assertEq(nft.ownerOf(1), address(a));
+        assertEq(a.totalCredits(), 1 ether);
+    }
+
+    function testDeliveryCombinedPurchaseRestoresAcquisitionIfDeliveryFails() public {
+        nft.mint(issuer, 1);
+        ActionAccountV2 a = _delivery(1, 0);
+        BuyLimits memory limits = _list(a, 1 ether);
+        nft.setTransferNoop(true);
+        vm.prank(buyer);
+        vm.expectRevert(NFTTradeBaseV2.NotEscrowed.selector);
+        a.buyAndExecute{value: 1 ether}(limits, 0, abi.encode(other));
+        assertEq(a.controller(), issuer);
+        assertEq(nft.ownerOf(1), address(a));
+        assertEq(a.totalCredits(), 0);
+        assertEq(address(a).balance, 0);
+        (, bool available, bytes32 offerHash) = a.offer();
+        assertTrue(available);
+        assertEq(offerHash, limits.expectedOffer);
+        nft.setTransferNoop(false);
+        vm.prank(buyer);
+        a.buyAndExecute{value: 1 ether}(limits, 0, abi.encode(other));
+        assertEq(nft.ownerOf(1), other);
+        assertEq(uint256(a.state()), uint256(AccountState.Completed));
+    }
+
     function testDeliveryPaymentAndSelfRecipientCannotComplete() public {
         nft.mint(issuer, 1);
         ActionAccountV2 a = _delivery(1, 0);
@@ -273,7 +336,7 @@ contract ModulesV2Test is CoreV2Base {
         assertEq(q.sellerProceeds, 0.99 ether);
     }
 
-    function testRoyaltyRecipientsRejectZeroAndPayingAccountButAllowOtherAccount() public {
+    function testRoyaltyRecipientsRejectZeroPayingAccountAndRelayButAllowOtherAccount() public {
         nft.mint(issuer, 1);
         ActionAccountV2 a = _delivery(1, 0);
         BuyLimits memory limits = _list(a, 1 ether);
@@ -287,6 +350,16 @@ contract ModulesV2Test is CoreV2Base {
         (address receiver, uint256 amount) = market.royaltyInfo(uint256(uint160(address(a))), 1 ether);
         assertEq(receiver, address(a));
         assertEq(amount, 0.05 ether);
+        nft.setRoyalty(address(market.payoutRelay()), 500);
+        vm.expectRevert(ActionBaseV2.InvalidRecipient.selector);
+        delivery.ownershipSalePayouts(address(a), issuer, buyer, 1 ether, "");
+        vm.expectRevert(ActionAccountV2.SalePolicyUnavailable.selector);
+        a.quoteOwnershipSale(buyer);
+        vm.prank(buyer);
+        vm.expectRevert(ActionAccountV2.SalePolicyUnavailable.selector);
+        a.buy{value: 1 ether}(limits);
+        assertEq(a.totalCredits(), 0);
+        assertEq(a.controller(), issuer);
         ActionAccountV2 otherAccount = _create(0);
         nft.setRoyalty(address(otherAccount), 500);
         vm.prank(buyer);
@@ -294,6 +367,26 @@ contract ModulesV2Test is CoreV2Base {
         assertEq(a.creditOf(address(otherAccount)), 0.05 ether);
         a.releaseCredit(address(otherAccount));
         assertEq(otherAccount.availableCapital(), 0.05 ether);
+    }
+
+    function testZeroRoyaltyAmountsDoNotCreateBeneficiaryLiabilities() public {
+        nft.mint(issuer, 1);
+        ActionAccountV2 a = _delivery(1, 0);
+        BuyLimits memory limits = _list(a, 1 ether);
+        address[3] memory recipients = [address(0), address(a), address(market.payoutRelay())];
+        for (uint256 i; i < recipients.length; ++i) {
+            nft.setRoyalty(recipients[i], 0);
+            OwnershipQuote memory q = a.quoteOwnershipSale(buyer);
+            assertEq(q.payouts[1].amount, 0);
+            assertEq(q.sellerProceeds, 0.99 ether);
+        }
+        vm.prank(buyer);
+        a.buy{value: 1 ether}(limits);
+        assertEq(a.creditOf(issuer), 0.99 ether);
+        assertEq(a.creditOf(address(market.payoutRelay())), 0);
+        assertEq(a.creditOf(address(a)), 0);
+        assertEq(a.creditOf(address(0)), 0);
+        assertEq(a.totalCredits(), 1 ether);
     }
 
     function testExpensiveRoyaltyReadSupportsDeliveryOwnershipQuote() public {
@@ -318,13 +411,13 @@ contract ModulesV2Test is CoreV2Base {
         assertEq(amount, 0.05 ether);
     }
 
-    function testExpensiveRoyaltyReadSupportsSpecificLiveActionBidQuoteAndFill() public {
-        (ShareRoyaltyNFTV2 collection, ActionAccountV2 underlying) = _shareDelivery(84);
-        ActionAccountV2 a = _specificActionBid(underlying);
-        uint256 tokenId = underlying.tokenId();
+    function testExpensiveRoyaltyReadSupportsExternalNFTBidQuoteAndFill() public {
+        ShareRoyaltyNFTV2 collection = new ShareRoyaltyNFTV2(royaltyTo, 84);
+        collection.mint(issuer, 1);
+        ActionAccountV2 a = _shareBid(collection, 1);
 
         vm.cool(address(collection));
-        NFTBidAction.ExecutionQuote memory q = bid.quoteExecution(address(a), tokenId);
+        NFTBidAction.ExecutionQuote memory q = bid.quoteExecution(address(a), 1);
         assertTrue(q.active);
         assertTrue(q.started);
         assertTrue(q.tokenEligible);
@@ -338,9 +431,8 @@ contract ModulesV2Test is CoreV2Base {
 
         vm.cool(address(collection));
         vm.prank(issuer);
-        a.execute(abi.encode(tokenId, 0.94 ether, issuer));
-        assertEq(underlying.controller(), buyer);
-        assertEq(collection.ownerOf(1), address(underlying));
+        a.execute(abi.encode(uint256(1), 0.94 ether, issuer));
+        assertEq(collection.ownerOf(1), buyer);
         assertEq(a.creditOf(issuer), 0.94 ether);
         assertEq(a.creditOf(royaltyTo), 0.05 ether);
         assertEq(a.creditOf(feeTo), 0.01 ether);
@@ -350,11 +442,12 @@ contract ModulesV2Test is CoreV2Base {
         assertEq(uint256(a.state()), uint256(AccountState.Completed));
     }
 
-    function testExcessiveRoyaltyReadFailsExplicitlyAcrossDeliveryAndActionBid() public {
+    function testExcessiveRoyaltyReadFailsExplicitlyAcrossDeliveryAndExternalNFTBid() public {
         (ShareRoyaltyNFTV2 collection, ActionAccountV2 underlying) = _shareDelivery(100);
         assertGt(_coldRoyaltyReadGas(collection), 200_000);
         _list(underlying, 1 ether);
-        ActionAccountV2 a = _specificActionBid(underlying);
+        collection.mint(issuer, 2);
+        ActionAccountV2 a = _shareBid(collection, 2);
         BuyLimits memory limits = _list(a, 0.1 ether);
         uint256 tokenId = underlying.tokenId();
 
@@ -368,14 +461,15 @@ contract ModulesV2Test is CoreV2Base {
 
         vm.cool(address(collection));
         vm.expectRevert(NFTTradeBaseV2.RoyaltyUnavailable.selector);
-        bid.quoteExecution(address(a), tokenId);
+        bid.quoteExecution(address(a), 2);
 
         vm.cool(address(collection));
         vm.prank(issuer);
         vm.expectRevert(NFTTradeBaseV2.RoyaltyUnavailable.selector);
-        a.execute(abi.encode(tokenId, 0, issuer));
+        a.execute(abi.encode(uint256(2), 0, issuer));
         assertEq(underlying.controller(), issuer);
         assertEq(collection.ownerOf(1), address(underlying));
+        assertEq(collection.ownerOf(2), issuer);
         assertEq(a.totalCredits(), 0);
         assertEq(a.availableCapital(), 1 ether);
         assertEq(bid.remaining(address(a)), 1);
@@ -402,6 +496,12 @@ contract ModulesV2Test is CoreV2Base {
         bytes memory repeated = a.release("");
         assertFalse(abi.decode(repeated, (bool)));
         assertEq(nft.ownerOf(1), buyer);
+        vm.prank(buyer);
+        nft.transferFrom(buyer, address(a), 1);
+        vm.prank(other);
+        bytes memory returned = a.release("");
+        assertTrue(abi.decode(returned, (bool)));
+        assertEq(nft.ownerOf(1), issuer);
     }
 
     function testThirdPartyCanReleaseDeliveryOnlyToFrozenHolder() public {
@@ -602,6 +702,55 @@ contract ModulesV2Test is CoreV2Base {
         assertEq(hash, limits.expectedOffer);
     }
 
+    function testBidRejectsPositiveRelayPayoutsAndAcceptsAnotherAccount() public {
+        nft.mint(buyer, 1);
+        ActionAccountV2 a = _bid(_bidConfig(false, 1, 1), 1 ether, 0);
+        address relay = address(market.payoutRelay());
+        nft.setRoyalty(relay, 500);
+        vm.expectRevert(ActionBaseV2.InvalidRecipient.selector);
+        bid.quoteExecution(address(a), 1);
+        vm.prank(buyer);
+        vm.expectRevert(ActionBaseV2.InvalidRecipient.selector);
+        a.execute(abi.encode(uint256(1), 0, buyer));
+        assertEq(a.totalCredits(), 0);
+        assertEq(a.availableCapital(), 1 ether);
+        assertEq(bid.remaining(address(a)), 1);
+        assertEq(nft.ownerOf(1), buyer);
+
+        ActionAccountV2 beneficiary = _create(0);
+        nft.setRoyalty(address(beneficiary), 500);
+        assertEq(bid.quoteExecution(address(a), 1).deductions.proceeds, 0.94 ether);
+        vm.prank(buyer);
+        vm.expectRevert(ActionBaseV2.InvalidRecipient.selector);
+        a.execute(abi.encode(uint256(1), 0, relay));
+        vm.prank(buyer);
+        a.execute(abi.encode(uint256(1), 0.94 ether, address(beneficiary)));
+        assertEq(a.creditOf(address(beneficiary)), 0.99 ether);
+        assertEq(a.creditOf(relay), 0);
+        a.releaseCredit(address(beneficiary));
+        assertEq(beneficiary.availableCapital(), 0.99 ether);
+        assertEq(nft.ownerOf(1), issuer);
+    }
+
+    function testZeroPriceBidAllowsZeroAmountRelayDestinations() public {
+        nft.mint(buyer, 1);
+        NFTBidAction.Config memory c = _bidConfig(false, 1, 1);
+        c.schedule.startPrice = 0;
+        c.schedule.endPrice = 0;
+        ActionAccountV2 a = _bid(c, 0, 0);
+        address relay = address(market.payoutRelay());
+        nft.setRoyalty(relay, 500);
+        NFTBidAction.ExecutionQuote memory q = bid.quoteExecution(address(a), 1);
+        assertEq(q.deductions.price, 0);
+        assertEq(q.deductions.royalty, 0);
+        vm.prank(buyer);
+        a.execute(abi.encode(uint256(1), 0, relay));
+        assertEq(a.totalCredits(), 0);
+        assertEq(a.creditOf(relay), 0);
+        assertEq(nft.ownerOf(1), issuer);
+        assertEq(uint256(a.state()), uint256(AccountState.Completed));
+    }
+
     function testBidValidatesStartCriteriaPaymentAndSellerProceeds() public {
         nft.mint(buyer, 1);
         nft.mint(buyer, 2);
@@ -660,57 +809,51 @@ contract ModulesV2Test is CoreV2Base {
         assertEq(a.totalCredits(), 0);
     }
 
-    function testSpecificLiveActionBidUsesStrictOwnershipRoyalty() public {
+    function testBidRejectsCurrentMarketLiveActionsAndCollectionScope() public {
         nft.mint(issuer, 1);
         ActionAccountV2 underlying = _delivery(1, 1_001_000);
         uint256 tokenId = uint256(uint160(address(underlying)));
         NFTBidAction.Config memory c = _bidConfig(false, tokenId, 1);
         c.nft = IERC721(address(market));
-        c.minActionTimeLeft = 100;
         CreateSpec memory s = _moduleSpec(address(bid), ExecutionAccess.ModuleControlled, abi.encode(c));
         vm.prank(buyer);
-        ActionAccountV2 a = market.create{value: 1 ether}(s, buyer);
-        vm.prank(issuer);
-        market.approve(address(bid), tokenId);
-        vm.prank(issuer);
-        a.execute(abi.encode(tokenId, 0.94 ether, issuer));
-        assertEq(underlying.controller(), buyer);
-        assertEq(nft.ownerOf(1), address(underlying));
-        assertEq(a.creditOf(issuer), 0.94 ether);
-        assertEq(a.creditOf(royaltyTo), 0.05 ether);
-        assertEq(a.creditOf(feeTo), 0.01 ether);
-    }
-
-    function testLiveActionBidChecksRemainingLifetimeAndRejectsReceipt() public {
-        nft.mint(issuer, 1);
-        ActionAccountV2 underlying = _delivery(1, 1_000_100);
-        uint256 tokenId = uint256(uint160(address(underlying)));
-        NFTBidAction.Config memory c = _bidConfig(false, tokenId, 1);
-        c.nft = IERC721(address(market));
-        c.minActionTimeLeft = 80;
-        ActionAccountV2 a = _bid(c, 1 ether, 0);
-        vm.warp(1_000_021);
-        NFTBidAction.ExecutionQuote memory q = bid.quoteExecution(address(a), tokenId);
-        assertFalse(q.tokenEligible);
-        vm.prank(issuer);
         vm.expectRevert(NFTBidAction.IneligibleToken.selector);
-        a.execute(abi.encode(tokenId, 0, issuer));
-        vm.prank(issuer);
-        underlying.execute(abi.encode(other));
-        assertEq(uint256(underlying.state()), uint256(AccountState.Completed));
-        vm.prank(issuer);
-        vm.expectRevert(NFTBidAction.IneligibleToken.selector);
-        a.execute(abi.encode(tokenId, 0, issuer));
-        CreateSpec memory s = _moduleSpec(address(bid), ExecutionAccess.ModuleControlled, abi.encode(c));
-        vm.prank(issuer);
-        vm.expectRevert(NFTBidAction.IneligibleToken.selector);
-        market.create(s, issuer);
+        market.create{value: 1 ether}(s, buyer);
         c.anyToken = true;
         c.tokenId = 0;
         s.config = abi.encode(c);
-        vm.prank(issuer);
+        vm.prank(buyer);
         vm.expectRevert(NFTBidAction.IneligibleToken.selector);
-        market.create(s, issuer);
+        market.create(s, buyer);
+        assertEq(underlying.controller(), issuer);
+        assertEq(nft.ownerOf(1), address(underlying));
+        assertEq(bid.candidateCount(bid.scopeFor(IERC721(address(market)), false, tokenId)), 0);
+        assertEq(bid.candidateCount(bid.scopeFor(IERC721(address(market)), true, 0)), 0);
+    }
+
+    function testBidRejectsCurrentMarketReceiptsAndExpiredActions() public {
+        nft.mint(issuer, 1);
+        nft.mint(issuer, 2);
+        ActionAccountV2 receipt = _delivery(1, 0);
+        ActionAccountV2 expiring = _delivery(2, 1_000_100);
+        vm.prank(issuer);
+        receipt.execute(abi.encode(other));
+        NFTBidAction.Config memory c = _bidConfig(false, receipt.tokenId(), 1);
+        c.nft = IERC721(address(market));
+        CreateSpec memory s = _moduleSpec(address(bid), ExecutionAccess.ModuleControlled, abi.encode(c));
+        vm.prank(buyer);
+        vm.expectRevert(NFTBidAction.IneligibleToken.selector);
+        market.create(s, buyer);
+        vm.warp(1_000_100);
+        c.tokenId = expiring.tokenId();
+        s.config = abi.encode(c);
+        vm.prank(buyer);
+        vm.expectRevert(NFTBidAction.IneligibleToken.selector);
+        market.create(s, buyer);
+        assertEq(market.ownerOf(receipt.tokenId()), issuer);
+        assertEq(market.ownerOf(expiring.tokenId()), issuer);
+        assertEq(receipt.controller(), address(0));
+        assertEq(expiring.controller(), address(0));
     }
 
     function testBidPaginationDetectsRemovalAndInsertionWithoutScanningHistory() public {
@@ -820,6 +963,20 @@ contract ModulesV2Test is CoreV2Base {
         new NFTDeliveryAction(IMarketV2(address(market)), 101, feeTo);
     }
 
+    function testNFTFeeConfigurationRejectsPositiveRelayFeeAndAllowsZero() public {
+        address relay = address(market.payoutRelay());
+        vm.expectRevert(NFTTradeBaseV2.InvalidFee.selector);
+        new NFTDeliveryAction(IMarketV2(address(market)), 100, relay);
+        vm.expectRevert(NFTTradeBaseV2.InvalidFee.selector);
+        new NFTBidAction(IMarketV2(address(market)), 1, relay);
+        NFTDeliveryAction zeroFeeDelivery = new NFTDeliveryAction(IMarketV2(address(market)), 0, relay);
+        NFTBidAction zeroFeeBid = new NFTBidAction(IMarketV2(address(market)), 0, relay);
+        assertEq(zeroFeeDelivery.feeBps(), 0);
+        assertEq(zeroFeeBid.feeBps(), 0);
+        assertEq(zeroFeeDelivery.feeRecipient(), relay);
+        assertEq(zeroFeeBid.feeRecipient(), relay);
+    }
+
     function testFuzzPriceScheduleClampsAndInterpolates(uint96 start, uint96 end, uint32 elapsed) public view {
         elapsed = uint32(bound(elapsed, 0, 1000));
         NFTBidAction.Schedule memory schedule = NFTBidAction.Schedule(start, end, 1000, 2000);
@@ -874,16 +1031,14 @@ contract ModulesV2Test is CoreV2Base {
         emit log_named_uint("cold underlying royalty read gas", used);
     }
 
-    function _specificActionBid(ActionAccountV2 underlying) private returns (ActionAccountV2 a) {
-        uint256 tokenId = underlying.tokenId();
+    function _shareBid(ShareRoyaltyNFTV2 collection, uint256 tokenId) private returns (ActionAccountV2 a) {
         NFTBidAction.Config memory c = _bidConfig(false, tokenId, 1);
-        c.nft = IERC721(address(market));
-        c.minActionTimeLeft = 100;
+        c.nft = collection;
         CreateSpec memory s = _moduleSpec(address(bid), ExecutionAccess.ModuleControlled, abi.encode(c));
         vm.prank(buyer);
         a = market.create{value: 1 ether}(s, buyer);
         vm.prank(issuer);
-        market.approve(address(bid), tokenId);
+        collection.approve(address(bid), tokenId);
     }
 
     function _bidConfig(bool anyToken, uint256 tokenId, uint64 maxExecutions)
@@ -892,7 +1047,7 @@ contract ModulesV2Test is CoreV2Base {
         returns (NFTBidAction.Config memory)
     {
         return NFTBidAction.Config(
-            nft, anyToken, tokenId, NFTBidAction.Schedule(1 ether, 1 ether, 1_000_000, 1_000_000), maxExecutions, 0
+            nft, anyToken, tokenId, NFTBidAction.Schedule(1 ether, 1 ether, 1_000_000, 1_000_000), maxExecutions
         );
     }
 

@@ -17,7 +17,7 @@ The kernel accepts modules permissionlessly. Membership proves the account's cor
 | `issuer()` | Authenticated factory caller, permanently committed |
 | `tokenOwner()` | Current ownership token holder, including completed receipts |
 | `controller()` | Current holder while active and before the exclusive action deadline; zero otherwise |
-| `actor()` | Authenticated caller of the operation currently in progress |
+| `actor()` | Authenticated actor during activation, acquisition, execution or release; zero while idle and not set by withdrawal, direct cancellation or expiry finalization |
 | `closingHolder()` | Holder captured at the first terminal transition |
 | `resolvedEthRecoveryBeneficiary()` | Frozen beneficiary for unallocated terminal ETH |
 | `creditOf(beneficiary)` | Separate ETH liability owed to that beneficiary |
@@ -67,6 +67,8 @@ Settlement creates credits. It does not promise that every recipient's wallet ha
 
 The relay forwards exactly `msg.value` with empty calldata. A payout recipient sees the relay as caller. Intentional module operation calls still originate from the action account. An NFT bid's authorized `transferFrom` originates from its bound module, which holds the seller's token approval.
 
+Positive credits cannot name zero, the paying account or its canonical payout relay as beneficiary. The relay has no authority to claim or redirect a liability. Fixed ETH recovery cannot name that relay either. Zero amount payout entries create no liability. Another action account remains a valid beneficiary when its own logic can manage the proceeds.
+
 After closure, `HolderAtClose` resolves unallocated ETH to the closing holder. `FixedBeneficiary` resolves it to the committed beneficiary. The beneficiary can call `withdrawUnallocatedEth(recipient, amount)`; anyone can call `releaseUnallocatedEth()` to pay the fixed destination. Neither path can spend credits.
 
 Non-ETH cleanup is separate: `release(input)` invokes the bound module under the terminal cleanup phase. The module follows its explicit backing entitlement. There is no universal owner sweep or migration override.
@@ -95,6 +97,8 @@ Ownership sale policies use a static call with a 500,000 gas limit and at most e
 
 Bid pages bound entries examined. They are candidate enumeration, not a best price oracle or a snapshot across transactions. A stale cursor is reported explicitly. A consumer checks present liveness, price, capital, capacity, resource eligibility and its own proceeds limits immediately before filling.
 
+The first funded NFT bid module excludes this Market's ownership collection, including completed receipts. Its token ID and collection criteria do not describe a live action's remaining capital, capacity or external permissions. Live positions retain their native asks and atomic acquisition and execution. A future bid on a capability needs explicit criteria for the state the buyer requires. Other collections remain subject to the chosen collection's semantics.
+
 The release promises supported resource lookups and bounded candidate enumeration. It does not offer a universal registry of arbitrary action meanings or global price ordering.
 
 ## Immutability and later changes
@@ -110,5 +114,7 @@ The code hash check detects changes to the bound module's runtime code. It does 
 The metadata adapter binds one artwork contract immutably through `svg(address)`. The V2 deployment uses `RepriseRenderer`, whose `reprise-neutral-solidity-v1` mapping depends only on the account address. It matches its separately versioned reference; it deliberately differs from the original Python handoff's address mapping. The original `ScoreRenderer` remains compatible, and both original artwork handoffs remain unchanged. See [MAPPING.md](../../reprise/MAPPING.md).
 
 The core bounds rendering gas and return bytes and supplies structural fallback metadata. Required economics and structural reads never depend on rendering. There is no artwork setter. The original completed ownership token is the default receipt; the old optional `Scores` collection is not part of V2 deployment.
+
+Normal and fallback metadata share lifecycle descriptions. An expired action awaiting finalization is described as unavailable for execution or transfer. A completed token is described as a transferable historical receipt whose ownership grants no live execution authority, earlier credits or frozen recovery rights. Its artwork remains tied to the account address.
 
 The full [specification](SPEC.md), [security boundaries](SECURITY.md), [deployment instructions](DEPLOYMENT.md) and [verification record](STATUS.md) complete this reference.

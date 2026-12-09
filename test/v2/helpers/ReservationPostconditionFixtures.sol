@@ -3,11 +3,12 @@ pragma solidity ^0.8.30;
 
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {IReservedActionTarget} from "../../../reservations/IReservedActionTarget.sol";
+import {IReservedActionConsent} from "../../../reservations/v2/IReservedActionConsent.sol";
 import {IReservedActionDiscovery} from "../../../reservations/v2/IReservedActionDiscovery.sol";
 
 /// @dev Local fixture that omits one required state transition while returning normally.
 /// Exposes the reservation and switch reads used by the production module and consumer.
-contract ReservationPostconditionTargetV2 is IReservedActionTarget, IReservedActionDiscovery {
+contract ReservationPostconditionTargetV2 is IReservedActionTarget, IReservedActionConsent, IReservedActionDiscovery {
     enum Mode {
         UpdateWithoutConsumption,
         ConsumeWithoutUpdate
@@ -25,6 +26,7 @@ contract ReservationPostconditionTargetV2 is IReservedActionTarget, IReservedAct
     bytes32 public immutable resource;
     Mode public immutable mode;
     mapping(address executor => Reservation) private _reservations;
+    mapping(address executor => bytes32 requestHash) public override reservationApproval;
     mapping(bytes32 scope => address executor) public override scopeExecutor;
     mapping(bytes32 resource => bool) public enabled;
     mapping(bytes32 resource => uint256) public totalValueReceived;
@@ -40,11 +42,25 @@ contract ReservationPostconditionTargetV2 is IReservedActionTarget, IReservedAct
 
     function supportsInterface(bytes4 id) external pure override returns (bool) {
         return id == type(IERC165).interfaceId || id == type(IReservedActionTarget).interfaceId
-            || id == type(IReservedActionDiscovery).interfaceId;
+            || id == type(IReservedActionConsent).interfaceId || id == type(IReservedActionDiscovery).interfaceId;
     }
 
     function scopeOf(bytes32 resource_) public pure returns (bytes32) {
         return keccak256(abi.encode("RESERVED_SWITCHBOARD_CONFIGURATION", resource_));
+    }
+
+    function approveReservation(
+        address owner_,
+        address operator_,
+        bytes32 operationHash,
+        uint64 deadline,
+        uint256 value
+    ) external override {
+        reservationApproval[msg.sender] = keccak256(abi.encode(owner_, operator_, operationHash, deadline, value));
+    }
+
+    function clearReservationApproval() external override {
+        delete reservationApproval[msg.sender];
     }
 
     function reserve(address owner_, address executor, bytes calldata operation, uint64 deadline, uint256 value)
@@ -54,9 +70,12 @@ contract ReservationPostconditionTargetV2 is IReservedActionTarget, IReservedAct
         (bytes32 resource_,) = abi.decode(operation, (bytes32, bool));
         if (
             owner_ != owner || msg.sender != operator || resource_ != resource || executor == address(0)
+                || reservationApproval[executor]
+                    != keccak256(abi.encode(owner_, msg.sender, keccak256(operation), deadline, value))
                 || _reservations[executor].state != ReservationState.None
                 || scopeExecutor[scopeOf(resource)] != address(0) || (deadline != 0 && deadline <= block.timestamp)
         ) revert FixtureMismatch();
+        delete reservationApproval[executor];
         _reservations[executor] = Reservation(keccak256(operation), deadline, value, ReservationState.Reserved);
         scopeExecutor[scopeOf(resource)] = executor;
     }

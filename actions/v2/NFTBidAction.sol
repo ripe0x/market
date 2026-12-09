@@ -11,8 +11,9 @@ import {NFTTradeBaseV2} from "./NFTTradeBaseV2.sol";
 /// @notice A funded offer to buy eligible NFTs for its current controller. Sellers approve
 /// this module and execute their chosen account. The account allocates ETH credits; NFTs
 /// use callback free transferFrom. Resale of the bid position itself has no module payouts.
+/// The accepted collection must differ from the bound Market's action collection.
 contract NFTBidAction is NFTTradeBaseV2 {
-    bytes32 public constant SCHEMA_ID = keccak256("market.v2.nft-bid.config.1");
+    bytes32 public constant SCHEMA_ID = keccak256("market.v2.nft-bid.config.2");
     uint256 public constant MAX_PAGE_SIZE = 64;
 
     struct Schedule {
@@ -28,7 +29,6 @@ contract NFTBidAction is NFTTradeBaseV2 {
         uint256 tokenId;
         Schedule schedule;
         uint64 maxExecutions;
-        uint64 minActionTimeLeft;
     }
 
     struct BidView {
@@ -108,8 +108,8 @@ contract NFTBidAction is NFTTradeBaseV2 {
     }
 
     /// @notice Advisory execution economics, distinct from a native ownership quote. Eligibility
-    /// covers committed criteria and live Action lifetime, not a particular seller's ownership
-    /// or approval. Required royalty failures revert rather than producing a zero deduction.
+    /// covers committed collection and token criteria, not a particular seller's ownership or
+    /// approval. Required royalty failures revert rather than producing a zero deduction.
     function quoteExecution(address account, uint256 tokenId) external view returns (ExecutionQuote memory q) {
         ActionAccountV2 a = _read(account);
         Config memory c = abi.decode(a.config(), (Config));
@@ -139,11 +139,7 @@ contract NFTBidAction is NFTTradeBaseV2 {
                 || (a.deadline() != 0 && a.deadline() <= c.schedule.startTime) || c.maxExecutions == 0
                 || (c.anyToken && c.tokenId != 0)
         ) revert InvalidConfig();
-        if (address(c.nft) == address(market)) {
-            if (c.anyToken || !_eligible(c, c.tokenId)) revert IneligibleToken();
-        } else if (c.minActionTimeLeft != 0) {
-            revert InvalidConfig();
-        }
+        if (address(c.nft) == address(market)) revert IneligibleToken();
         _add(account, scopeFor(c.nft, c.anyToken, c.tokenId));
         return _feeTerms();
     }
@@ -172,6 +168,7 @@ contract NFTBidAction is NFTTradeBaseV2 {
         Deductions memory d = _deductions(c.nft, tokenId, priceAt(c.schedule, block.timestamp));
         if (a.availableCapital() < d.price) revert InsufficientFunding();
         if (d.proceeds < minProceeds) revert BelowMinimumProceeds(d.proceeds, minProceeds);
+        _validPayout(address(a), proceedsTo, d.proceeds);
         _validPayout(address(a), feeRecipient, d.fee);
         _validPayout(address(a), d.royaltyTo, d.royalty);
         address recipient = a.controller();
@@ -263,15 +260,7 @@ contract NFTBidAction is NFTTradeBaseV2 {
     }
 
     function _eligible(Config memory c, uint256 tokenId) private view returns (bool) {
-        if (!c.anyToken && tokenId != c.tokenId) return false;
-        if (address(c.nft) != address(market)) return true;
-        if (c.anyToken || tokenId > type(uint160).max) return false;
-        address candidate = address(uint160(tokenId));
-        if (!market.isAccount(candidate)) return false;
-        ActionAccountV2 underlying = ActionAccountV2(payable(candidate));
-        if (!underlying.isActive()) return false;
-        uint64 end = underlying.deadline();
-        return end == 0 || end - block.timestamp >= c.minActionTimeLeft;
+        return address(c.nft) != address(market) && (c.anyToken || tokenId == c.tokenId);
     }
 
     function _remaining(address account, Config memory c) private view returns (uint64) {

@@ -10,6 +10,7 @@ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {ActionAccountV2} from "./ActionAccountV2.sol";
 import {PayoutRelay} from "./PayoutRelay.sol";
 import {BoundedCall} from "./BoundedCall.sol";
+import {ActionMetadataV2} from "./ActionMetadataV2.sol";
 import {IMarketV2} from "./IMarketV2.sol";
 import {IActionRoyaltyV2, IActionRendererV2} from "./IActionModule.sol";
 import {CreateSpec, AskParams, AccountState, AccountPhase, EthRecoveryMode} from "./MarketTypes.sol";
@@ -30,7 +31,7 @@ contract MarketV2 is ERC721, IERC2981, IMarketV2 {
     uint256 private constant RENDER_RESERVE_GAS = 1_000_000;
 
     address public immutable implementation;
-    PayoutRelay public immutable payoutRelay;
+    PayoutRelay public immutable override payoutRelay;
     address public immutable renderer;
     mapping(address account => bool) public override isAccount;
 
@@ -87,7 +88,8 @@ contract MarketV2 is ERC721, IERC2981, IMarketV2 {
         if (
             (spec.ethRecoveryMode == EthRecoveryMode.HolderAtClose && spec.fixedEthRecoveryBeneficiary != address(0))
                 || (spec.ethRecoveryMode == EthRecoveryMode.FixedBeneficiary
-                    && spec.fixedEthRecoveryBeneficiary == address(0))
+                    && (spec.fixedEthRecoveryBeneficiary == address(0)
+                        || spec.fixedEthRecoveryBeneficiary == address(payoutRelay)))
         ) revert InvalidRecoveryPolicy();
 
         if (owner == address(0)) owner = msg.sender;
@@ -257,10 +259,14 @@ contract MarketV2 is ERC721, IERC2981, IMarketV2 {
     function defaultURI(uint256 id) public view returns (string memory) {
         _requireOwned(id);
         ActionAccountV2 account = accountOf(id);
+        (string memory status, string memory description) =
+            ActionMetadataV2.describe(account.state(), account.phase(), account.isExpired());
         bytes memory json = abi.encodePacked(
             '{"name":"Market Action ',
             address(account).toHexString(),
-            '","description":"A transferable position with committed onchain execution rules.",',
+            '","description":"',
+            description,
+            '",',
             '"attributes":[{"trait_type":"core","value":"',
             address(this).toHexString(),
             '"},{"trait_type":"issuer","value":"',
@@ -281,19 +287,10 @@ contract MarketV2 is ERC721, IERC2981, IMarketV2 {
             '"},{"trait_type":"controller","value":"',
             account.controller().toHexString(),
             '"},{"trait_type":"status","value":"',
-            _status(account),
+            status,
             '"}]}'
         );
         return string.concat("data:application/json;base64,", Base64.encode(json));
-    }
-
-    function _status(ActionAccountV2 account) private view returns (string memory) {
-        AccountState s = account.state();
-        if (s == AccountState.Completed) return "completed";
-        if (s == AccountState.Canceled) return "canceled";
-        if (s == AccountState.Expired || account.isExpired()) return "expired";
-        if (s == AccountState.None) return "activating";
-        return account.phase() == AccountPhase.Idle ? "active" : "busy";
     }
 
     function _callingAccount() private view returns (ActionAccountV2) {
