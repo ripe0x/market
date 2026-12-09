@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "kind": "independent economics source review inventory",
+  "reviewer": "fee_economics_review",
+  "reviewDate": "2026-12-09",
+  "comparisonBaseline": "cfd1bdc10f188a8b47be823570a73ff2778b020e",
+  "hashAlgorithm": "SHA-256",
+  "reviewMethod": "Source inspection and reading existing test assertions only; no reviewer build, test execution, simulation or live operations. Supporting files and documentation were inspected for the relevant economic and authority paths, not as a complete repository audit.",
+  "files": {
+    "contracts/actions/NFTFeeRights.sol": {
+      "scope": "primarySource",
+      "sha256": "9a86733059f6e1e10b123b58bca9f7efda429904cd0431e5fc3cddef326ebdce",
+      "bytes": 9540
+    },
+    "contracts/interfaces/INFTFeePolicy.sol": {
+      "scope": "primarySource",
+      "sha256": "dcc52c45adf3f425b7c2f6e6d4cffbe26a7eff80b205a002bdebca05d0433b42",
+      "bytes": 419
+    },
+    "contracts/actions/NFTTradeBase.sol": {
+      "scope": "primarySource",
+      "sha256": "ffcee1d2765ca391f40e51f0cd9249a62169e3c2e40658bb380ce7f2a442cbeb",
+      "bytes": 3609
+    },
+    "contracts/nft/NFTTradeEconomics.sol": {
+      "scope": "primarySource",
+      "sha256": "6afcb33ea747d4433dc8afe239b5b8ab807c47d066efd09f99b49cc13b9a1901",
+      "bytes": 5735
+    },
+    "contracts/actions/NFTDeliveryAction.sol": {
+      "scope": "primarySource",
+      "sha256": "2edb6ab48a9abfd0df357ac904aad1aca33031ccaaf0b7ff3e63afeecb978c8e",
+      "bytes": 9588
+    },
+    "contracts/actions/NFTBidAction.sol": {
+      "scope": "primarySource",
+      "sha256": "c78751ec08d5aab78ac76b2e46741a8c4e280a22ff8d82962f4d9add2d01f288",
+      "bytes": 13696
+    },
+    "contracts/offers/NFTBidOffer.sol": {
+      "scope": "primarySource",
+      "sha256": "bc52ca489a6066819eca0c9251a8115c3183472a06e21f36527850a7d9fa832d",
+      "bytes": 15341
+    },
+    "contracts/interfaces/INFTBidOffer.sol": {
+      "scope": "primarySource",
+      "sha256": "7cdb1269f61048e708f9a98fcd6f7fc66177ff3f05b9f1314d5f290798d83e6c",
+      "bytes": 3314
+    },
+    "contracts/Market.sol": {
+      "scope": "supportingSource",
+      "sha256": "bfea60c8bc9788894da3d8f13841b238326d1fce5b99db0fac416f1face48c10",
+      "bytes": 19259
+    },
+    "contracts/ActionAccount.sol": {
+      "scope": "supportingSource",
+      "sha256": "09739f13fe94100686132d9b65ac4a3bb6b0bd020635efc70944fb1acac66455",
+      "bytes": 24216
+    },
+    "contracts/OfferAccount.sol": {
+      "scope": "supportingSource",
+      "sha256": "3869bebf119df570be2ade5fb721ec07b9f799fe88649cd0df8b6fdd45235d9c",
+      "bytes": 13404
+    },
+    "contracts/actions/ActionBase.sol": {
+      "scope": "supportingSource",
+      "sha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+      "bytes": 6614
+    },
+    "contracts/offers/OfferBase.sol": {
+      "scope": "supportingSource",
+      "sha256": "a6833d4632269e1af0685cef0cf3aef4886923cb62f9270fbdac51ba48deca8a",
+      "bytes": 3949
+    },
+    "contracts/PayoutRelay.sol": {
+      "scope": "supportingSource",
+      "sha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "bytes": 600
+    },
+    "contracts/BoundedCall.sol": {
+      "scope": "supportingSource",
+      "sha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "bytes": 712
+    },
+    "contracts/MarketTypes.sol": {
+      "scope": "supportingSource",
+      "sha256": "970878a84a8000008623a7d62a3bc6d44b096b23a6c8152a357d333f9b78be1b",
+      "bytes": 1425
+    },
+    "contracts/IActionModule.sol": {
+      "scope": "supportingSource",
+      "sha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27",
+      "bytes": 1220
+    },
+    "contracts/interfaces/IMarketPublic.sol": {
+      "scope": "supportingSource",
+      "sha256": "97bf327d4141a7a4ae8382cefec76f0d8db49e350556c5c96a4ff5f029d14aa8",
+      "bytes": 1976
+    },
+    "test/market/FeeRights.t.sol": {
+      "scope": "testAssertions",
+      "sha256": "feeddeb3ec3275c54d58f86321e4e85347887cbda63c3b48ec7896c89e729134",
+      "bytes": 24717
+    },
+    "test/market/FeeSnapshots.t.sol": {
+      "scope": "testAssertions",
+      "sha256": "54624095b9432a8a1b69df74d5c8b70ec717151a6559de666f058af5c344c179",
+      "bytes": 14675
+    },
+    "script/market/Deploy.s.sol": {
+      "scope": "deploymentAndJourneySource",
+      "sha256": "2b4e892aa7fa825e5145e48875affe55c8ac692346676ddc991e31da460d3f4d",
+      "bytes": 20211
+    },
+    "script/market/LocalLifecycle.s.sol": {
+      "scope": "deploymentAndJourneySource",
+      "sha256": "c61b9e1edaa2f2f4248305133620af3f22b5db71eb860f011bde1869d857f67f",
+      "bytes": 9795
+    },
+    "README.md": {
+      "scope": "economicDocumentation",
+      "sha256": "d1db97ee67f98b14e8eefffe4113d28e6970daced9ff81b672844274696a5773",
+      "bytes": 8274
+    },
+    "docs/market/FEE_RIGHTS.md": {
+      "scope": "economicDocumentation",
+      "sha256": "238149edfc12dc07ecdaff86d12707e22a165f05f63e70a12598732485d77d02",
+      "bytes": 14509
+    },
+    "docs/market/MODULES.md": {
+      "scope": "economicDocumentation",
+      "sha256": "97286fa85a13e155d350233fd89be036818837775c8bc36edb01118bb5661524",
+      "bytes": 29217
+    },
+    "docs/market/OFFERS.md": {
+      "scope": "economicDocumentation",
+      "sha256": "5a7ff60a72acb8d4c06f46f2cd2726b6bbe81e667792cc6be44f508ab9d83d40",
+      "bytes": 10992
+    },
+    "docs/market/SPEC.md": {
+      "scope": "economicDocumentation",
+      "sha256": "f131143ff4b765a88187764f257d72a16167321064a93e1f51009bfae2eae709",
+      "bytes": 87323
+    },
+    "docs/market/SECURITY.md": {
+      "scope": "economicDocumentation",
+      "sha256": "2222661bff34b928f50a97ad5dc1eee7e13597b886ab3b55bbc9a9c78f693702",
+      "bytes": 12532
+    },
+    "docs/market/DEPLOYMENT.md": {
+      "scope": "economicDocumentation",
+      "sha256": "d815f354a8b27b5f1dc4f8cbd51db0f30b4e22d0b4d35f4b56e526c8ec2174ac",
+      "bytes": 12353
+    }
+  }
+}

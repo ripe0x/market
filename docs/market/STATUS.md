@@ -1,61 +1,61 @@
 # Market verification status
 
-Market `1.0.0` is the first canonical release and has not been publicly deployed. The current work adds native Income and Rate permission NFTs and explicitly accepted activation fee terms. The 24 focused fee rights and fee snapshot tests pass. Its complete build, full regression suite, deployment evidence and final independent review pins are being refreshed.
+Market `1.0.0` is the first canonical release and has not been publicly deployed. The current candidate adds native Income and Rate permission NFTs and explicitly accepted activation fee terms. Its complete build, full local regression suite, lifecycle and deployment simulations, and exact invocation evidence verification are recorded for the frozen source below.
 
-The completed results below belong to the preceding rights and offers snapshot. They are preserved here until the new evidence is frozen and do not establish coverage of the fee rights changes. Current fee rights semantics are documented in [FEE_RIGHTS.md](FEE_RIGHTS.md).
+The Income permission collects assigned credits and available capital while preserving existing beneficiary claims. The Rate permission changes only the default offered to future NFT accounts, within the immutable zero through 100 basis point limit. Existing accounts retain their accepted terms. Both permissions are ordinary Market rights, issued once to fixed initial owners during deployment setup and listed only by their holders. See [FEE_RIGHTS.md](FEE_RIGHTS.md).
 
-## Preceding frozen candidate
+## Frozen candidate
 
 | Identity | Value |
 | --- | --- |
-| Review branch | `codex/market-rights-and-offers` |
-| Implementation source | `fb6783ecb1b0fc568d6c98f6e493284a2fa8876b` |
-| Source tree | `e529fc6c59d014e79c68d6bfb5d72f93c4d53477` |
-| Comparison baseline | `83fc7f734a6f1cd9e07904e08242a876c736fbcc` |
+| Review branch | `codex/market-native-fee-rights` |
+| Implementation source | `1ea401ff58dfb1fa558adeac7a24e1bf470f9fab` |
+| Source tree | `623e181af53a5ffca1a2c8098612205a683bcc34` |
+| Comparison baseline | `cfd1bdc10f188a8b47be823570a73ff2778b020e` |
 | Validation date | December 9, 2026 |
 
-The implementation adds an offer account with a fixed maker and recipient, a default ordinary NFT bid module, disjoint account provenance, public integration interfaces, and a collectible receipt minted only on offer completion. Existing right operations and the optional transferable bid position remain available. The default deployment selects `NFTBidOffer`; deploying the optional `NFTBidAction` is a separate module choice.
-
-The shared NFT economic library preserves the existing fee, royalty and payout policy. NFT delivery recognizes completed receipts from either account kind. The Reprise artwork algorithm and approved handoffs are unchanged. See [OFFERS.md](OFFERS.md) for the user and contract semantics.
+The change adds `NFTFeeRights`, a narrow fee policy interface and fee snapshots in the NFT modules. It preserves the separate right and ordinary offer account models. The core contracts, Reprise artwork algorithm and approved artwork handoffs are unchanged from the comparison baseline. The default deployment uses `NFTBidOffer`; the transferable `NFTBidAction` remains optional. Current account semantics are described in [OFFERS.md](OFFERS.md) and [MODULES.md](MODULES.md).
 
 ## Completed local validation
 
-All results below use the frozen candidate and the pinned toolchain. The complete build explicitly disables dynamic test linking and includes all 200 tracked Solidity sources under the configured roots and pinned dependencies. The resulting compiler input also contains 200 sources, with no test source edits or generated helper inputs. The [build inventory](verification/rights-offers/release-build.json) records the source identities, artifact hashes and bytecode sizes.
+The complete linked build contains 205 repository and dependency sources and exactly 205 compiler inputs, with no source edits or generated helper inputs. Dynamic test linking was disabled. The successful build log was recovered from the implementation session; the resumption used that build and verified its inputs, artifacts and deployment evidence against the frozen source. The [build inventory](verification/native-fee-rights/release-build.json) records the exact identities. The [validation record](verification/native-fee-rights/validation.json) separates recovered and newly executed evidence.
 
 | Check | Result |
 | --- | --- |
-| Complete clean build | Passed; 200 compiler sources |
-| Full nonfork suite | 619 passed across 73 suites; zero failures or skips |
-| Canonical `test/market` subset | 158 passed across 11 suites |
-| New ordinary offer journeys | 14 passed, including contract maker and seller participation, partial fills, cancellation, expiry, receipt transfer and resale |
-| New generic non NFT offer call checks | 6 passed; account caller identity, phase and value, protected capital, completion, cleanup and ordinary authorization guards |
-| New offer accounting and lifecycle invariant | 128 runs, 8,192 calls, zero handler reverts |
-| Existing right accounting and authority invariant | 128 runs, 8,192 calls, zero handler reverts |
-| Local NFT lifecycle simulation | Passed |
-| Local measurement simulation | Passed |
-| Local deployment simulation and binding readbacks | Passed on chain ID 31337 |
-| Release evidence generation and exact invocation verification | 12 artifacts, nine derived addresses and nine immutable bound runtime hashes matched |
+| Complete linked build | Passed; 205 compiler sources, Solidity 0.8.30 |
+| Full nonfork suite | 643 passed across 75 suites; zero failures or skips |
+| Canonical `test/market` subset | 182 passed across 13 suites |
+| Native fee rights and snapshot checks | 24 passed across two suites; included in the full and canonical counts |
+| Ordinary offer journeys and generic offer calls | 14 journeys and six call checks passed; included in the full and canonical counts |
+| Right accounting and authority invariant | 128 runs, 8,192 calls, zero handler reverts |
+| Offer accounting and lifecycle invariant | 128 runs, 8,192 calls, zero handler reverts |
+| Native fee rights lifecycle simulation | Passed; both rights purchased and exercised, existing rates and prior claims preserved |
+| Local operation measurement simulation | Passed; fixture and scope described in [MEASUREMENTS.md](MEASUREMENTS.md) |
+| Local deployment simulation and binding readbacks | Passed on chain ID 31337 with distinct test owners |
+| Release evidence generation and exact invocation verification | 13 artifacts, 12 derived addresses and 12 bound runtime hashes matched |
 | Both account implementation opcode checks | Zero executable `DELEGATECALL` and `SELFDESTRUCT`, excluding compiler metadata and PUSH data |
 
-The generic offer call tests use an ordinary local service and target. They directly validate the new offer kernel's call path, which the NFT bid module itself does not use. These tests close that specific runtime evidence gap reported by the economics reviewer. They do not establish compatibility with arbitrary modules or targets, and they do not add a rejecting withdrawal recipient fixture.
+The focused fee tests cover one time issuance, fixed initial owners, transferred execution authority, bounded rate changes, exact creator consent, preserved account fees, atomic acquisition and exercise, pending income transfer, and protected beneficiary claims. The rejected withdrawal recipient case preserves the allocated income claim. These checks do not establish compatibility with arbitrary modules, targets or holder contracts.
 
-The final scripts reuse the complete build. Their Foundry trace parser warnings did not prevent successful execution or assertions. The test suite includes historical regressions as well as canonical tests; the separate canonical count identifies the latter. Fork tests were excluded, and no live chain was accessed.
+The [local lifecycle](../../script/market/LocalLifecycle.s.sol) buys the Rate permission and changes the default from 100 to 50 bps. It verifies that an existing delivery keeps 100 bps and a new delivery accepts 50 bps. It then completes both NFT deliveries, sells and exercises the Income permission, preserves the previous owner's claim and sale proceeds, transfers a completed receipt and withdraws the resulting credits.
 
-The [runtime comparison](verification/rights-offers/runtime-comparison.json) reconstructs the graph recorded in the [local manifest](verification/rights-offers/local-deployment.json). Its fee recipient, `0x0000000000000000000000000000000000000fee`, is an explicit local fixture. These predicted addresses and successful local bindings are not public deployment evidence. The deployment harness used 24,513,246 gas across the simulated graph, rather than in one production transaction.
+The test suite includes historical regressions as well as canonical tests; the separate canonical count identifies the latter. Fork tests were excluded. The scripts reused the complete build, and Foundry trace parser warnings did not prevent their execution or assertions. No live chain, signing account or broadcast was used.
 
-[MEASUREMENTS.md](MEASUREMENTS.md) records current contract sizes, operation costs and renderer measurements. Market has 21,994 runtime bytes and 47,372 initcode bytes including its constructor argument, leaving 2,582 and 1,780 bytes respectively under the enforced limits. The fresh [metadata bound](verification/rights-offers/metadata-bound.json) is 39,264 ABI response bytes, below the configured 196,608 byte limit.
+The [runtime comparison](verification/native-fee-rights/runtime-comparison.json) reconstructs the graph recorded in the [local manifest](verification/native-fee-rights/local-deployment.json). Initial Income and Rate owners `0x0000000000000000000000000000000000000fee` and `0x0000000000000000000000000000000000000bee` are explicit local fixtures. The fee recipient is the derived Income account, not either holder address. Initialization used Market CREATE nonces 4 and 5. These addresses and successful local bindings are not public deployment evidence. The deployment harness used 28,158,828 gas across the simulated graph, rather than in one production transaction.
 
-[REPRODUCIBILITY.md](REPRODUCIBILITY.md) explains the archived complete compiler inputs and exact verification. This candidate's archives were generated and checked against the complete native linked Forge build. A separate native Solidity standard JSON replay of the new archive has not been run. The earlier snapshot's replay does not cover this candidate.
+[MEASUREMENTS.md](MEASUREMENTS.md) records current artifact sizes and operation observations. Market remains 21,994 runtime bytes and 47,372 initcode bytes including its constructor argument, leaving 2,582 and 1,780 bytes respectively under the enforced limits. The new fee policy has 8,218 runtime bytes. Current metadata regression tests pass their existing response and gas budgets; historical renderer sample maxima are not presented as fresh measurements.
+
+[REPRODUCIBILITY.md](REPRODUCIBILITY.md) explains the complete compiler archives and exact verification. The current record verifies the complete Forge build and its archived inputs. A separate native Solidity standard JSON replay has not been run for this candidate; an earlier snapshot's replay does not cover it.
 
 ## Independent source reviews
 
-Two separate reviewers formed their source models before inspecting project tests and documentation. Their reports preserve the original reviewed file inventories and the evidence available to each reviewer at that time. Neither reviewer claims to have run the final test suite or deployment simulation.
+Two separate AI source reviews cover the native fee permission change and its relevant existing accounting and authority paths. Neither reviewer compiled, ran the final suite, simulated transactions or used a public chain. Execution results are recorded separately above.
 
-The [source and architecture review](reviews/2026-12-09-rights-offers/independent-source-review.md) covers 28 production and script files. It identified two low severity script discrepancies: a hardcoded evidence success summary retained earlier component counts, and the measurement setup read Market after cooling it. Both were corrected and independently checked in source before the frozen build. The reviewer reported no confirmed contract authority, lifecycle, accounting or preservation defect within the inspected scope.
+The [economics and composition review](reviews/2026-12-09-native-fee-rights/economics/report.md) reports no confirmed contract correctness defect in its inspected scope. It records the two permissions' different incentives, immutable existing fees, protected claims, bounded income collection and ordinary Market composition. Its one low severity documentation precision item was corrected: setting the future default to zero does not remove fees already accepted by existing accounts. The accompanying inventory contains 29 files and matches the reviewed working source.
 
-The [economics and authority review](reviews/2026-12-09-rights-offers/economics/report.md) covers 36 production, script and example files. It reported no confirmed implementation defect in that scope. It documented the deliberate fixed maker and recipient semantics, optional transferable bid position, completion only receipts, bounded discovery, and preserved module economics. Its documentation precision note was addressed by narrowing the offer phase rule to guarded entrypoints. Its observed generic offer call coverage gap prompted the six later local tests described above.
+The [source correctness review](reviews/2026-12-09-native-fee-rights/source/independent-source-review.md) is pinned to the implementation commit and tree above. It reports no confirmed correctness defect in the inspected issuance, authorization, fee snapshot, collection, deployment and evidence paths. Its inventory distinguishes primary source inspection, supporting paths, documentation and test-name inspection. It did not independently validate test assertions or reported execution results.
 
-These are independent source passes with separately recorded local correctness evidence. They are not a full external audit, formal proof or deployment approval. Canonical membership and module code commitments do not certify arbitrary permissionless modules or external systems.
+These source reviews do not constitute a full external audit, formal proof or deployment approval. Canonical account membership and module code commitments do not certify arbitrary permissionless modules or external systems. Review inventories and the frozen source identify the scope of each conclusion; subsequent inspected-source changes need a scoped followup.
 
 ## Pinned toolchain
 
@@ -69,14 +69,16 @@ These are independent source passes with separately recorded local correctness e
 
 ## Earlier frozen evidence
 
-The prior implementation and tooling were frozen at `58a03e808a9b6e256af3f72f6f89f3083e8f51d1`, with later documentation and review commits ending at the comparison baseline. That source had a recorded 598-test nonfork run, complete compiler archives, native replay and separate independent reviews. Those counts and fingerprints belong to that earlier source.
+The preceding rights and offers implementation was frozen at `fb6783ecb1b0fc568d6c98f6e493284a2fa8876b`, with documentation and review publication at `cfd1bdc10f188a8b47be823570a73ff2778b020e`. It recorded 619 nonfork tests, 158 canonical tests, 12 artifacts, nine derived addresses and nine bound runtimes. Its [frozen status](https://github.com/ripe0x/market/blob/cfd1bdc10f188a8b47be823570a73ff2778b020e/docs/market/STATUS.md), [verification bundle](verification/rights-offers/README.md) and [independent reviews](reviews/2026-12-09-rights-offers/README.md) retain that source scope.
 
-The [original frozen status](https://github.com/ripe0x/market/blob/83fc7f734a6f1cd9e07904e08242a876c736fbcc/docs/market/STATUS.md), [earlier December 9 reviews](reviews/2026-12-09/README.md), [finding closure record](AUDIT-CLOSURE.md) and original `verification/` records remain available. Their snapshots are not repinned to the ordinary offer changes. Use the matching frozen evidence tool when reproducing an old record. Historical audit prompts retain their named targets.
+The earlier canonical implementation and tooling were frozen at `58a03e808a9b6e256af3f72f6f89f3083e8f51d1`, with later documentation and review commits ending at `83fc7f734a6f1cd9e07904e08242a876c736fbcc`. Its recorded 598-test run, native compiler replay and original evidence remain scoped to that source. The [earlier frozen status](https://github.com/ripe0x/market/blob/83fc7f734a6f1cd9e07904e08242a876c736fbcc/docs/market/STATUS.md), [December 9 reviews](reviews/2026-12-09/README.md) and [finding closure record](AUDIT-CLOSURE.md) remain available.
+
+Historical audit prompts retain their named targets. Use the matching frozen evidence tool when reproducing an old record. Older test counts, addresses, artifact hashes and reviews are not reassigned to the native fee rights change.
 
 ## Remaining release boundaries
 
-The new source freeze and local evidence are ready for review. The default graph includes both account implementations and the ordinary `NFTBidOffer` module. Its addresses and runtime commitments are newly derived; they must not be substituted with the earlier graph's records. Any subsequent compiled source, constructor term or deployment configuration change requires corresponding evidence updates.
+The current source and local evidence are ready for review. The default graph now includes the fee policy and its two ordinary permission accounts in addition to both account implementations and the default NFT modules. Any subsequent compiled source, constructor term or deployment configuration change requires corresponding evidence updates.
 
-The intended public chain sequence remains Sepolia deployment, complete functionality transactions and readbacks, then a separately authorized mainnet deployment. Confirm the actual production fee recipient and intended signer, verify source, and compare deployed runtime and immutable bindings to the frozen candidate. No public source verification or chain transactions are claimed here.
+The intended public chain sequence remains Sepolia deployment, complete functionality transactions and readbacks, then a separately authorized mainnet deployment. Confirm the actual initial Income and Rate holders and intended signer, verify source, and compare deployed runtime and immutable bindings to the frozen candidate. The permission account addresses depend on Market's creation history at initialization, so check the actual accounts and recipient bindings on the selected chain. No public source verification or chain transactions are claimed here.
 
 External collections, royalty policies, reservation targets, recipient usability and application specific outcome requirements retain the assumptions in [SECURITY.md](SECURITY.md). No local test or module runtime hash freezes those dependencies.

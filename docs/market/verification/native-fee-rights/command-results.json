@@ -1,0 +1,140 @@
+{
+  "deployment": {
+    "command": [
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "script",
+      "script/market/Deploy.s.sol:Deploy",
+      "--sig",
+      "run(address,address,string)",
+      "0x0000000000000000000000000000000000000fee",
+      "0x0000000000000000000000000000000000000bee",
+      "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+      "--no-dynamic-test-linking",
+      "--use",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--offline"
+    ],
+    "cwd": "/workspace/scratch/246ae0077e80/market-native-fee-rights",
+    "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+    "startedAt": "2026-12-09T23:13:53.246945+00:00",
+    "finishedAt": "2026-12-09T23:13:54.083476+00:00",
+    "exitCode": 0,
+    "log": "deployment.log",
+    "rpcUsed": false,
+    "broadcast": false
+  },
+  "evidence-generate": {
+    "command": [
+      "python3",
+      "script/market/release_evidence.py",
+      "generate",
+      "--build-info",
+      "out/build-info/f32fd2cc58e52360.json",
+      "--source-revision",
+      "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+      "--manifest",
+      "docs/market/verification/native-fee-rights/local-deployment.json",
+      "--evidence-dir",
+      "docs/market/verification/native-fee-rights",
+      "--solc",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--forge",
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "--cast",
+      "/workspace/scratch/246ae0077e80/market-tools/cast"
+    ],
+    "cwd": "/workspace/scratch/246ae0077e80/market-native-fee-rights",
+    "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+    "startedAt": "2026-12-09T23:14:46.320670+00:00",
+    "finishedAt": "2026-12-09T23:14:51.996622+00:00",
+    "exitCode": 0,
+    "log": "evidence-generate.log"
+  },
+  "evidence-verify": {
+    "command": [
+      "python3",
+      "script/market/release_evidence.py",
+      "verify",
+      "--build-info",
+      "out/build-info/f32fd2cc58e52360.json",
+      "--source-revision",
+      "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+      "--manifest",
+      "docs/market/verification/native-fee-rights/local-deployment.json",
+      "--evidence-dir",
+      "docs/market/verification/native-fee-rights",
+      "--solc",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--forge",
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "--cast",
+      "/workspace/scratch/246ae0077e80/market-tools/cast",
+      "--exact-run"
+    ],
+    "cwd": "/workspace/scratch/246ae0077e80/market-native-fee-rights",
+    "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+    "startedAt": "2026-12-09T23:15:24.959408+00:00",
+    "finishedAt": "2026-12-09T23:15:30.193155+00:00",
+    "exitCode": 0,
+    "log": "evidence-verify.log"
+  },
+  "lifecycle": {
+    "command": [
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "script",
+      "script/market/LocalLifecycle.s.sol:LocalLifecycle",
+      "--no-dynamic-test-linking",
+      "--use",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--offline"
+    ],
+    "cwd": "/workspace/scratch/246ae0077e80/market-native-fee-rights",
+    "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+    "startedAt": "2026-12-09T23:13:51.450536+00:00",
+    "finishedAt": "2026-12-09T23:13:52.735632+00:00",
+    "exitCode": 0,
+    "log": "lifecycle.log",
+    "rpcUsed": false,
+    "broadcast": false
+  },
+  "measure": {
+    "command": [
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "script",
+      "script/market/Measure.s.sol:Measure",
+      "--no-dynamic-test-linking",
+      "--use",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--offline"
+    ],
+    "cwd": "/workspace/scratch/246ae0077e80/market-native-fee-rights",
+    "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+    "startedAt": "2026-12-09T23:13:52.736308+00:00",
+    "finishedAt": "2026-12-09T23:13:53.246289+00:00",
+    "exitCode": 0,
+    "log": "measure.log",
+    "rpcUsed": false,
+    "broadcast": false
+  },
+  "tests": {
+    "command": [
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "test",
+      "--no-dynamic-test-linking",
+      "--no-match-path",
+      "test/fork/*",
+      "--use",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--offline"
+    ],
+    "cwd": "/workspace/scratch/246ae0077e80/market-native-fee-rights",
+    "environment": {
+      "CANDIDATE_RUN": "1"
+    },
+    "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+    "startedAt": "2026-12-09T23:13:04.438581+00:00",
+    "finishedAt": "2026-12-09T23:13:18.790280+00:00",
+    "exitCode": 0,
+    "log": "tests.log"
+  }
+}

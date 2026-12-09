@@ -1,0 +1,47 @@
+{
+  "release-build.log.gz": {
+    "uncompressedBytes": 56896,
+    "uncompressedSha256": "357deecb7d01c07f16105cd233618faef47449584ab9ee2400b321ba81af53b2",
+    "archiveSha256": "f8b2acfab89b9844278ef6de3859781b78fae81d6feff240f9f4b44d309414a6"
+  },
+  "focused-tests.log.gz": {
+    "uncompressedBytes": 2336,
+    "uncompressedSha256": "239b6c863af5d1c624bcbcb2cfa978d3350f5c133127eec425b48b5bec7a2d3f",
+    "archiveSha256": "4a834e6800b092a87f2497829c62c3c85a61481a85ff78108f5411d914f862ac"
+  },
+  "release-tests.log.gz": {
+    "uncompressedBytes": 60396,
+    "uncompressedSha256": "a2276add2d20ed1c2f583c38dfeb80be9a67a64b02536300117a966655d850fb",
+    "archiveSha256": "0d45b9cbfbe5b1e59a0fd8c1c7152be468515a5925acc14c13e10e4ea8eee350"
+  },
+  "local-lifecycle.log.gz": {
+    "uncompressedBytes": 20667,
+    "uncompressedSha256": "bbe201be81390418ee8cad27b99141b37a4b8bfc6c6fb4580ca4cf8d20c17552",
+    "archiveSha256": "a05c6ec7fedb357177ee688e1ffed307387e3fdf7d125ebb1716491b93eb7d0a"
+  },
+  "measurements.log.gz": {
+    "uncompressedBytes": 20367,
+    "uncompressedSha256": "f39094e6a2ed1267319c9f234e3646628970e622bd7752aa9ebf2cde65effa32",
+    "archiveSha256": "c67ec8a6875ec3044dab3429107a6d36ab74130711868b994ca276856afc2d52"
+  },
+  "deployment-simulation.log.gz": {
+    "uncompressedBytes": 24466,
+    "uncompressedSha256": "16cab7ac7f8baa3769b49d56825481c29d8b2689fad437973d5cc40cf428e77e",
+    "archiveSha256": "8080b8da5b871df318e306647132e3268d01a0b0e9907e17418d1c6d608fac35"
+  },
+  "evidence-generate.log.gz": {
+    "uncompressedBytes": 224,
+    "uncompressedSha256": "cdd31fc29acf284395d28764eb8b3dbba8ec3eaedc2a60d99293cd4a9abb3ce1",
+    "archiveSha256": "caa6eac410d56825d0a9d5c2db2142ddfa82dc79d4f3de8f7df87c021c9f4220"
+  },
+  "evidence-verify.log.gz": {
+    "uncompressedBytes": 222,
+    "uncompressedSha256": "3682e7acbaeeec25324fab18bb40f3b6977364177bbbf307c7ecef3e65f641fe",
+    "archiveSha256": "dc70e673abda1c09041dd99b5ac44c2a4f227af6949fc368e6e6da929513aa41"
+  },
+  "format-check.log.gz": {
+    "uncompressedBytes": 0,
+    "uncompressedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "archiveSha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+  }
+}

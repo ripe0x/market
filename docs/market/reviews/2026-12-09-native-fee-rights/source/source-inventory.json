@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "kind": "independent native fee rights source correctness review",
+  "reviewer": "fee_rights_source_review",
+  "reviewDate": "2026-12-09",
+  "sourceCommit": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+  "sourceTree": "623e181af53a5ffca1a2c8098612205a683bcc34",
+  "comparisonBaseline": "cfd1bdc10f188a8b47be823570a73ff2778b020e",
+  "method": "Read-only source inspection, complete fee-related change diff, supporting accounting paths, and subsequent semantics comparison. No test execution, compilation, simulation, live calls, signing, deployment, or exploit reproduction.",
+  "hashAlgorithm": "SHA-256",
+  "confirmedFindings": [],
+  "files": {
+    "contracts/actions/NFTFeeRights.sol": {
+      "inspectionScope": "complete primary source",
+      "sha256": "9a86733059f6e1e10b123b58bca9f7efda429904cd0431e5fc3cddef326ebdce",
+      "bytes": 9540,
+      "gitBlob": "d65c7231a1969d616e19ab7c20254b27ae6e2cd3"
+    },
+    "contracts/interfaces/INFTFeePolicy.sol": {
+      "inspectionScope": "complete primary interface",
+      "sha256": "dcc52c45adf3f425b7c2f6e6d4cffbe26a7eff80b205a002bdebca05d0433b42",
+      "bytes": 419,
+      "gitBlob": "32ffb4aa56c668e8516e09c632b1544d9f65404d"
+    },
+    "contracts/actions/NFTTradeBase.sol": {
+      "inspectionScope": "complete primary source",
+      "sha256": "ffcee1d2765ca391f40e51f0cd9249a62169e3c2e40658bb380ce7f2a442cbeb",
+      "bytes": 3609,
+      "gitBlob": "0573912e3051891fa79da6c42bb266de6a391aee"
+    },
+    "contracts/nft/NFTTradeEconomics.sol": {
+      "inspectionScope": "complete primary source",
+      "sha256": "6afcb33ea747d4433dc8afe239b5b8ab807c47d066efd09f99b49cc13b9a1901",
+      "bytes": 5735,
+      "gitBlob": "42bd66206c75c6597455d7aaa50008aed343eecd"
+    },
+    "contracts/actions/NFTDeliveryAction.sol": {
+      "inspectionScope": "complete change diff and relevant fee, activation, quote and settlement paths",
+      "sha256": "2edb6ab48a9abfd0df357ac904aad1aca33031ccaaf0b7ff3e63afeecb978c8e",
+      "bytes": 9588,
+      "gitBlob": "25162174de937725a9a08969499cb0a15acc63c4"
+    },
+    "contracts/actions/NFTBidAction.sol": {
+      "inspectionScope": "complete change diff and relevant fee, activation, quote and settlement paths",
+      "sha256": "c78751ec08d5aab78ac76b2e46741a8c4e280a22ff8d82962f4d9add2d01f288",
+      "bytes": 13696,
+      "gitBlob": "84b1b64d63c769a792ca89fb6e0cc79afe1f4bba"
+    },
+    "contracts/offers/NFTBidOffer.sol": {
+      "inspectionScope": "complete change diff and relevant fee, activation, quote and settlement paths",
+      "sha256": "bc52ca489a6066819eca0c9251a8115c3183472a06e21f36527850a7d9fa832d",
+      "bytes": 15341,
+      "gitBlob": "f8fef41ccd52ff14ad2fdf8f412610a7bf6ac753"
+    },
+    "contracts/interfaces/INFTBidOffer.sol": {
+      "inspectionScope": "complete change diff",
+      "sha256": "7cdb1269f61048e708f9a98fcd6f7fc66177ff3f05b9f1314d5f290798d83e6c",
+      "bytes": 3314,
+      "gitBlob": "8d6f77f0e06b56f479d0fc00ed0abaad02544e07"
+    },
+    "contracts/Market.sol": {
+      "inspectionScope": "supporting factory, ownership and provenance paths",
+      "sha256": "bfea60c8bc9788894da3d8f13841b238326d1fce5b99db0fac416f1face48c10",
+      "bytes": 19259,
+      "gitBlob": "6199ee13ad1020e2f3263049fe7ffc9521394e83"
+    },
+    "contracts/ActionAccount.sol": {
+      "inspectionScope": "supporting activation, ownership, execution, capital, credits and withdrawal paths",
+      "sha256": "09739f13fe94100686132d9b65ac4a3bb6b0bd020635efc70944fb1acac66455",
+      "bytes": 24216,
+      "gitBlob": "de6306f079d90faf5a06e2d6104d4fc25c8b2bd7"
+    },
+    "contracts/OfferAccount.sol": {
+      "inspectionScope": "supporting capital, credits and withdrawal paths",
+      "sha256": "3869bebf119df570be2ade5fb721ec07b9f799fe88649cd0df8b6fdd45235d9c",
+      "bytes": 13404,
+      "gitBlob": "e92f793b252ee8485dbb34104f58dd0e26e331aa"
+    },
+    "contracts/actions/ActionBase.sol": {
+      "inspectionScope": "complete supporting source",
+      "sha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+      "bytes": 6614,
+      "gitBlob": "d9e3dd8aab06cd34d4fef6afe004bc1acad44613"
+    },
+    "contracts/PayoutRelay.sol": {
+      "inspectionScope": "complete supporting source",
+      "sha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "bytes": 600,
+      "gitBlob": "8ebe6afbfce983d847a4de93320e8371a51a7409"
+    },
+    "script/market/Deploy.s.sol": {
+      "inspectionScope": "changed deployment, binding, manifest and address derivation paths",
+      "sha256": "2b4e892aa7fa825e5145e48875affe55c8ac692346676ddc991e31da460d3f4d",
+      "bytes": 20211,
+      "gitBlob": "dba9ea0dd537f88101d18350a6d50166fc6d8adb"
+    },
+    "script/market/LocalLifecycle.s.sol": {
+      "inspectionScope": "complete local journey source; not executed",
+      "sha256": "c61b9e1edaa2f2f4248305133620af3f22b5db71eb860f011bde1869d857f67f",
+      "bytes": 9795,
+      "gitBlob": "281ec8266862766c0b38459e19c4b4204f0267c1"
+    },
+    "script/market/release_evidence.py": {
+      "inspectionScope": "changed component, address derivation, immutable binding and permission clone comparison paths",
+      "sha256": "29f45543cac133920583b8152af38c709bf0f71b38096cef0415ef84e4829f3d",
+      "bytes": 30177,
+      "gitBlob": "810bf8cbd283c45fc5c52a2d5371af494c5bb15e"
+    },
+    "test/market/FeeRights.t.sol": {
+      "inspectionScope": "test names only; assertions not independently reviewed and tests not executed",
+      "sha256": "feeddeb3ec3275c54d58f86321e4e85347887cbda63c3b48ec7896c89e729134",
+      "bytes": 24717,
+      "gitBlob": "8813a26baacebc3b9dbaeb17fd3655e75de05c60"
+    },
+    "test/market/FeeSnapshots.t.sol": {
+      "inspectionScope": "test names only; assertions not independently reviewed and tests not executed",
+      "sha256": "54624095b9432a8a1b69df74d5c8b70ec717151a6559de666f058af5c344c179",
+      "bytes": 14675,
+      "gitBlob": "2d007af2963ae69b6edddbd78b6f6b70a47d2503"
+    },
+    "docs/market/FEE_RIGHTS.md": {
+      "inspectionScope": "semantics comparison after independent source inspection",
+      "sha256": "238149edfc12dc07ecdaff86d12707e22a165f05f63e70a12598732485d77d02",
+      "bytes": 14509,
+      "gitBlob": "19a763737a4cc1b57ff9a141a310da5157e10a8e"
+    },
+    "CLAUDE.md": {
+      "inspectionScope": "project instructions",
+      "sha256": "e440c0dd218d8f3c4ba2cac585645eb6a5b344da970a7685c6b642f940763b57",
+      "bytes": 7204,
+      "gitBlob": "e0c3a863171df5112176b60262026e5e1403dfe4"
+    }
+  }
+}

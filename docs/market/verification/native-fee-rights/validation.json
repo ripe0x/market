@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "kind": "Recovered and completed local validation of native Market fee permissions",
+  "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+  "sourceTree": "623e181af53a5ffca1a2c8098612205a683bcc34",
+  "baselineRevision": "cfd1bdc10f188a8b47be823570a73ff2778b020e",
+  "reviewDate": "2026-12-09",
+  "build": {
+    "compiler": "0.8.30+commit.73712a01",
+    "sourceCount": 205,
+    "buildId": "f32fd2cc58e52360",
+    "compilerDurationSeconds": 518.38,
+    "dynamicTestLinking": false,
+    "sourceEdits": 0,
+    "result": "successful",
+    "provenance": "Recovered the completed full-build log and compiler input from the originating session; this continuation verified every compiled source against the frozen source instead of repeating compilation. The exact original shell invocation receipt was not recovered.",
+    "log": "release-build.log.gz"
+  },
+  "tests": {
+    "suites": 75,
+    "passed": 643,
+    "failed": 0,
+    "skipped": 0,
+    "total": 643,
+    "canonicalTests": 182,
+    "canonicalSuites": [
+      {
+        "tests": 6,
+        "suite": "test/market/OfferCalls.t.sol:OfferCallsTest"
+      },
+      {
+        "tests": 17,
+        "suite": "test/market/Integration.t.sol:IntegrationTest"
+      },
+      {
+        "tests": 18,
+        "suite": "test/market/FeeRights.t.sol:FeeRightsTest"
+      },
+      {
+        "tests": 6,
+        "suite": "test/market/FeeSnapshots.t.sol:FeeSnapshotsTest"
+      },
+      {
+        "tests": 14,
+        "suite": "test/market/Offers.t.sol:OffersTest"
+      },
+      {
+        "tests": 20,
+        "suite": "test/market/MarketLedger.t.sol:MarketLedgerTest"
+      },
+      {
+        "tests": 41,
+        "suite": "test/market/Core.t.sol:CoreTest"
+      },
+      {
+        "tests": 5,
+        "suite": "test/market/RepriseMetadata.t.sol:RepriseMetadataTest"
+      },
+      {
+        "tests": 6,
+        "suite": "test/market/ReservationSale.t.sol:ReservationSaleTest"
+      },
+      {
+        "tests": 11,
+        "suite": "test/market/ReservationConsent.t.sol:ReservationConsentTest"
+      },
+      {
+        "tests": 1,
+        "suite": "test/market/Invariant.t.sol:InvariantTest"
+      },
+      {
+        "tests": 1,
+        "suite": "test/market/OfferInvariant.t.sol:OfferInvariantTest"
+      },
+      {
+        "tests": 36,
+        "suite": "test/market/Modules.t.sol:ModulesTest"
+      }
+    ],
+    "newFocusedTests": 24,
+    "focusedSuites": {
+      "FeeRights": 18,
+      "FeeSnapshots": 6
+    },
+    "statefulInvariants": [
+      {
+        "suite": "test/market/OfferInvariant.t.sol:OfferInvariantTest",
+        "runs": 128,
+        "calls": 8192,
+        "handlerReverts": 0
+      },
+      {
+        "suite": "test/market/Invariant.t.sol:InvariantTest",
+        "runs": 128,
+        "calls": 8192,
+        "handlerReverts": 0
+      }
+    ],
+    "log": "release-tests.log.gz"
+  },
+  "localScripts": {
+    "allExitedZero": true,
+    "commandResults": "command-results.json",
+    "chainId": 31337,
+    "publicRpcUsed": false,
+    "broadcast": false,
+    "initialIncomeOwner": "0x0000000000000000000000000000000000000fee",
+    "initialRateOwner": "0x0000000000000000000000000000000000000bee",
+    "ownersAreLocalFixtures": true,
+    "lifecycleGas": 21330144,
+    "measurementHarnessGas": 52822425,
+    "deploymentSimulatedGas": 28158828,
+    "lifecycleChecks": [
+      "Buy Rate right and select 50 bps",
+      "Existing delivery retains 100 bps while new delivery accepts 50 bps",
+      "Buy Income right and collect assigned credits",
+      "Preserve prior beneficiary claims and native sale proceeds",
+      "Complete NFT deliveries and independent withdrawals"
+    ]
+  },
+  "releaseEvidence": {
+    "artifactCount": 13,
+    "addressMatches": 12,
+    "runtimeMatches": 12,
+    "portableCompilerInputSha256": "424d3ece0867469b96287fc20f557937efbd3dd006d7f6ddb614e4a84dbb35df",
+    "exactRunVerification": "passed; command and receipt retained",
+    "independentNativeCompilerReplayRun": false,
+    "kernelOpcodeCheck": {
+      "metadataExcluded": true,
+      "pushDataSkipped": true,
+      "delegatecall": 0,
+      "selfdestruct": 0
+    },
+    "offerKernelOpcodeCheck": {
+      "metadataExcluded": true,
+      "pushDataSkipped": true,
+      "delegatecall": 0,
+      "selfdestruct": 0
+    }
+  },
+  "sourceInventoryEquivalence": "../../reviews/2026-12-09-native-fee-rights/published-source-equivalence.json",
+  "logIntegrity": "log-integrity.json",
+  "recovery": {
+    "originalWorktree": "/workspace/scratch/246ae0077e80/market-native-fee-rights",
+    "originalBranch": "codex/market-native-fee-rights",
+    "sourceWasAlreadyCommitted": true,
+    "trackedSourceChangedInContinuation": false,
+    "validationWasCompletedInContinuation": true
+  },
+  "limits": [
+    "Local tests and simulations do not establish a public deployment or explorer verification.",
+    "Independent source reviews are AI inspections with explicit coverage and are not a complete external audit.",
+    "The full nonfork suite includes historical regressions; fork tests were excluded.",
+    "A separate native standard JSON compiler replay was not rerun for this snapshot.",
+    "Measurement gas uses a local static fee policy and does not measure native permission operations.",
+    "Permission clone address equality across chains additionally depends on Market creation nonce at initialization.",
+    "Production initial permission holders, signing access and public chain transactions remain separate deployment work."
+  ]
+}

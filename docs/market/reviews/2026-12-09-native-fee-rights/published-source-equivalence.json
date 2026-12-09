@@ -1,0 +1,267 @@
+{
+  "sourceRevision": "1ea401ff58dfb1fa558adeac7a24e1bf470f9fab",
+  "sourceTree": "623e181af53a5ffca1a2c8098612205a683bcc34",
+  "comparisonBaseline": "cfd1bdc10f188a8b47be823570a73ff2778b020e",
+  "reviews": [
+    {
+      "review": "source",
+      "fileCount": 20,
+      "allMatch": true,
+      "files": [
+        {
+          "path": "contracts/actions/NFTFeeRights.sol",
+          "sha256": "9a86733059f6e1e10b123b58bca9f7efda429904cd0431e5fc3cddef326ebdce",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/interfaces/INFTFeePolicy.sol",
+          "sha256": "dcc52c45adf3f425b7c2f6e6d4cffbe26a7eff80b205a002bdebca05d0433b42",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/actions/NFTTradeBase.sol",
+          "sha256": "ffcee1d2765ca391f40e51f0cd9249a62169e3c2e40658bb380ce7f2a442cbeb",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/nft/NFTTradeEconomics.sol",
+          "sha256": "6afcb33ea747d4433dc8afe239b5b8ab807c47d066efd09f99b49cc13b9a1901",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/actions/NFTDeliveryAction.sol",
+          "sha256": "2edb6ab48a9abfd0df357ac904aad1aca33031ccaaf0b7ff3e63afeecb978c8e",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/actions/NFTBidAction.sol",
+          "sha256": "c78751ec08d5aab78ac76b2e46741a8c4e280a22ff8d82962f4d9add2d01f288",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/offers/NFTBidOffer.sol",
+          "sha256": "bc52ca489a6066819eca0c9251a8115c3183472a06e21f36527850a7d9fa832d",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/interfaces/INFTBidOffer.sol",
+          "sha256": "7cdb1269f61048e708f9a98fcd6f7fc66177ff3f05b9f1314d5f290798d83e6c",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/Market.sol",
+          "sha256": "bfea60c8bc9788894da3d8f13841b238326d1fce5b99db0fac416f1face48c10",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/ActionAccount.sol",
+          "sha256": "09739f13fe94100686132d9b65ac4a3bb6b0bd020635efc70944fb1acac66455",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/OfferAccount.sol",
+          "sha256": "3869bebf119df570be2ade5fb721ec07b9f799fe88649cd0df8b6fdd45235d9c",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/actions/ActionBase.sol",
+          "sha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/PayoutRelay.sol",
+          "sha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "script/market/Deploy.s.sol",
+          "sha256": "2b4e892aa7fa825e5145e48875affe55c8ac692346676ddc991e31da460d3f4d",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "script/market/LocalLifecycle.s.sol",
+          "sha256": "c61b9e1edaa2f2f4248305133620af3f22b5db71eb860f011bde1869d857f67f",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "script/market/release_evidence.py",
+          "sha256": "29f45543cac133920583b8152af38c709bf0f71b38096cef0415ef84e4829f3d",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "test/market/FeeRights.t.sol",
+          "sha256": "feeddeb3ec3275c54d58f86321e4e85347887cbda63c3b48ec7896c89e729134",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "test/market/FeeSnapshots.t.sol",
+          "sha256": "54624095b9432a8a1b69df74d5c8b70ec717151a6559de666f058af5c344c179",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "docs/market/FEE_RIGHTS.md",
+          "sha256": "238149edfc12dc07ecdaff86d12707e22a165f05f63e70a12598732485d77d02",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "CLAUDE.md",
+          "sha256": "e440c0dd218d8f3c4ba2cac585645eb6a5b344da970a7685c6b642f940763b57",
+          "matchesFrozenSource": true
+        }
+      ]
+    },
+    {
+      "review": "economics",
+      "fileCount": 29,
+      "allMatch": true,
+      "files": [
+        {
+          "path": "contracts/actions/NFTFeeRights.sol",
+          "sha256": "9a86733059f6e1e10b123b58bca9f7efda429904cd0431e5fc3cddef326ebdce",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/interfaces/INFTFeePolicy.sol",
+          "sha256": "dcc52c45adf3f425b7c2f6e6d4cffbe26a7eff80b205a002bdebca05d0433b42",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/actions/NFTTradeBase.sol",
+          "sha256": "ffcee1d2765ca391f40e51f0cd9249a62169e3c2e40658bb380ce7f2a442cbeb",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/nft/NFTTradeEconomics.sol",
+          "sha256": "6afcb33ea747d4433dc8afe239b5b8ab807c47d066efd09f99b49cc13b9a1901",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/actions/NFTDeliveryAction.sol",
+          "sha256": "2edb6ab48a9abfd0df357ac904aad1aca33031ccaaf0b7ff3e63afeecb978c8e",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/actions/NFTBidAction.sol",
+          "sha256": "c78751ec08d5aab78ac76b2e46741a8c4e280a22ff8d82962f4d9add2d01f288",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/offers/NFTBidOffer.sol",
+          "sha256": "bc52ca489a6066819eca0c9251a8115c3183472a06e21f36527850a7d9fa832d",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/interfaces/INFTBidOffer.sol",
+          "sha256": "7cdb1269f61048e708f9a98fcd6f7fc66177ff3f05b9f1314d5f290798d83e6c",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/Market.sol",
+          "sha256": "bfea60c8bc9788894da3d8f13841b238326d1fce5b99db0fac416f1face48c10",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/ActionAccount.sol",
+          "sha256": "09739f13fe94100686132d9b65ac4a3bb6b0bd020635efc70944fb1acac66455",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/OfferAccount.sol",
+          "sha256": "3869bebf119df570be2ade5fb721ec07b9f799fe88649cd0df8b6fdd45235d9c",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/actions/ActionBase.sol",
+          "sha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/offers/OfferBase.sol",
+          "sha256": "a6833d4632269e1af0685cef0cf3aef4886923cb62f9270fbdac51ba48deca8a",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/PayoutRelay.sol",
+          "sha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/BoundedCall.sol",
+          "sha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/MarketTypes.sol",
+          "sha256": "970878a84a8000008623a7d62a3bc6d44b096b23a6c8152a357d333f9b78be1b",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/IActionModule.sol",
+          "sha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "contracts/interfaces/IMarketPublic.sol",
+          "sha256": "97bf327d4141a7a4ae8382cefec76f0d8db49e350556c5c96a4ff5f029d14aa8",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "test/market/FeeRights.t.sol",
+          "sha256": "feeddeb3ec3275c54d58f86321e4e85347887cbda63c3b48ec7896c89e729134",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "test/market/FeeSnapshots.t.sol",
+          "sha256": "54624095b9432a8a1b69df74d5c8b70ec717151a6559de666f058af5c344c179",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "script/market/Deploy.s.sol",
+          "sha256": "2b4e892aa7fa825e5145e48875affe55c8ac692346676ddc991e31da460d3f4d",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "script/market/LocalLifecycle.s.sol",
+          "sha256": "c61b9e1edaa2f2f4248305133620af3f22b5db71eb860f011bde1869d857f67f",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "README.md",
+          "sha256": "d1db97ee67f98b14e8eefffe4113d28e6970daced9ff81b672844274696a5773",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "docs/market/FEE_RIGHTS.md",
+          "sha256": "238149edfc12dc07ecdaff86d12707e22a165f05f63e70a12598732485d77d02",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "docs/market/MODULES.md",
+          "sha256": "97286fa85a13e155d350233fd89be036818837775c8bc36edb01118bb5661524",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "docs/market/OFFERS.md",
+          "sha256": "5a7ff60a72acb8d4c06f46f2cd2726b6bbe81e667792cc6be44f508ab9d83d40",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "docs/market/SPEC.md",
+          "sha256": "f131143ff4b765a88187764f257d72a16167321064a93e1f51009bfae2eae709",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "docs/market/SECURITY.md",
+          "sha256": "2222661bff34b928f50a97ad5dc1eee7e13597b886ab3b55bbc9a9c78f693702",
+          "matchesFrozenSource": true
+        },
+        {
+          "path": "docs/market/DEPLOYMENT.md",
+          "sha256": "d815f354a8b27b5f1dc4f8cbd51db0f30b4e22d0b4d35f4b56e526c8ec2174ac",
+          "matchesFrozenSource": true
+        }
+      ]
+    }
+  ],
+  "method": "Compare every reviewer SHA256 with exact Git blob bytes at the frozen implementation source. Later publication documentation is distinct from reviewed source."
+}
