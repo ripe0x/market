@@ -1,5 +1,7 @@
 # Market independent review handoff
 
+**Scope notice:** These prompts retain their exact earlier frozen source targets. They do not cover the subsequent ordinary offer implementation. Current development and verification status is in [STATUS.md](../STATUS.md). A new full release review must pin the new implementation and evidence explicitly.
+
 These prompts cover the first canonical Market release, `1.0.0`, in [ripe0x/market](https://github.com/ripe0x/market). They request defensive source assessment and ordinary local correctness validation. They do not authorize implementation changes, live testing, signing, deployment or broadcasting.
 
 ## Publication identity

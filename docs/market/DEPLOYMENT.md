@@ -6,7 +6,7 @@ Historical contracts share some Solidity names with this release. Select artifac
 
 ## Deployment graph
 
-`script/market/Deploy.s.sol:Deploy` creates the stateless `RepriseRenderer`, `ActionsRenderer`, `Market`, NFT delivery, funded bids and reserved operations. The Market constructor creates its fixed account implementation and payout relay. The renderer is deployed before Market and needs no Market-specific mutable bootstrap. The default NFT fee is 100 basis points with an explicitly supplied immutable recipient. There is no FeeConfig admin, metadata setter, required Scores collection or migration authority in this graph.
+`script/market/Deploy.s.sol:Deploy` creates the stateless `RepriseRenderer`, `ActionsRenderer`, `Market`, `NFTDeliveryAction`, `NFTBidOffer` and `ReservedAction`. The Market constructor creates the payout relay at CREATE nonce 1, fixed `ActionAccount` implementation at nonce 2, and fixed `OfferAccount` implementation at nonce 3. The optional transferable `NFTBidAction` is not part of this deployment graph. The renderer is deployed before Market and needs no Market-specific mutable bootstrap. The default NFT fee is 100 basis points with an explicitly supplied immutable recipient. There is no FeeConfig admin, metadata setter, required Scores collection or migration authority in this graph.
 
 The metadata adapter takes an immutable artwork address implementing `svg(address)`. The release binds `reprise-neutral-solidity-v1`; `ScoreRenderer` remains ABI compatible, and both original artwork handoffs remain unchanged. The Reprise Solidity mapping matches its own reference and intentionally produces different images than the original Python handoff for the same addresses. See [MAPPING.md](../../reprise/MAPPING.md). Neither the adapter nor Market permits replacing an existing artwork binding.
 
@@ -17,9 +17,9 @@ The script uses salt `keccak256("market.actions.1.0.0")` through Foundry's stand
 Use the toolchain and compiler settings recorded in [STATUS.md](STATUS.md). Initialize pinned submodules. From the clean candidate commit, force a complete project build before collecting release evidence:
 
 ```bash
-forge build --force --build-info --sizes
+forge build --force --build-info --sizes --no-dynamic-test-linking
 forge test --match-path 'test/market/*.t.sol'
-forge test --no-match-path 'test/fork/*'
+CANDIDATE_RUN=1 forge test --no-match-path 'test/fork/*' --no-dynamic-test-linking
 forge script script/market/LocalLifecycle.s.sol:LocalLifecycle
 forge script script/market/Measure.s.sol:Measure
 ```
@@ -40,9 +40,9 @@ Without `--broadcast`, Foundry simulates. A local simulation may need the standa
 
 ## Required readbacks
 
-The script checks code exists for each deployed component; Market's renderer, implementation and relay; implementation identity and its core/relay bindings; renderer's Reprise artwork binding; all module Market bindings; NFT fee rate and recipient; module schemas and supported common interfaces. The emitted manifest records the artwork mapping version and code hashes and reports binding readback success separately from explorer source verification.
+The script checks code exists for each deployed component; Market's renderer, both account implementations and relay; each implementation's identity and core/relay bindings; renderer's Reprise artwork binding; all module Market bindings; NFT fee rate and recipient; module schemas and supported common interfaces. The emitted manifest records the artwork mapping version and code hashes and reports binding readback success separately from explorer source verification.
 
-The candidate's `IMarket` interface includes its immutable `payoutRelay()` getter. Its ERC165 ID is derived from that current interface, and the bid configuration uses `market.nft-bid.config.1`. Integrations must use the current ABI and schema rather than earlier candidate encodings. Reserved targets used by new actions must support the exact executor consent protocol documented in [MODULES.md](MODULES.md).
+`IMarket` and `IOfferMarket` are separate privileged account interfaces; `IMarketPublic` exposes factories and provenance for consumers. Their ERC165 IDs are derived from the declared interfaces. The default bid uses `market.nft-bid-offer.config.1` and `IOfferModule`. The optional transferable bid retains `market.nft-bid.config.1` and `IActionModule`. Integrations must select the correct account kind, ABI and schema. Reserved targets used by new actions must support the exact executor consent protocol documented in [MODULES.md](MODULES.md).
 
 A public release additionally records the actual chain, transaction receipts and explorer source verification references for every required component. Compare runtime hashes and constructor/configuration readbacks to the reviewed candidate. Existing deployments and stateful bindings must never be repointed to a new version.
 
@@ -55,11 +55,11 @@ The script emits `ReleaseManifest` after its broadcast scope has ended. This is 
 | Group | Fields |
 | --- | --- |
 | Identity and build | `version`, `chainId`, `sourceRevision`, `sourceReference`, `compiler`, `evmVersion`, `optimizerRuns`, `viaIR` |
-| Contracts | `market`, `collection`, `implementation`, `payoutRelay`, `renderer`, `artworkRenderer`, `delivery`, `bid`, `reserved` |
+| Contracts | `market`, `collection`, `implementation`, `offerImplementation`, `payoutRelay`, `renderer`, `artworkRenderer`, `delivery`, `bid`, `reserved` |
 | Artwork | `artworkVersion`; the immutable `artworkRenderer` is included in runtime commitments as `artworkCodehash` |
 | Economics | `nftFeeBps`, `feeRecipient` |
 | Runtime commitments | One code hash for every listed deployed implementation |
-| ABI and schemas | Account/module interface versions, core/module/royalty interface IDs and all three module schema hashes |
+| ABI and schemas | Account/module interface versions; privileged and public core, right and offer module, and royalty interface IDs; all three default module schema hashes |
 | Evidence | `bindingReadback`, `sourceVerificationStatus`, `sourceVerificationReferences` |
 | Dependency scope | `mutableDeploymentDependencies`, `dependencyScope`, `economicCore`, `firstPartyModules`, `presentation`, `optionalPeriphery` |
 

@@ -1,5 +1,17 @@
 # Decisions
 
+## Ordinary offers and explicit ownership, 2026-12-09
+
+The architecture reassessment distinguishes owning an action right from fulfilling an ordinary funded offer. This remains the first canonical Market release, `1.0.0`; it requires new build evidence and review before deployment.
+
+| ID | Decision | Reason and boundary |
+| --- | --- | --- |
+| D627 | Add `OfferAccount` with immutable actual-caller maker, fixed recipient, module conditions, protected credits and maker recovery. It has no live ownership token. | Ordinary bidding does not require a second transferable asset controlling the bidder's capital. A counterparty fills conditions without acquiring the offer. Existing action rights and explicitly transferable positions retain their behavior. |
+| D628 | Mint one completed offer receipt to its maker in the existing Market collection, using the offer address as ID and artwork seed. | Preserve collectible completion without tying historical ownership to capital or claims. Cancellation and expiry mint none. Receipt transfers never move maker authority or beneficiary credits. Completed offer receipts can use the NFT delivery module like completed right receipts. |
+| D629 | Keep `isAccount` and `isOffer` disjoint, with separate module callbacks and public integration interfaces. Share only structural metadata reads and internal NFT economic rules. | Canonical provenance must identify which authority model applies. Integrations can import interfaces without concrete implementations; common royalty math does not conflate callback authentication. |
+| D630 | Use `NFTBidOffer` in the default deployment. Retain `NFTBidAction` as an optional transferable funded position. | Fixed recipient bids are the ordinary use case. Trading ownership of future acquisitions and terminal capital remains an explicit additional product. Both modes preserve fee, royalty, schedule and seller protection policy. |
+| D631 | Retain unique ERC721 rights and receipts while leaving quantity and ERC7513 profiles as explicit future integrations. | Repeated use does not imply interchangeable quantities. Standard selection follows backing, authority and interoperability needs; ERC7513 draft status has no decision weight. No compliance claim is introduced. |
+
 ## Canonical review corrections, 2026-12-09
 
 The owner authorized these focused corrections after review of the independent architectural, economic and security reports for the canonical candidate. Market remains the first public release, `1.0.0`. The core account model, immutable deployment policy, durable grants and module-specific economics remain in force.

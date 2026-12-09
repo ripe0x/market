@@ -1,12 +1,13 @@
 # Market module schemas and discovery
 
-The core has no NFT assumption. These are the three initial operation modules. Every module accepts one fixed `IMarket` constructor binding and authenticates accounts against it. `SCHEMA_ID` identifies the config encoding, and ERC165 advertises the common `IActionModule` and `IActionRoyalty` interfaces. Interface support describes decodability; a consumer must still accept the actual implementation and external dependencies.
+The core has no NFT assumption. The default modules are NFT delivery, ordinary funded NFT bids and reserved operations. `NFTBidAction` remains an optional transferable bid position module. Right modules bind `IMarket` and advertise `IActionModule` and `IActionRoyalty`; ordinary offer modules bind `IOfferMarket` and advertise `IOfferModule`. Both authenticate their distinct canonical account kind. `SCHEMA_ID` identifies the config encoding. Interface support describes decodability; a consumer must still accept the actual implementation and external dependencies.
 
 Each `SCHEMA_ID` is `keccak256` of the exact UTF-8 string below:
 
 | Module | Schema string |
 | --- | --- |
 | `NFTDeliveryAction` | `market.nft-delivery.config.1` |
+| `NFTBidOffer` | `market.nft-bid-offer.config.1` |
 | `NFTBidAction` | `market.nft-bid.config.1` |
 | `ReservedAction` | `market.reserved-operation.config.1` |
 
@@ -17,6 +18,7 @@ In the table, the acquisition price is the account's native ask. The execution p
 | Module and access | Ownership purchase | Execution and destination | Credits created by execution | Terminal recovery |
 | --- | --- | --- | --- | --- |
 | NFT delivery, `OwnerOnly` | Buyer pays the ask and receives the position. Seller, module fee recipient and required royalty recipient receive the quoted credits. | Controller supplies zero ETH and selects the recipient of the configured NFT. Successful delivery completes the action. | None; any native purchase allocates its deductions and seller proceeds separately. | Unallocated ETH belongs to the frozen closing holder. Cleanup can return the configured NFT if it remains in, or later returns to, the account. |
+| Ordinary NFT bid, `OfferAccount` | No live ownership token or acquisition path. | An eligible NFT owner supplies zero ETH to `fill`; the scheduled purchase delivers to the fixed recipient. | Seller's chosen `proceedsTo` receives net proceeds; the fee and required royalty go to their beneficiaries. | Unallocated ETH belongs to the immutable maker. Completion mints a receipt; receipt ownership has no effect on recovery. |
 | NFT bid, `ModuleControlled` | Buyer pays the ask, credited in full to the seller, and receives control of the position. This does not certify its current funding or capacity. | An eligible NFT owner supplies zero ETH. The account allocates the scheduled gross price from available capital to credits and delivers the NFT to its current controller. | Seller's chosen `proceedsTo` receives net proceeds; the module fee and required royalty go to their respective beneficiaries. | Remaining unallocated ETH belongs to the frozen closing holder. Filled NFTs have already gone to the controller; module cleanup removes the candidate entry. |
 | Reserved operation, `OwnerOnly` | Buyer pays the ask, credited in full to the seller, and receives the position. Quote and settlement require current recorded backing. | Controller supplies exactly `price`. The account forwards exactly `targetValue` to the committed target and requires consumption of the exact grant. | The issuer receives `price - targetValue`. | Unallocated ETH belongs to the frozen closing holder. Module cleanup asks the target to release the grant and reports its observed final state. |
 | Reserved operation, `ModuleControlled` | Buyer pays the ask, credited in full to the seller, and receives the position. Quote and settlement require current recorded backing. | Any actor satisfying the module and target conditions supplies exactly `price`; exactly `targetValue` reaches the target. | The controller at exercise receives `price - targetValue`. | The same holder recovery and target cleanup rules as the owner only mode apply. |
@@ -54,7 +56,17 @@ A consumer starts with a collection and token ID, finds the custodian, authentic
 
 This module refuses current-generation live action tokens, including expired tokens awaiting finalization. Those positions use their own native ask. Completed receipts can be delivered as collectibles because their ownership conveys no live execution or recovery authority. Other generations require explicit integration review.
 
-## Funded NFT bids
+## Ordinary funded NFT bids
+
+Constructor: `NFTBidOffer(IOfferMarket market, uint16 feeBps, address feeRecipient)`.
+
+Create through `Market.createOffer(OfferSpec(module, deadline, recipient, config))`. The maker is the actual factory caller; zero recipient resolves to the maker. Configuration is `abi.encode(INFTBidOffer.Config(nft, anyToken, tokenId, schedule, maxFills))`, using schema `market.nft-bid-offer.config.1`. Activation terms encode the immutable fee tuple. No live NFT is minted.
+
+Fill through `IOfferAccount.fill(abi.encode(tokenId, minProceeds, proceedsTo))` with zero supplied ETH. The authenticated actor must own the selected token and approve the module. Delivery goes to the fixed offer recipient, which must differ from that actor. The whole gross price is allocated into protected credits, and delivery is checked. The final permitted fill mints one collectible receipt to the maker. Cancellation and expiry do not mint receipts.
+
+The module exposes `configOf`, `viewOf`, `quoteFill`, `fills`, `remaining`, `priceAt`, `scopeFor`, `scopeOf`, `candidateCount`, `candidates` and `prune` through `INFTBidOffer`. Its schedule interpolation, NFT fee and royalty policy, seller minimum, criteria and bounded pagination follow the rules below. The shared NFT economic library has no external deployment or mutable state. The [offer specification](OFFERS.md) defines account authority, funding, recovery and receipt semantics.
+
+## Optional transferable NFT bid positions
 
 Constructor: `NFTBidAction(IMarket market, uint16 feeBps, address feeRecipient)`.
 

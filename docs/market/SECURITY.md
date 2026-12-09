@@ -4,7 +4,7 @@ This is an implementation candidate and a description of its intended boundaries
 
 ## Fixed trust boundaries
 
-The factory, registry and ownership ledger are one immutable contract. Each clone delegates only to its fixed kernel implementation. A module is called normally; it is never executed by account delegatecall. Kernel phases and exact pending ownership transitions protect the core's privileged endpoints.
+The factories, separate right and offer registries, and ownership ledger are one immutable contract. Each clone delegates only to its fixed account implementation. A module is called normally; it is never executed by account delegatecall. Account phases and exact pending ownership transitions protect the core's privileged endpoints.
 
 A module is trusted for the operation selected by an issuer and accepted by a buyer. The protocol does not certify arbitrary modules. A legitimate account bound to an unsupported or malicious module is still an unsupported or malicious economic proposition. First party modules additionally authenticate complete callback context and prevent same-account callback reentry.
 
@@ -12,13 +12,17 @@ Acquisition policy calls are static, bounded and mandatory. Native ownership pay
 
 Account module calls may spend only available capital. Cleanup calls have zero ETH value and cannot allocate credits. A payout relay removes the account identity from generic withdrawal recipient callbacks. It owns no liability ledger and cannot forward unrelated ETH.
 
+Ordinary offers authenticate through `isOffer`; right modules authenticate through `isAccount`. These memberships are disjoint. The actual offer creation caller is the immutable maker, and the resolved delivery recipient is fixed. Only the maker may cancel before expiry or redirect terminal free ETH. Filling is authorized by the committed offer module and creates beneficiary-specific credits. The core has no implicit NFT or seller criteria.
+
+An ordinary offer has no live ownership token. Only its fixed implementation can finalize a completed offer into one receipt, with phase, state, provenance and maker destination checked by the ledger. Cancellation and expiry mint none. A receipt transfer does not invoke an offer ownership hook and cannot change the maker, recipient, protected credits or recovery authority. Both account kinds remain in separate provenance registries after closure.
+
 ## Immutable terms and external state
 
 A code hash fixes runtime code identity, not all behavior reachable through that code. NFT contracts may change royalties, use proxies, reject transfers or return misleading data. Reservation targets can have their own upgrade and authority models. The first party modules validate required authoritative observations, but a dishonest external contract can still lie consistently about its own state.
 
 Native sale deductions are computed when a purchase executes. Sellers protect base proceeds and, for delivery, a royalty ceiling. Buyers bind the offer, gross price and freshness. An offer hash does not commit unrelated target state. Consumers should require the concrete operation outcome they need and revert if it is absent.
 
-NFT delivery ownership quotes and sales require current custody. Standalone ownership purchase cannot freeze a collection's future behavior; atomic acquisition and execution additionally requires actual delivery. The initial funded NFT bid module excludes its bound Market's ownership collection. Native asks remain available for live actions, while a future capability bid must specify the economic state it accepts.
+NFT delivery ownership quotes and sales require current custody. Standalone ownership purchase cannot freeze a collection's future behavior; atomic acquisition and execution additionally requires actual delivery. Both funded NFT bid modules exclude their bound Market's ownership collection, including completed receipts. Native asks remain available for live actions, while a future capability bid must specify the economic state it accepts.
 
 Reservation ownership quotes and sales require the committed target code and a readable matching Reserved grant. They establish the target's currently reported backing; consistently dishonest target state, later changes and application-specific outcomes remain external dependencies. The module verifies exact grant consumption on exercise, and a consumer checks any additional outcome it requires in the same transaction. A bid position's ownership quote does not certify available capital or remaining capacity; its purchaser checks the typed bid state for the conditions it needs.
 
