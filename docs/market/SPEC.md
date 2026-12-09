@@ -4,7 +4,9 @@
 
 Date: December 9, 2026.
 
-This specification describes the first canonical Market release, `1.0.0`. The implementation lives under `contracts/`, with current examples, tests and scripts under their `market/` paths. It includes the approved audit corrections and canonical naming decision. [STATUS.md](STATUS.md) records actual execution evidence; this specification defines the required behavior.
+This specification describes the first canonical Market release, `1.0.0`. The implementation lives under `contracts/`, with current examples, tests and scripts under their `market/` paths. It includes the approved audit corrections, canonical naming decision and separation of action rights from ordinary funded offers. [STATUS.md](STATUS.md) records actual execution evidence; this specification defines the required behavior.
+
+Sections describing token ownership, acquisition, holder policies and reserved purchase budgets apply to `ActionAccount`. Ordinary `OfferAccount` semantics are specified in [Rights and funded offers](OFFERS.md), which is part of this specification. Both account kinds share protected beneficiary credits, immutable commitments and independently authenticated modules. An ordinary offer has no live ownership NFT.
 
 The architecture originated in an earlier development review. [HISTORY.md](HISTORY.md) preserves those source snapshots, proposed layouts and deployment records. They do not define the addresses or ABI of this canonical release.
 
@@ -57,10 +59,13 @@ The evolution policy is equally important: existing actions retain their origina
 | D16 | Keep the core free of protocol fees, administrators, upgrade pointers, global execution locks, and shared custody. |
 | D17 | Ship module changes as new addresses. Ship common core changes as a new Market, account implementation, and collection. |
 | D18 | Treat migration as voluntary replacement under the old action's permitted exits. Do not add a universal holder controlled asset sweep or migration override. |
+| D19 | Use a separate maker-controlled offer account for ordinary funded conditions. The actual factory caller is its immutable maker; the resolved delivery recipient is fixed. |
+| D20 | Mint one collectible receipt to the maker only when an ordinary offer completes. Receipt transfers do not change capital, cancellation authority or beneficiary credits. |
+| D21 | Deploy `NFTBidOffer` as the default funded NFT bid module. Keep `NFTBidAction` available for the explicit transferable position use case. |
 
 ### Initial scope
 
-The first release includes ETH settlement for native ownership purchases, separate NFT delivery and funded bid modules, a reserved operation module, typed discovery, and a concrete non-NFT consumer example. It also includes a test module exercising fixed beneficiary collateral recovery.
+The first release includes ETH settlement for native ownership purchases, separate NFT delivery and ordinary funded bid modules, a reserved operation module, typed discovery, and a concrete non-NFT consumer example. The transferable bid position module is optional. Test fixtures also exercise fixed beneficiary collateral recovery and interface-only offer composition.
 
 The general action model can support other assets and operations through modules. That does not require a generic core ledger for every token standard or settlement currency.
 
@@ -74,6 +79,9 @@ The funded bid module's price schedule governs its NFT acquisition operation. Na
 | --- | --- |
 | Market | One immutable core generation and its canonical ownership collection. |
 | Action account | An isolated fixed implementation clone containing one action's commitments, backing, credits, lifecycle, and native offer. The account holds the action independently of its current token owner. |
+| Ordinary offer | An isolated fixed implementation clone containing funded conditions, fixed maker and recipient, credits and lifecycle. It has no live ownership token. |
+| Maker | The actual caller of `Market.createOffer`, permanently entitled to offer cancellation and terminal unallocated ETH. |
+| Offer recipient | The immutable destination for delivery under the chosen offer module. It may differ from the maker. |
 | Module | The fixed implementation defining an action's particular operation, validation, economics, and cleanup. |
 | Issuer | The authenticated caller of `Market.create`. It is permanently recorded. A router calling the factory is the issuer unless a separate explicit authorization design says otherwise. |
 | Token owner | The ERC721 owner, including the holder of a completed receipt or an expired token that has not yet been finalized. |
@@ -98,10 +106,10 @@ Avoid a single ambiguous `owner` or `residual` getter for all these roles. An im
 
 Responsibilities:
 
-- Deploy the fixed account implementation and bind the payout relay and canonical renderer.
+- Deploy both fixed account implementations and bind the payout relay and canonical renderer.
 - Create accounts with immutable commitments, forwarding the designated creation value.
-- Register canonical membership before activation callbacks so modules can authenticate the account.
-- Orchestrate atomic activation and mint internally after successful activation.
+- Register disjoint right or offer membership before activation callbacks so modules can authenticate the account kind.
+- Orchestrate atomic activation, mint a right internally after activation, and mint an ordinary offer receipt only on completion.
 - Maintain ordinary ERC721 ownership, balances, approvals, and transfers.
 - Perform narrowly authenticated native purchase ownership changes and terminal token handling.
 - Expose canonical account lookup from token ID.
@@ -504,11 +512,12 @@ Each first party module must verify its actual economic outcome through authorit
 
 ### 10.1 Explicit initial economic policy
 
-The following economic terms are the release defaults and are reflected in module configuration, deployment and acceptance tests.
+The following economic terms describe the default modules and the separately available transferable bid position. The default deployment selects `NFTBidOffer` for funded NFT bids.
 
 | Module and operation | Acquisition economics | Execution economics |
 | --- | --- | --- |
 | NFTDeliveryAction | NFT trading module fee plus underlying NFT royalty under seller limits | Zero execution payment and no second delivery charge |
+| NFTBidOffer fill | No live ownership acquisition | Funded NFT purchase price, module fee, royalty and minimum seller proceeds; fixed delivery recipient |
 | NFTBidAction ownership resale | No ownership sale fee or underlying NFT royalty by default | Separate from the bid's eventual fills |
 | NFTBidAction fill | Does not acquire the bid position | Funded NFT purchase price, module fee, royalty, and minimum seller proceeds |
 | ReservedAction ownership resale | No ownership sale charge by default | Separate committed exercise price |
@@ -536,9 +545,9 @@ Do not recursively unwrap other action accounts to infer royalties. The first pa
 
 NFT delivery exposes its operation, typed discovery, cleanup and required native sale policy. Ownership asks, acquisition accounting and privileged ownership transitions belong to the core.
 
-### 10.3 NFTBidAction
+### 10.3 Optional NFTBidAction position
 
-This module represents a funded offer to purchase eligible NFTs for the current controller.
+This optional module represents transferable control of a funded bid position that purchases eligible NFTs for the current controller. The ordinary `NFTBidOffer` module instead binds a fixed maker and recipient and has no live NFT; its complete semantics are in [OFFERS.md](OFFERS.md).
 
 Required policies: ModuleControlled execution, holder cancellation enabled, HolderAtClose ETH recovery. Execution requires zero supplied ETH; payment comes from available capital.
 
@@ -762,7 +771,7 @@ Applications can stop recommending an old generation and publish corrected deplo
 
 ### 15.6 Release manifest
 
-Publish chain ID, source revision, compiler and settings, Market/collection address, account implementation, relay, first party modules, renderer, runtime code hashes, interface and schema versions, and any mutable external assumptions. Include bytecode/source verification references and distinguish required contracts from optional periphery.
+Publish chain ID, source revision, compiler and settings, Market/collection address, both account implementations, relay, default first party modules, renderer, runtime code hashes, interface and schema versions, and any mutable external assumptions. Include bytecode/source verification references and distinguish required contracts from optional modules and periphery.
 
 A release's stateful bindings must never be repointed in a way that silently changes an older release. Pure libraries and stateless renderers may be shared when their behavior and interface are fixed.
 
@@ -774,7 +783,7 @@ The stateless canonical renderer accepts an account and does not need the Market
 
 Retain a built-in fallback. Bound external rendering gas and return-data handling; an unrestricted high-level copy of arbitrary renderer output is not a complete failure boundary. Optional module-provided artwork must remain subordinate to canonical identity and state and must have no economic authority.
 
-Keep the completed ownership token as the single default receipt. Both normal and fallback descriptions must identify its historical status and explain that receipt ownership grants no live execution authority, previously allocated credits or frozen recovery rights. Describe unfinalized expiry as unavailable for execution and transfer. Exclude Scores from the required deployment and lifecycle.
+Keep the completed right's original ownership token as its single receipt. An ordinary offer mints one receipt to its maker only on completion. Both normal and fallback descriptions must identify the receipt's historical status and explain that receipt ownership grants no live execution authority, previously allocated credits or recovery rights. Describe unfinalized right expiry as unavailable for execution and transfer. Exclude Scores from the required deployment and lifecycle.
 
 If an optional Scores archive is added later, its entitlement must be based on the completion holder or another explicitly committed art beneficiary. The historical Scores contract's residual-based archive entitlement cannot be reused with independently configurable ETH recovery. Receipt ownership and collateral recovery are different rights.
 
@@ -788,10 +797,13 @@ The deployed release uses the following source graph. Historical root source pat
 | --- | --- |
 | `contracts/Market.sol` | Immutable factory, canonical membership and ERC721 ownership ledger |
 | `contracts/ActionAccount.sol` | Fixed isolated account implementation, commitments, lifecycle, native offers, settlement, credits and recovery |
+| `contracts/OfferAccount.sol` | Fixed maker and recipient, authenticated fills, protected credits and maker recovery |
 | `contracts/PayoutRelay.sol` | Exact stateless ETH forwarding |
 | `contracts/IMarket.sol`, `contracts/IActionModule.sol`, `contracts/MarketTypes.sol` | Core interface, module callbacks and common types |
 | `contracts/BoundedCall.sol`, `contracts/ActionMetadata.sol` | Bounded reads and shared lifecycle metadata |
-| `contracts/actions/` | Authenticated module base, immutable NFT economics, NFT delivery, funded bids and reserved operations |
+| `contracts/actions/` | Authenticated right module base, NFT delivery, optional transferable bids and reserved operations |
+| `contracts/offers/`, `contracts/IOfferModule.sol`, `contracts/IOfferMarket.sol` | Ordinary offer modules and distinct authenticated callback interfaces |
+| `contracts/interfaces/`, `contracts/nft/` | Public integration and structural interfaces; shared immutable NFT economic rules |
 | `contracts/reservations/` | Reservation execution, exact executor consent, target bookkeeping and optional scope discovery |
 | `contracts/metadata/` | Immutable metadata adapter and address artwork interface |
 | `periphery/RepriseRenderer.sol` | Shared pure Reprise artwork dependency |
@@ -823,6 +835,9 @@ Contract names also exist in retained historical code. Build and inspection tool
 | I13 | Required native sale deductions are never silently waived because policy evaluation fails. |
 | I14 | General ETH payout recipients observe the relay. Intentional account-originated calls preserve account identity; direct module approval calls preserve module identity. |
 | I15 | New releases and release directories cannot rewrite existing account authority or liabilities. |
+| I16 | Ordinary offer maker and recipient never change; its free terminal ETH remains the maker's regardless of receipt ownership. |
+| I17 | Ordinary offers have no live NFT. Completion mints exactly one receipt; cancellation and expiry mint none. |
+| I18 | Right and offer provenance are disjoint. First party callbacks authenticate the appropriate account kind and full callback context. |
 
 ### 18.2 Creation and authority cases
 

@@ -2,20 +2,22 @@
 
 [`script/market/release_evidence.py`](../../script/market/release_evidence.py) generates and verifies the compiler input, artifact fingerprints and local deployment comparison for Market `1.0.0`. It uses Python's standard library and the selected local `solc`, `forge` and `cast` binaries. It reads files and Git objects, queries binary versions and uses `cast keccak` locally. It has no RPC, signing or broadcast path.
 
+The current rights and offers bundle is under `docs/market/verification/rights-offers/` and names source `fb6783ecb1b0fc568d6c98f6e493284a2fa8876b`. The original files directly under `docs/market/verification/` retain the earlier snapshot. Use the source and evidence script matching the record being reproduced. The current bundle has passed generation and exact invocation verification; a separate native Solidity standard JSON replay has not been run for it.
+
 The script accepts an explicit frozen source commit and a complete Forge build information file. Production source content must agree with both the checkout and that commit, including dependency content at the committed submodule pins. `foundry.toml` must also match. The build must include every tracked Solidity file under the configured `contracts`, `test` and `script` roots.
 
 Foundry can preprocess large test contracts and generate deployment helpers. Every compiler source is inventoried. A changed checkout source is allowed only under `test/`, with a corresponding recorded `sourceEdits` entry. Generated `foundry-pp` inputs are recorded separately. Their complete contents are preserved in the compiler input archive. Such test preprocessing is never accepted for production or script sources.
 
 ## Files and hash definitions
 
-The generated bundle contains:
+The generated files in `docs/market/verification/rights-offers/` are:
 
 | File | Contents |
 | --- | --- |
 | `compiler-input.json.gz` | Complete compiler standard JSON input, including every source body and every compiler setting |
 | `forge-input.json.gz` | Exact Forge input object, including its compiler version and local path context |
 | `release-build.json` | Frozen source identity, dependency pins, source inventory and edits, portable input fingerprint, exact invocation identifiers, artifact fingerprints and size/opcode checks |
-| `runtime-comparison.json` | Eight independently derived addresses and eight runtime hashes after binding the compiled immutable references, compared with the local deployment manifest |
+| `runtime-comparison.json` | Nine independently derived addresses and nine runtime hashes after binding the compiled immutable references, compared with the local deployment manifest |
 
 `local-deployment.json` is a separate input produced from the documented local simulation. The comparison includes a hash of its complete `manifest` object. It does not convert that local record into public deployment evidence.
 
@@ -67,7 +69,7 @@ Creation and runtime template fingerprints hash decoded bytecode bytes, not hexa
 
 The `settings` value is the actual object, not the descriptive string shown above. The source map contains every compiler input, including the generated and preprocessed test inputs. Paths must be canonical relative POSIX paths. The collector adds no host paths, timestamps or local build identifiers to this envelope. The compiler identity includes its release and commit, excluding the platform suffix of the executable's version string.
 
-`exactRun` separately records the local Forge build ID, the canonical standard JSON and complete Forge input hashes, compiler binary version and SHA-256, and Forge version output. Those identify the particular build invocation and local executable. Forge's path fields make its full input hash dependent on the checkout location. Matching deployed bytecode does not by itself establish that an independently generated build ID or full Forge input hash matches.
+`exactRun` separately records the local Forge build ID, the canonical standard JSON and complete Forge input hashes, compiler binary version and SHA-256, and Forge version output. Those identify the particular build invocation and local executable. The recorded current build contains 200 compiler sources and no `sourceEdits` or generated helper inputs. Forge's path fields make its full input hash dependent on the checkout location. Matching deployed bytecode does not by itself establish that an independently generated build ID or full Forge input hash matches.
 
 ## Generate a bundle
 
@@ -77,31 +79,33 @@ Use the pinned toolchain from [STATUS.md](STATUS.md) and initialize the pinned s
 MARKET_SOLC=/absolute/path/to/solc-0.8.30
 MARKET_FORGE=/absolute/path/to/forge
 MARKET_CAST=/absolute/path/to/cast
-MARKET_SOURCE_REVISION=$(git rev-parse HEAD)
+MARKET_SOURCE_REVISION=fb6783ecb1b0fc568d6c98f6e493284a2fa8876b
 
-"$MARKET_FORGE" build --force --build-info --sizes --use "$MARKET_SOLC"
+"$MARKET_FORGE" build --force --build-info --sizes --no-dynamic-test-linking \
+  --use "$MARKET_SOLC" --offline
 ```
 
-Complete the local simulation in [DEPLOYMENT.md](DEPLOYMENT.md), record its manifest in `docs/market/verification/local-deployment.json`, and pass the exact full build information file. Incremental build fragments fail the source coverage check.
+Complete the local simulation in [DEPLOYMENT.md](DEPLOYMENT.md), record its manifest in `docs/market/verification/rights-offers/local-deployment.json`, and pass the exact full build information file. Incremental build fragments fail the source coverage check.
 
 ```bash
 python script/market/release_evidence.py generate \
   --build-info "out/build-info/BUILD_ID.json" \
   --source-revision "$MARKET_SOURCE_REVISION" \
-  --manifest docs/market/verification/local-deployment.json \
+  --manifest docs/market/verification/rights-offers/local-deployment.json \
+  --evidence-dir docs/market/verification/rights-offers \
   --solc "$MARKET_SOLC" --forge "$MARKET_FORGE" --cast "$MARKET_CAST"
 ```
 
-By default, the script writes the four generated files under `docs/market/verification`. `--evidence-dir` can select another directory. Generation fails before writing the bundle if any source, artifact, size, opcode, address or runtime comparison fails.
+The current commands explicitly select `docs/market/verification/rights-offers` with `--evidence-dir`, preserving the older bundle in the parent directory. The script still defaults to that parent directory when no override is supplied; do not omit the override for this candidate. Generation fails before writing the bundle if any source, artifact, size, opcode, address or runtime comparison fails.
 
-The ten artifact selectors are source qualified in `COMPONENTS` in the script. They cover the eight deployed contracts, the compatible `ScoreRenderer` and the `ReservedSwitchboard` example. The latter two are not part of the default deployment graph.
+The twelve artifact selectors are source qualified in `COMPONENTS` in the script. They cover the nine deployed contracts, the optional transferable `NFTBidAction`, the compatible `ScoreRenderer` and the `ReservedSwitchboard` example. The latter three are not part of the default deployment graph.
 
 ## Verify a fresh build
 
 Use a fresh checkout of the frozen audit snapshot, which contains the evidence files, and initialize its dependencies. The audit snapshot may include documentation and evidence commits after the implementation source commit. Read the source identity from the evidence instead of assuming it equals the checkout's HEAD:
 
 ```bash
-MARKET_SOURCE_REVISION=$(python -c 'import json; print(json.load(open("docs/market/verification/release-build.json"))["sourceRevision"])')
+MARKET_SOURCE_REVISION=$(python -c 'import json; print(json.load(open("docs/market/verification/rights-offers/release-build.json"))["sourceRevision"])')
 ```
 
 Reproduce the full build with the pinned toolchain, then run the following command. The verifier checks the compiled checkout inputs against that frozen source commit even when the evidence is published in a later documentation commit.
@@ -110,7 +114,8 @@ Reproduce the full build with the pinned toolchain, then run the following comma
 python script/market/release_evidence.py verify \
   --build-info "out/build-info/BUILD_ID.json" \
   --source-revision "$MARKET_SOURCE_REVISION" \
-  --manifest docs/market/verification/local-deployment.json \
+  --manifest docs/market/verification/rights-offers/local-deployment.json \
+  --evidence-dir docs/market/verification/rights-offers \
   --solc "$MARKET_SOLC" --forge "$MARKET_FORGE" --cast "$MARKET_CAST"
 ```
 
@@ -118,16 +123,17 @@ Verification recomputes evidence from the supplied build output and current pinn
 
 ## Replay the archived compiler input
 
-The archive can also be compiled directly, without repeating Foundry's preprocessing:
+The archive can also be compiled directly, without repeating Foundry's preprocessing. This is a reproduction procedure; the current record does not claim that this separate replay was executed:
 
 ```bash
-gzip -dc docs/market/verification/compiler-input.json.gz \
+gzip -dc docs/market/verification/rights-offers/compiler-input.json.gz \
   | "$MARKET_SOLC" --standard-json > /tmp/market-solc-replay.json
 
 python script/market/release_evidence.py verify \
   --compiler-output /tmp/market-solc-replay.json \
   --source-revision "$MARKET_SOURCE_REVISION" \
-  --manifest docs/market/verification/local-deployment.json \
+  --manifest docs/market/verification/rights-offers/local-deployment.json \
+  --evidence-dir docs/market/verification/rights-offers \
   --solc "$MARKET_SOLC" --forge "$MARKET_FORGE" --cast "$MARKET_CAST"
 ```
 
@@ -135,8 +141,8 @@ This verifies a fresh Solidity compilation against the recorded artifact and dep
 
 ## Address and runtime reconstruction
 
-The script reconstructs the deployment graph from the compiler's complete creation bytecode, ABI encoded constructor arguments, the standard CREATE2 factory and the canonical release salt. It derives the payout relay and account implementation from Market's constructor CREATE nonces 1 and 2.
+The script reconstructs the deployment graph from the compiler's complete creation bytecode, ABI encoded constructor arguments, the standard CREATE2 factory and the canonical release salt. It derives the payout relay, right implementation and offer implementation from Market's constructor CREATE nonces 1, 2 and 3.
 
-For each runtime template, Solidity's `immutableReferences` identify the byte ranges to bind. The verifier resolves each variable ID through the compiler AST and checks its source path, declaring contract and variable name before choosing a value. Unknown identities, overlapping ranges or unexpected lengths fail. The resulting eight Ethereum code hashes and addresses must match the manifest.
+For each runtime template, Solidity's `immutableReferences` identify the byte ranges to bind. The verifier resolves each variable ID through the compiler AST and checks its source path, declaring contract and variable name before choosing a value. Unknown identities, overlapping ranges or unexpected lengths fail. The resulting nine Ethereum code hashes and addresses must match the manifest.
 
-All ten runtime templates must satisfy the EIP-170 size limit, and complete initcode sizes including their constructor arguments must satisfy EIP-3860. The account implementation is checked for `DELEGATECALL` and `SELFDESTRUCT` after removing compiler CBOR metadata and skipping PUSH instruction data. These checks cover the compiled implementation, not arbitrary external modules or targets.
+All twelve runtime templates must satisfy the EIP-170 size limit, and complete initcode sizes including their constructor arguments must satisfy EIP-3860. Both account implementations are checked for `DELEGATECALL` and `SELFDESTRUCT` after removing compiler CBOR metadata and skipping PUSH instruction data. `kernelOpcodeCheck` records the right implementation; `offerKernelOpcodeCheck` records the offer implementation. These checks cover those compiled implementations, not arbitrary external modules or targets.

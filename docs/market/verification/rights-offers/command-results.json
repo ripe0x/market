@@ -1,0 +1,88 @@
+[
+  {
+    "name": "release-tests",
+    "command": [
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "test",
+      "--no-match-path",
+      "test/fork/*",
+      "--no-dynamic-test-linking",
+      "--use",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--offline",
+      "-vv"
+    ],
+    "cwd": "/workspace/scratch/246ae0077e80/market-rights-offers",
+    "environmentOverrides": {
+      "CANDIDATE_RUN": "1"
+    },
+    "startedAtUtc": "2026-12-09T19:56:42.850736+00:00",
+    "durationSeconds": 14.892,
+    "exitCode": 0,
+    "log": "release-tests.log"
+  },
+  {
+    "name": "local-lifecycle",
+    "command": [
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "script",
+      "script/market/LocalLifecycle.s.sol:LocalLifecycle",
+      "--no-dynamic-test-linking",
+      "--use",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--offline"
+    ],
+    "cwd": "/workspace/scratch/246ae0077e80/market-rights-offers",
+    "environmentOverrides": {
+      "CANDIDATE_RUN": "1"
+    },
+    "startedAtUtc": "2026-12-09T19:56:57.743903+00:00",
+    "durationSeconds": 0.467,
+    "exitCode": 0,
+    "log": "local-lifecycle.log"
+  },
+  {
+    "name": "measurements",
+    "command": [
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "script",
+      "script/market/Measure.s.sol:Measure",
+      "--no-dynamic-test-linking",
+      "--use",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--offline"
+    ],
+    "cwd": "/workspace/scratch/246ae0077e80/market-rights-offers",
+    "environmentOverrides": {
+      "CANDIDATE_RUN": "1"
+    },
+    "startedAtUtc": "2026-12-09T19:56:58.211683+00:00",
+    "durationSeconds": 0.46,
+    "exitCode": 0,
+    "log": "measurements.log"
+  },
+  {
+    "name": "deployment-simulation",
+    "command": [
+      "/workspace/scratch/246ae0077e80/market-tools/forge",
+      "script",
+      "script/market/Deploy.s.sol:Deploy",
+      "--sig",
+      "run(address,string)",
+      "0x0000000000000000000000000000000000000fee",
+      "fb6783ecb1b0fc568d6c98f6e493284a2fa8876b",
+      "--no-dynamic-test-linking",
+      "--use",
+      "/workspace/scratch/246ae0077e80/market-tools/solc-0.8.30",
+      "--offline"
+    ],
+    "cwd": "/workspace/scratch/246ae0077e80/market-rights-offers",
+    "environmentOverrides": {
+      "CANDIDATE_RUN": "1"
+    },
+    "startedAtUtc": "2026-12-09T19:56:58.672427+00:00",
+    "durationSeconds": 0.424,
+    "exitCode": 0,
+    "log": "deployment-simulation.log"
+  }
+]

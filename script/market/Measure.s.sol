@@ -8,11 +8,15 @@ import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Market} from "../../contracts/Market.sol";
 import {IMarket} from "../../contracts/IMarket.sol";
 import {ActionAccount} from "../../contracts/ActionAccount.sol";
+import {OfferAccount} from "../../contracts/OfferAccount.sol";
+import {IOfferMarket} from "../../contracts/IOfferMarket.sol";
 import {ActionBase} from "../../contracts/actions/ActionBase.sol";
 import {NFTDeliveryAction} from "../../contracts/actions/NFTDeliveryAction.sol";
-import {NFTBidAction} from "../../contracts/actions/NFTBidAction.sol";
+import {NFTBidOffer} from "../../contracts/offers/NFTBidOffer.sol";
+import {INFTBidOffer} from "../../contracts/interfaces/INFTBidOffer.sol";
 import {
     CreateSpec,
+    OfferSpec,
     AskParams,
     BuyLimits,
     OwnershipQuote,
@@ -90,7 +94,7 @@ contract Measure is Script {
 
     Market private market;
     NFTDeliveryAction private delivery;
-    NFTBidAction private bids;
+    NFTBidOffer private bids;
     MeasurementNFT private nft;
 
     function run() external {
@@ -98,7 +102,7 @@ contract Measure is Script {
         vm.deal(BUYER, 100 ether);
         market = new Market(address(0));
         delivery = new NFTDeliveryAction(IMarket(address(market)), 100, FEE);
-        bids = new NFTBidAction(IMarket(address(market)), 100, FEE);
+        bids = new NFTBidOffer(IOfferMarket(address(market)), 100, FEE);
         nft = new MeasurementNFT(ROYALTY);
         for (uint256 i = 1; i <= 3; ++i) nft.mint(ISSUER, i);
         nft.mint(BUYER, 10);
@@ -194,20 +198,17 @@ contract Measure is Script {
     }
 
     function _measureBid() private {
-        CreateSpec memory spec = CreateSpec({
+        OfferSpec memory spec = OfferSpec({
             module: address(bids),
             deadline: 0,
-            executionAccess: ExecutionAccess.ModuleControlled,
-            holderMayCancel: true,
-            ethRecoveryMode: EthRecoveryMode.HolderAtClose,
-            fixedEthRecoveryBeneficiary: address(0),
+            recipient: ISSUER,
             config: abi.encode(
-                NFTBidAction.Config({
+                INFTBidOffer.Config({
                     nft: IERC721(address(nft)),
                     anyToken: true,
                     tokenId: 0,
-                    schedule: NFTBidAction.Schedule(1 ether, 1 ether, 0, 0),
-                    maxExecutions: 2
+                    schedule: INFTBidOffer.Schedule(1 ether, 1 ether, 0, 0),
+                    maxFills: 2
                 })
             )
         });
@@ -215,26 +216,26 @@ contract Measure is Script {
         _cold(address(0), address(bids));
         vm.prank(ISSUER);
         uint256 start = gasleft();
-        ActionAccount account = market.create{value: 2 ether}(spec, address(0));
+        OfferAccount account = market.createOffer{value: 2 ether}(spec);
         _report("create funded bid", start);
 
         _cold(address(account), address(bids));
         start = gasleft();
-        NFTBidAction.ExecutionQuote memory quote = bids.quoteExecution(address(account), 10);
-        _report("bid execution quote with royalty", start);
+        INFTBidOffer.OfferFillQuote memory quote = bids.quoteFill(address(account), 10);
+        _report("bid fill quote with royalty", start);
         require(quote.active && quote.tokenEligible && quote.deductions.proceeds == 0.94 ether, "bid quote result");
 
         _cold(address(account), address(bids));
         vm.prank(BUYER);
         start = gasleft();
-        account.execute(abi.encode(uint256(10), uint256(0.94 ether), BUYER));
+        account.fill(abi.encode(uint256(10), uint256(0.94 ether), BUYER));
         _report("partial bid fill with royalty", start);
         require(account.isActive() && account.availableCapital() == 1 ether, "partial fill result");
         require(nft.ownerOf(10) == ISSUER && bids.remaining(address(account)) == 1, "partial fill outcome");
 
         // Measure the actual maximum page length, including cold reads for all 64 entries.
         vm.startPrank(ISSUER);
-        for (uint256 i = 1; i < 64; ++i) market.create(spec, address(0));
+        for (uint256 i = 1; i < 64; ++i) market.createOffer(spec);
         vm.stopPrank();
         bytes32 scope = bids.scopeFor(IERC721(address(nft)), true, 0);
         _cold(address(account), address(bids));
@@ -320,9 +321,11 @@ contract Measure is Script {
 
     function _cold(address account, address module) private {
         address implementation = market.implementation();
+        address offerImplementation = market.offerImplementation();
         address relay = address(market.payoutRelay());
         vm.cool(address(market));
         vm.cool(implementation);
+        vm.cool(offerImplementation);
         vm.cool(relay);
         vm.cool(module);
         vm.cool(address(nft));

@@ -3,7 +3,9 @@ pragma solidity ^0.8.30;
 
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
-import {ActionAccount} from "../ActionAccount.sol";
+import {IAccountMetadata} from "../interfaces/IAccountMetadata.sol";
+import {IOfferMarket} from "../IOfferMarket.sol";
+import {AccountState} from "../MarketTypes.sol";
 import {ActionMetadata} from "../ActionMetadata.sol";
 import {IActionRenderer} from "../IActionModule.sol";
 import {IAddressArtwork} from "./IAddressArtwork.sol";
@@ -23,11 +25,16 @@ contract ActionsRenderer is IActionRenderer {
     }
 
     function tokenURI(address account_) external view returns (string memory) {
-        ActionAccount account = ActionAccount(payable(account_));
-        (string memory status, string memory description) =
-            ActionMetadata.describe(account.state(), account.phase(), account.isExpired());
+        IAccountMetadata account = IAccountMetadata(account_);
+        bool isOffer = IOfferMarket(account.market()).isOffer(account_);
+        (string memory status, string memory description) = isOffer
+            ? ActionMetadata.describeOffer(account.state(), account.phase(), account.isExpired())
+            : ActionMetadata.describe(account.state(), account.phase(), account.isExpired());
         bytes memory json = abi.encodePacked(
-            '{"name":"Market Action ',
+            '{"name":"',
+            isOffer
+                ? (account.state() == AccountState.Completed ? "Market Offer Receipt " : "Market Offer ")
+                : "Market Action ",
             account_.toHexString(),
             '","description":"',
             description,

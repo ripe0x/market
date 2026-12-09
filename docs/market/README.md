@@ -4,13 +4,15 @@ Market `1.0.0` is the first canonical release of the immutable market for author
 
 ## A minimal contract system
 
-`Market` combines the factory and ERC721 ledger. Its constructor deploys a fixed `ActionAccount` implementation and a stateless `PayoutRelay`, and commits a renderer address. Creation deploys an OpenZeppelin immutable argument clone, registers canonical membership, runs authenticated module activation, mints internally, and finishes activation atomically. There is no public mint endpoint. Callbacks can inspect membership and the current setup phase, but no unfinished issuance persists between successful transactions. Membership during activation does not imply an active, owned or tradable position.
+`Market` combines the factories and ERC721 ledger. Its constructor deploys fixed `ActionAccount` and `OfferAccount` implementations and a stateless `PayoutRelay`, and commits a renderer address. Right creation deploys an OpenZeppelin immutable argument clone, registers canonical membership, runs authenticated module activation, mints internally, and finishes activation atomically. Ordinary offer creation follows its separate authenticated activation path without minting an ownership token. There is no public mint endpoint. Callbacks can inspect membership and the current setup phase, but no unfinished issuance persists between successful transactions. Membership during activation does not imply an active, owned or tradable position.
 
-`isAccount(account)` authenticates membership in this specific core. `accountOf(tokenId)` authenticates both the address sized identifier and membership. `tokenOwner(account)` returns zero after burn. Ordinary ERC721 `ownerOf` retains its standard nonexistent token revert.
+`isAccount(account)` authenticates a right account in this specific core. `isOffer(offer)` authenticates an ordinary offer. These registries are disjoint. `accountOf(id)` accepts only right records; `offerOf(id)` accepts only ordinary offers; `recordOf(id)` accepts either. These lookups validate address sized identifiers and provenance, independently of token existence. `tokenOwner(record)` returns zero without a token, including a live offer or burned right. Ordinary ERC721 `ownerOf` retains its standard nonexistent token revert.
 
 The kernel accepts modules permissionlessly. Membership proves the account's core rules. Consumers also pin the modules and external target assumptions they accept.
 
 ## Identities
+
+The following table describes right accounts. Ordinary offers have a fixed maker and recipient, with no live controller or ownership token. Their [complete semantics](OFFERS.md) cover fills, partial completion, cancellation, accounting and historical receipts.
 
 | Read | Meaning |
 | --- | --- |
@@ -88,7 +90,8 @@ First party module callbacks validate canonical membership, binding, phase, acto
 | Module | Native ownership sale | Execution | Discovery |
 | --- | --- | --- | --- |
 | NFT delivery | Fixed module fee and strict underlying royalty, within seller limits | Zero supplied ETH; deliver configured NFT to selected recipient | Authoritative `ownerOf`, followed by canonical account and typed module validation |
-| Funded NFT bid | Explicit empty deduction policy | Zero supplied ETH; funded price, fee, royalty and seller minimum | Separate token and collection candidate scopes with bounded pages |
+| Ordinary funded NFT bid | No live ownership token or native ownership sale | `fill` with zero supplied ETH; funded price, fee, royalty and seller minimum; fixed recipient | Separate token and collection candidate scopes with bounded pages |
+| Optional transferable NFT bid position | Explicit empty deduction policy | Zero supplied ETH; funded price, fee, royalty and seller minimum; current controller receives the NFT | Separate token and collection candidate scopes with bounded pages |
 | Reserved operation | No deductions; requires the committed target code and a readable matching Reserved grant | Exact exercise price; exact target value; explicit remainder beneficiary | Target resource scope and recorded executor, followed by terms and reservation validation |
 
 NFT fee rate and recipient are immutable module constructor terms, also exposed in activation terms. The default deployment rate is 100 basis points; the constructor maximum is 100. Changing those terms requires a new module. The core has no fee.
@@ -97,13 +100,13 @@ Ownership sale policies use a static call with a 500,000 gas limit and at most e
 
 The reservation sale policy verifies current backing in both the ownership quote and settlement. It checks the target code commitment and the grant's operation hash, deadline, target value and Reserved state. This establishes the target's current recorded grant; it does not freeze later target behavior or prove an arbitrary business outcome. A consumer acquiring for immediate use can require its own outcome after `buyAndExecute` in the same transaction.
 
-An ownership quote for a bid position does not certify its capital, remaining fills or current fillability. Consumers acquiring a position for those properties check the typed bid views and their required conditions in the acquisition transaction. The [module economic outcomes](MODULES.md#economic-outcomes) distinguish ownership purchase, execution, credits and terminal recovery for each supported mode.
+An ownership quote for the optional transferable bid position does not certify its capital, remaining fills or current fillability. Consumers acquiring a position for those properties check the typed bid views and their required conditions in the acquisition transaction. Ordinary `NFTBidOffer` accounts have no ownership acquisition path. The [module economic outcomes](MODULES.md#economic-outcomes) distinguish ownership purchase, execution, fills, credits and terminal recovery for each supported mode.
 
 Market's ERC2981 response advertises the bound module's ownership royalty. Native sale settlement instead uses the mandatory payout policy, including its module fees and seller limits. An advertised royalty is neither the total native deduction nor evidence that an outside venue paid it.
 
 Bid pages bound entries examined. They are candidate enumeration, not a best price oracle or a snapshot across transactions. A stale cursor is reported explicitly. A consumer checks present liveness, price, capital, capacity, resource eligibility and its own proceeds limits immediately before filling.
 
-The first funded NFT bid module excludes this Market's ownership collection, including completed receipts. Its token ID and collection criteria do not describe a live action's remaining capital, capacity or external permissions. Live positions retain their native asks and atomic acquisition and execution. A future bid on a capability needs explicit criteria for the state the buyer requires. Other collections remain subject to the chosen collection's semantics.
+Both funded NFT bid modules exclude their bound Market's ownership collection, including completed receipts. Their token ID and collection criteria do not describe a live action's remaining capital, capacity or external permissions. Live positions retain their native asks and atomic acquisition and execution. A future bid on a capability needs explicit criteria for the state the buyer requires. Other collections remain subject to the chosen collection's semantics.
 
 The release promises supported resource lookups and bounded candidate enumeration. It does not offer a universal registry of arbitrary action meanings or global price ordering.
 

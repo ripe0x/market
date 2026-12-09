@@ -15,9 +15,11 @@ from pathlib import Path, PurePosixPath
 COMPONENTS = {
     "Market": ("contracts/Market.sol", 32),
     "ActionAccount": ("contracts/ActionAccount.sol", 64),
+    "OfferAccount": ("contracts/OfferAccount.sol", 64),
     "PayoutRelay": ("contracts/PayoutRelay.sol", 0),
     "NFTDeliveryAction": ("contracts/actions/NFTDeliveryAction.sol", 96),
     "NFTBidAction": ("contracts/actions/NFTBidAction.sol", 96),
+    "NFTBidOffer": ("contracts/offers/NFTBidOffer.sol", 96),
     "ReservedAction": ("contracts/actions/ReservedAction.sol", 32),
     "ActionsRenderer": ("contracts/metadata/ActionsRenderer.sol", 32),
     "RepriseRenderer": ("periphery/RepriseRenderer.sol", 0),
@@ -249,7 +251,7 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
         return "0x" + keccak(b"\xff" + address_bytes(FACTORY) + salt + keccak(initcode))[-20:].hex()
 
     def constructor_create(parent, nonce):
-        require(nonce in (1, 2), "unsupported constructor creation nonce")
+        require(nonce in (1, 2, 3), "unsupported constructor creation nonce")
         # RLP([20-byte creator, one-byte nonce]) has a 22-byte payload.
         return "0x" + keccak(b"\xd6\x94" + address_bytes(parent) + bytes([nonce]))[-20:].hex()
 
@@ -259,28 +261,38 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
     addresses["Market"] = create2("Market", addresses["ActionsRenderer"])
     addresses["PayoutRelay"] = constructor_create(addresses["Market"], 1)
     addresses["ActionAccount"] = constructor_create(addresses["Market"], 2)
+    addresses["OfferAccount"] = constructor_create(addresses["Market"], 3)
     addresses["NFTDeliveryAction"] = create2("NFTDeliveryAction", addresses["Market"], 100, fee_recipient)
-    addresses["NFTBidAction"] = create2("NFTBidAction", addresses["Market"], 100, fee_recipient)
+    addresses["NFTBidOffer"] = create2("NFTBidOffer", addresses["Market"], 100, fee_recipient)
     addresses["ReservedAction"] = create2("ReservedAction", addresses["Market"])
     values = {
         ("contracts/Market.sol", "Market", "implementation"): addresses["ActionAccount"],
+        ("contracts/Market.sol", "Market", "offerImplementation"): addresses["OfferAccount"],
         ("contracts/Market.sol", "Market", "payoutRelay"): addresses["PayoutRelay"],
         ("contracts/Market.sol", "Market", "renderer"): addresses["ActionsRenderer"],
         ("contracts/ActionAccount.sol", "ActionAccount", "market"): addresses["Market"],
         ("contracts/ActionAccount.sol", "ActionAccount", "payoutRelay"): addresses["PayoutRelay"],
         ("contracts/ActionAccount.sol", "ActionAccount", "implementation"): addresses["ActionAccount"],
+        ("contracts/OfferAccount.sol", "OfferAccount", "market"): addresses["Market"],
+        ("contracts/OfferAccount.sol", "OfferAccount", "payoutRelay"): addresses["PayoutRelay"],
+        ("contracts/OfferAccount.sol", "OfferAccount", "implementation"): addresses["OfferAccount"],
         ("contracts/actions/ActionBase.sol", "ActionBase", "market"): addresses["Market"],
         ("contracts/actions/NFTTradeBase.sol", "NFTTradeBase", "feeBps"): 100,
         ("contracts/actions/NFTTradeBase.sol", "NFTTradeBase", "feeRecipient"): fee_recipient,
         ("contracts/actions/NFTTradeBase.sol", "NFTTradeBase", "_payoutRelay"): addresses["PayoutRelay"],
+        ("contracts/offers/OfferBase.sol", "OfferBase", "market"): addresses["Market"],
+        ("contracts/offers/NFTBidOffer.sol", "NFTBidOffer", "feeBps"): 100,
+        ("contracts/offers/NFTBidOffer.sol", "NFTBidOffer", "feeRecipient"): fee_recipient,
+        ("contracts/offers/NFTBidOffer.sol", "NFTBidOffer", "_payoutRelay"): addresses["PayoutRelay"],
         ("contracts/metadata/ActionsRenderer.sol", "ActionsRenderer", "artwork"): addresses["RepriseRenderer"],
     }
     manifest_fields = {
         "Market": ("market", "marketCodehash"),
         "ActionAccount": ("implementation", "implementationCodehash"),
+        "OfferAccount": ("offerImplementation", "offerImplementationCodehash"),
         "PayoutRelay": ("payoutRelay", "relayCodehash"),
         "NFTDeliveryAction": ("delivery", "deliveryCodehash"),
-        "NFTBidAction": ("bid", "bidCodehash"),
+        "NFTBidOffer": ("bid", "bidCodehash"),
         "ReservedAction": ("reserved", "reservedCodehash"),
         "ActionsRenderer": ("renderer", "rendererCodehash"),
         "RepriseRenderer": ("artworkRenderer", "artworkCodehash"),
@@ -315,8 +327,10 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
             "manifestRuntimeCodehash": manifest[hash_field].lower(),
             "immutableBindings": bindings,
             "matched": True,
-            "addressDerivation": ("CREATE from Market constructor at nonce " + str(1 if name == "PayoutRelay" else 2))
-            if name in {"PayoutRelay", "ActionAccount"} else "CREATE2 with the pinned factory, salt and complete initcode",
+            "addressDerivation": ("CREATE from Market constructor at nonce "
+                                  + str({"PayoutRelay": 1, "ActionAccount": 2, "OfferAccount": 3}[name]))
+            if name in {"PayoutRelay", "ActionAccount", "OfferAccount"}
+            else "CREATE2 with the pinned factory, salt and complete initcode",
             "expectedAddress": addresses[name],
         }
     return {
@@ -382,6 +396,7 @@ def build_bundle(args, compiler_build):
         "abiHashFormat": "market-abi-entries-1",
         "contracts": fingerprints,
         "kernelOpcodeCheck": kernel_opcode_check(selected["ActionAccount"], settings),
+        "offerKernelOpcodeCheck": kernel_opcode_check(selected["OfferAccount"], settings),
         "exactRun": {
             "buildId": compiler_build.get("id"),
             "compilerInputSha256": sha256(input_bytes),
@@ -458,7 +473,8 @@ def main():
             build = {key: value for key, value in build.items() if key != "exactRun"}
         same(expected, build, "release build evidence")
         same(read_json(evidence / RUNTIME_NAME), runtime, "runtime and address evidence")
-    print(f"{args.mode}: 10 artifacts, 8 addresses and 8 immutable-bound runtimes matched")
+    print(f"{args.mode}: {len(build['contracts'])} artifacts, {runtime['addressMatches']} addresses "
+          f"and {runtime['runtimeMatches']} immutable-bound runtimes matched")
     print(f"source: {args.source_revision}")
     print(f"portable compiler input SHA-256: {build['portableCompilerInputSha256']}")
 

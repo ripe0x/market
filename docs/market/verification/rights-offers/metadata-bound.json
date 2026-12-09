@@ -1,0 +1,11 @@
+{
+  "svgBoundBytes": 21504,
+  "longestDescriptionBytes": 176,
+  "longestDescription": "A maker-controlled Market offer with committed onchain conditions and a fixed recipient. It has no live ownership token. Filling is subject to its module and target conditions.",
+  "statusBoundBytes": 10,
+  "jsonBoundBytes": 29370,
+  "uriBoundBytes": 39189,
+  "abiResponseBoundBytes": 39264,
+  "marketAbiResponseLimitBytes": 196608,
+  "method": "Conservative largest renderer name, longest literal lifecycle description, ten-byte status, fixed-width addresses and commitment, both Base64 encodings and ABI padding; SVG bound is from unchanged Reprise mapping."
+}

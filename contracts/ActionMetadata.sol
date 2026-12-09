@@ -5,6 +5,48 @@ import {AccountState, AccountPhase} from "./MarketTypes.sol";
 
 /// @notice Shared lifecycle text for rendered and structural fallback metadata.
 library ActionMetadata {
+    function completedOffer() internal pure returns (string memory status, string memory description) {
+        return (
+            "completed",
+            "A transferable historical receipt of a completed Market offer. Receipt ownership grants no offer authority, allocated credits, or recovery rights."
+        );
+    }
+
+    function describeOffer(AccountState state, AccountPhase phase, bool expired)
+        internal
+        pure
+        returns (string memory status, string memory description)
+    {
+        if (state == AccountState.Completed) {
+            return completedOffer();
+        }
+        if (state == AccountState.Canceled) {
+            return (
+                "canceled",
+                "A canceled Market offer. No completion receipt was issued. Allocated credits remain with their beneficiaries and residual ETH belongs to the maker."
+            );
+        }
+        if (state == AccountState.Expired) {
+            return (
+                "expired",
+                "An expired Market offer. No completion receipt was issued. Allocated credits remain with their beneficiaries and residual ETH belongs to the maker."
+            );
+        }
+        if (expired) {
+            return (
+                "expired",
+                "An expired Market offer awaiting finalization. It cannot be filled and has no ownership token. Finalization makes residual ETH recoverable by the maker."
+            );
+        }
+        if (state == AccountState.None) {
+            return ("activating", "A Market offer being activated. It is not yet available for filling.");
+        }
+        return (
+            phase == AccountPhase.Idle ? "active" : "busy",
+            "A maker-controlled Market offer with committed onchain conditions and a fixed recipient. It has no live ownership token. Filling is subject to its module and target conditions."
+        );
+    }
+
     function describe(AccountState state, AccountPhase phase, bool expired)
         internal
         pure

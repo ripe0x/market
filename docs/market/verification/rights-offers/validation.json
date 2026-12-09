@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "kind": "Coordinated local validation of rights and offers",
+  "sourceRevision": "fb6783ecb1b0fc568d6c98f6e493284a2fa8876b",
+  "sourceTree": "e529fc6c59d014e79c68d6bfb5d72f93c4d53477",
+  "baselineRevision": "83fc7f734a6f1cd9e07904e08242a876c736fbcc",
+  "reviewDate": "2026-12-09",
+  "build": {
+    "compiler": "0.8.30+commit.73712a01",
+    "sourceCount": 200,
+    "buildId": "76ec4ba3aa93fd08",
+    "compilerDurationSeconds": 413.92,
+    "dynamicTestLinking": false,
+    "sourceEdits": 0,
+    "result": "successful",
+    "log": "release-build.log.gz"
+  },
+  "tests": {
+    "suites": 73,
+    "passed": 619,
+    "failed": 0,
+    "skipped": 0,
+    "total": 619,
+    "canonicalTests": 158,
+    "canonicalSuites": [
+      {
+        "tests": 11,
+        "suite": "test/market/ReservationConsent.t.sol:ReservationConsentTest"
+      },
+      {
+        "tests": 6,
+        "suite": "test/market/OfferCalls.t.sol:OfferCallsTest"
+      },
+      {
+        "tests": 6,
+        "suite": "test/market/ReservationSale.t.sol:ReservationSaleTest"
+      },
+      {
+        "tests": 14,
+        "suite": "test/market/Offers.t.sol:OffersTest"
+      },
+      {
+        "tests": 20,
+        "suite": "test/market/MarketLedger.t.sol:MarketLedgerTest"
+      },
+      {
+        "tests": 36,
+        "suite": "test/market/Modules.t.sol:ModulesTest"
+      },
+      {
+        "tests": 41,
+        "suite": "test/market/Core.t.sol:CoreTest"
+      },
+      {
+        "tests": 1,
+        "suite": "test/market/OfferInvariant.t.sol:OfferInvariantTest"
+      },
+      {
+        "tests": 1,
+        "suite": "test/market/Invariant.t.sol:InvariantTest"
+      },
+      {
+        "tests": 5,
+        "suite": "test/market/RepriseMetadata.t.sol:RepriseMetadataTest"
+      },
+      {
+        "tests": 17,
+        "suite": "test/market/Integration.t.sol:IntegrationTest"
+      }
+    ],
+    "newTests": 21,
+    "newTestsBreakdown": {
+      "ordinaryOfferJourneys": 14,
+      "nonNftOfferCalls": 6,
+      "offerStatefulInvariant": 1
+    },
+    "statefulInvariants": [
+      {
+        "suite": "test/market/OfferInvariant.t.sol:OfferInvariantTest",
+        "test": "invariantOfferAccountingAndLifecycleMatchIndependentModel",
+        "runs": 128,
+        "calls": 8192,
+        "handlerReverts": 0
+      },
+      {
+        "suite": "test/market/Invariant.t.sol:InvariantTest",
+        "test": "invariantAccountingAndAuthorityMatchIndependentModel",
+        "runs": 128,
+        "calls": 8192,
+        "handlerReverts": 0
+      },
+      {
+        "suite": "test/Invariant.t.sol:InvariantTest",
+        "test": "invariant_model",
+        "runs": 128,
+        "calls": 8192,
+        "handlerReverts": 0
+      }
+    ],
+    "log": "release-tests.log.gz"
+  },
+  "localScripts": {
+    "allExitedZero": true,
+    "commandResults": "command-results.json",
+    "chainId": 31337,
+    "publicRpcUsed": false,
+    "broadcast": false,
+    "deploymentFixtureFeeRecipient": "0x0000000000000000000000000000000000000fee",
+    "deploymentSimulatedGas": 24513246
+  },
+  "releaseEvidence": {
+    "artifactCount": 12,
+    "addressMatches": 9,
+    "runtimeMatches": 9,
+    "portableCompilerInputSha256": "6608936044a7ece9dca1cf8b2b0f951b0dfeb3d3b1214c1708b57288ebfd5510",
+    "exactRunVerification": "passed; success record in evidence-verify.log.gz",
+    "independentNativeCompilerReplayRun": false,
+    "kernelOpcodeCheck": {
+      "metadataExcluded": true,
+      "pushDataSkipped": true,
+      "delegatecall": 0,
+      "selfdestruct": 0
+    },
+    "offerKernelOpcodeCheck": {
+      "metadataExcluded": true,
+      "pushDataSkipped": true,
+      "delegatecall": 0,
+      "selfdestruct": 0
+    }
+  },
+  "formatCheck": {
+    "exitCode": 0,
+    "changedSolidityFiles": 25,
+    "log": "format-check.log.gz"
+  },
+  "sourceInventoryEquivalence": "../../reviews/2026-12-09-rights-offers/published-source-equivalence.json",
+  "metadataBound": "metadata-bound.json",
+  "logs": {
+    "release-build.log.gz": {
+      "uncompressedBytes": 55680,
+      "uncompressedSha256": "09e2200deeba7e7d102e3a9a1a82bf683afb32d02e1b9b75152e30adde4732bf",
+      "archiveSha256": "6fcd87cfcc27ec0a92088c66818c4869e454ef691d5980c6a06221578866051a"
+    },
+    "release-tests.log.gz": {
+      "uncompressedBytes": 64110,
+      "uncompressedSha256": "5d41990e01cdca4f91ec955834a637029477c959ae75ab72539dccbb27182424",
+      "archiveSha256": "8eb8bd9a45f220fe9180bb17e454321d7a40b46d72d8efb2eedf2d4dcd83c4f7"
+    },
+    "local-lifecycle.log.gz": {
+      "uncompressedBytes": 19879,
+      "uncompressedSha256": "519f1238931e7ee822fd30a35df56163def32f3fde7ea6476a420ad3e3d7749d",
+      "archiveSha256": "22a207f972a6305f28c779269660827ede70a6ecb2e6dd46eaed2f40463637e4"
+    },
+    "measurements.log.gz": {
+      "uncompressedBytes": 20086,
+      "uncompressedSha256": "37e07ee608acb475190c7dc45e0333fa4a0b68953b1ed84ce9f9b4778d389067",
+      "archiveSha256": "24aa6d92f4a0b9f9824aef0c0cd9a0b81c1a196ea6a1892f71f07965d21045c9"
+    },
+    "deployment-simulation.log.gz": {
+      "uncompressedBytes": 22709,
+      "uncompressedSha256": "b00a10208954ae4e006e2877e14fab5d680629e128f3e676106816025f405b43",
+      "archiveSha256": "5c3a391d90ca0116f9db3f9849598e5811a7324b5935031905701fc35f0868b1"
+    },
+    "evidence-generate.log.gz": {
+      "uncompressedBytes": 222,
+      "uncompressedSha256": "07cd86a8931854b3496fe00fefd5c9421648fde49bb00b63bb8a37d360719b32",
+      "archiveSha256": "e9c8b5984fec60f10f36d5c452e111707a6b10c25d57e369a70b18086f3e1020"
+    },
+    "evidence-verify.log.gz": {
+      "uncompressedBytes": 220,
+      "uncompressedSha256": "86d4b8878f405a59de9757136cbe2ff148dcf34408ed57666a5c3ff8d160f977",
+      "archiveSha256": "3d91bcfd52d677db172905a3ccdde7e75bbe7d5edd33dfa625b3e9dea4f3dca5"
+    },
+    "format-check.log.gz": {
+      "uncompressedBytes": 0,
+      "uncompressedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archiveSha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    }
+  },
+  "limits": [
+    "Local verification is not a public deployment or explorer verification.",
+    "Source reviews and local tests do not establish correctness of arbitrary modules or external targets.",
+    "The later six OfferCalls tests close the generic call-path coverage gap observed by the economics reviewer. The separate rejecting withdrawal recipient behavior noted in that report was not added as a new test here.",
+    "A separate native standard JSON compiler replay was not rerun for this source snapshot.",
+    "The production fee recipient, production signer and live transaction confirmations remain to be checked during deployment preparation."
+  ]
+}

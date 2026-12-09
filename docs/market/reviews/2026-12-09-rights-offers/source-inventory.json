@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "reviewDate": "2026-12-09",
+  "baselineCommit": "83fc7f734a6f1cd9e07904e08242a876c736fbcc",
+  "checkoutHeadAtCapture": "83fc7f734a6f1cd9e07904e08242a876c736fbcc",
+  "capturedAtUtc": "2026-12-09T19:31:14.260453+00:00",
+  "candidateIdentity": "Uncommitted working tree. These file hashes identify the reviewed source, not checkout HEAD.",
+  "reviewType": "Independent defensive source and architecture inspection. No Forge test or script execution by this reviewer.",
+  "reviewedFileCount": 28,
+  "reviewedFiles": [
+    {
+      "path": "contracts/ActionAccount.sol",
+      "sha256": "09739f13fe94100686132d9b65ac4a3bb6b0bd020635efc70944fb1acac66455",
+      "bytes": 24216,
+      "baselineSha256": "f6faa57f4549425ab458ef517f3b856a19d9cbcf94deba49ef852f4359d10c26",
+      "changeFromBaseline": "modified",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/ActionMetadata.sol",
+      "sha256": "5ff887ef3061e9ecf5135adba437e4ce4faf5a32936d7ae52088418244a09264",
+      "bytes": 3909,
+      "baselineSha256": "bc4df1d5277dd2c79e4e7d575f752340bdacd1e19bd762e84c1569144472c1e6",
+      "changeFromBaseline": "modified",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/BoundedCall.sol",
+      "sha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "bytes": 712,
+      "baselineSha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "changeFromBaseline": "unchanged",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/IActionModule.sol",
+      "sha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27",
+      "bytes": 1220,
+      "baselineSha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27",
+      "changeFromBaseline": "unchanged",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/IMarket.sol",
+      "sha256": "41d425b566afb3aa358b399e227b06382b71ffedec75e6aeacb9fdffa40ffff1",
+      "bytes": 425,
+      "baselineSha256": "41d425b566afb3aa358b399e227b06382b71ffedec75e6aeacb9fdffa40ffff1",
+      "changeFromBaseline": "unchanged",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/IOfferMarket.sol",
+      "sha256": "c51c48bd07e4536c2017b1b5b7a1b1aa2ee61acbd2fb5504ed4e7451548be58b",
+      "bytes": 328,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/IOfferModule.sol",
+      "sha256": "a2e7a24d3c471b2097cc39ae8a621e743bea323612e15ce081c4b2d8f5cbd960",
+      "bytes": 699,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/Market.sol",
+      "sha256": "bfea60c8bc9788894da3d8f13841b238326d1fce5b99db0fac416f1face48c10",
+      "bytes": 19259,
+      "baselineSha256": "7debd3084442d222d51a11fca2421ee499a23b314dae3bf55d920382bb85e1a1",
+      "changeFromBaseline": "modified",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/MarketTypes.sol",
+      "sha256": "970878a84a8000008623a7d62a3bc6d44b096b23a6c8152a357d333f9b78be1b",
+      "bytes": 1425,
+      "baselineSha256": "c083a31a685e284af386598d2a0dd0a373dce8a23134da30e4ef8c1ab7188b71",
+      "changeFromBaseline": "modified",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/OfferAccount.sol",
+      "sha256": "3869bebf119df570be2ade5fb721ec07b9f799fe88649cd0df8b6fdd45235d9c",
+      "bytes": 13404,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/PayoutRelay.sol",
+      "sha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "bytes": 600,
+      "baselineSha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "changeFromBaseline": "unchanged",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/actions/ActionBase.sol",
+      "sha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+      "bytes": 6614,
+      "baselineSha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+      "changeFromBaseline": "unchanged",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/actions/NFTBidAction.sol",
+      "sha256": "df53e0e8e9875d29d029bb8aca21d41885fdff023e51308329c85642510fe219",
+      "bytes": 13286,
+      "baselineSha256": "df53e0e8e9875d29d029bb8aca21d41885fdff023e51308329c85642510fe219",
+      "changeFromBaseline": "unchanged",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/actions/NFTDeliveryAction.sol",
+      "sha256": "67187d32dab4766e4ea8bf6a3b2db3166e058ad0fa07b7fc5ddb9821ea4a8c24",
+      "bytes": 9287,
+      "baselineSha256": "04b57fafe9007c8a6b4a63fdb76053ea37865da2ad3453189a0d51b6fc73d4b1",
+      "changeFromBaseline": "modified",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/actions/NFTTradeBase.sol",
+      "sha256": "1c928430386575485a1efef8bf423ddeb7b806ab99af5af1dd5ee9100865c21f",
+      "bytes": 2540,
+      "baselineSha256": "5650d94c510a81674a6b0fc39e2a7b458fd4bc3d82f638c6d1f3b3f0c46a09b6",
+      "changeFromBaseline": "modified",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/interfaces/IAccountMetadata.sol",
+      "sha256": "05df16f467eeacdda9aed4d16f3733d8b24eca77f6f4dc8f3fc46b16ef718ac2",
+      "bytes": 900,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/interfaces/IActionAccount.sol",
+      "sha256": "c3253b829dde434fde27a17940ce88be9c01d24f3e01fdb039c31c64e88c557a",
+      "bytes": 3541,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/interfaces/IMarketPublic.sol",
+      "sha256": "97bf327d4141a7a4ae8382cefec76f0d8db49e350556c5c96a4ff5f029d14aa8",
+      "bytes": 1976,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/interfaces/INFTBidOffer.sol",
+      "sha256": "ee56728c5ae59a4d5977f7ccaeeab41a778ab7553ffac32485f09bea30f48273",
+      "bytes": 3028,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/interfaces/IOfferAccount.sol",
+      "sha256": "1d759cfe79e37e9b7652bf730a2a5e0ce8cfede8329d1f1b4768c490a27548e2",
+      "bytes": 1790,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/metadata/ActionsRenderer.sol",
+      "sha256": "33e17c4920246266538c89c6cfc10783779f5f8aafd6e58ea6e32d7772150379",
+      "bytes": 2574,
+      "baselineSha256": "4392f6c1d443f2b25fce66429ac7d414d2eb9b95c795d5e6b762d66d68d27ef6",
+      "changeFromBaseline": "modified",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/metadata/IAddressArtwork.sol",
+      "sha256": "b470ca6cb2ceb30e5360ed22ca85a9ab3d269b3dde50875648277a7772802ea5",
+      "bytes": 232,
+      "baselineSha256": "b470ca6cb2ceb30e5360ed22ca85a9ab3d269b3dde50875648277a7772802ea5",
+      "changeFromBaseline": "unchanged",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/nft/NFTTradeEconomics.sol",
+      "sha256": "75f2b7a108db3635a477471c594af47d6acee785efb75e8865019e960709bbff",
+      "bytes": 4305,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/offers/NFTBidOffer.sol",
+      "sha256": "c0557dae7632ced9cb67b910d25c43e47d7d5f8d287c4276dee832194ff7d51e",
+      "bytes": 13878,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "contracts/offers/OfferBase.sol",
+      "sha256": "a6833d4632269e1af0685cef0cf3aef4886923cb62f9270fbdac51ba48deca8a",
+      "bytes": 3949,
+      "baselineSha256": null,
+      "changeFromBaseline": "new",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "script/market/Deploy.s.sol",
+      "sha256": "46a394ba7611e5756641823e2263e770df776fc94b3d5c28bae6ef9619194a97",
+      "bytes": 13361,
+      "baselineSha256": "e8a48ba79199bea48635e03c381b2be7d87ffab0f08e7ad7b376cac8b7d78e72",
+      "changeFromBaseline": "modified",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "script/market/Measure.s.sol",
+      "sha256": "e5c44e26307b81b626176506c7dac325347b591599e79620bee30897f219e729",
+      "bytes": 14420,
+      "baselineSha256": "47f3c17c0eadb1fa427cd5af28e930cb05008c4d656849f5be65dd36a723fffd",
+      "changeFromBaseline": "modified",
+      "reviewScope": "independent source inspection and change comparison"
+    },
+    {
+      "path": "script/market/release_evidence.py",
+      "sha256": "6fd1101fc0f3fb44feacf96d6eea9b6d629530d3f73740496c8818f43b16cda3",
+      "bytes": 25341,
+      "baselineSha256": "7d031cebdd3eab5ac717559d149683f782f37e9a2b9e7db17a1e6d01efe4a0c5",
+      "changeFromBaseline": "modified",
+      "reviewScope": "independent source inspection and change comparison"
+    }
+  ],
+  "preservationOnly": [
+    {
+      "path": "periphery/RepriseRenderer.sol",
+      "sha256": "fced934aa7c8b059ba12f7b77ac07e466167c92562a31aa08f6027b4906c6fa8",
+      "bytes": 37641,
+      "baselineSha256": "fced934aa7c8b059ba12f7b77ac07e466167c92562a31aa08f6027b4906c6fa8",
+      "reviewScope": "Byte equality with baseline only. No fresh artwork algorithm review."
+    }
+  ],
+  "excludedFromInventory": "Concurrent documentation changes, tests owned by the validation lane, build outputs, and historical evidence."
+}

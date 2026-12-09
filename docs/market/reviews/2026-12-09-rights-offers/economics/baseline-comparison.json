@@ -1,0 +1,224 @@
+{
+  "candidate": "6193e42da9e1c54ff95cfe1b44be406a5ae53b84",
+  "baseline": "83fc7f734a6f1cd9e07904e08242a876c736fbcc",
+  "allReviewedFilesMatchCandidate": true,
+  "reviewedFiles": 36,
+  "files": {
+    "contracts/ActionAccount.sol": {
+      "reviewedSha256": "09739f13fe94100686132d9b65ac4a3bb6b0bd020635efc70944fb1acac66455",
+      "candidateSha256": "09739f13fe94100686132d9b65ac4a3bb6b0bd020635efc70944fb1acac66455",
+      "baselineSha256": "f6faa57f4549425ab458ef517f3b856a19d9cbcf94deba49ef852f4359d10c26",
+      "delta": "changed"
+    },
+    "contracts/ActionMetadata.sol": {
+      "reviewedSha256": "5ff887ef3061e9ecf5135adba437e4ce4faf5a32936d7ae52088418244a09264",
+      "candidateSha256": "5ff887ef3061e9ecf5135adba437e4ce4faf5a32936d7ae52088418244a09264",
+      "baselineSha256": "bc4df1d5277dd2c79e4e7d575f752340bdacd1e19bd762e84c1569144472c1e6",
+      "delta": "changed"
+    },
+    "contracts/BoundedCall.sol": {
+      "reviewedSha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "candidateSha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "baselineSha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "delta": "unchanged"
+    },
+    "contracts/IActionModule.sol": {
+      "reviewedSha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27",
+      "candidateSha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27",
+      "baselineSha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27",
+      "delta": "unchanged"
+    },
+    "contracts/IMarket.sol": {
+      "reviewedSha256": "41d425b566afb3aa358b399e227b06382b71ffedec75e6aeacb9fdffa40ffff1",
+      "candidateSha256": "41d425b566afb3aa358b399e227b06382b71ffedec75e6aeacb9fdffa40ffff1",
+      "baselineSha256": "41d425b566afb3aa358b399e227b06382b71ffedec75e6aeacb9fdffa40ffff1",
+      "delta": "unchanged"
+    },
+    "contracts/IOfferMarket.sol": {
+      "reviewedSha256": "c51c48bd07e4536c2017b1b5b7a1b1aa2ee61acbd2fb5504ed4e7451548be58b",
+      "candidateSha256": "c51c48bd07e4536c2017b1b5b7a1b1aa2ee61acbd2fb5504ed4e7451548be58b",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/IOfferModule.sol": {
+      "reviewedSha256": "a2e7a24d3c471b2097cc39ae8a621e743bea323612e15ce081c4b2d8f5cbd960",
+      "candidateSha256": "a2e7a24d3c471b2097cc39ae8a621e743bea323612e15ce081c4b2d8f5cbd960",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/Market.sol": {
+      "reviewedSha256": "bfea60c8bc9788894da3d8f13841b238326d1fce5b99db0fac416f1face48c10",
+      "candidateSha256": "bfea60c8bc9788894da3d8f13841b238326d1fce5b99db0fac416f1face48c10",
+      "baselineSha256": "7debd3084442d222d51a11fca2421ee499a23b314dae3bf55d920382bb85e1a1",
+      "delta": "changed"
+    },
+    "contracts/MarketTypes.sol": {
+      "reviewedSha256": "970878a84a8000008623a7d62a3bc6d44b096b23a6c8152a357d333f9b78be1b",
+      "candidateSha256": "970878a84a8000008623a7d62a3bc6d44b096b23a6c8152a357d333f9b78be1b",
+      "baselineSha256": "c083a31a685e284af386598d2a0dd0a373dce8a23134da30e4ef8c1ab7188b71",
+      "delta": "changed"
+    },
+    "contracts/OfferAccount.sol": {
+      "reviewedSha256": "3869bebf119df570be2ade5fb721ec07b9f799fe88649cd0df8b6fdd45235d9c",
+      "candidateSha256": "3869bebf119df570be2ade5fb721ec07b9f799fe88649cd0df8b6fdd45235d9c",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/PayoutRelay.sol": {
+      "reviewedSha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "candidateSha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "baselineSha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "delta": "unchanged"
+    },
+    "contracts/actions/ActionBase.sol": {
+      "reviewedSha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+      "candidateSha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+      "baselineSha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+      "delta": "unchanged"
+    },
+    "contracts/actions/NFTBidAction.sol": {
+      "reviewedSha256": "df53e0e8e9875d29d029bb8aca21d41885fdff023e51308329c85642510fe219",
+      "candidateSha256": "df53e0e8e9875d29d029bb8aca21d41885fdff023e51308329c85642510fe219",
+      "baselineSha256": "df53e0e8e9875d29d029bb8aca21d41885fdff023e51308329c85642510fe219",
+      "delta": "unchanged"
+    },
+    "contracts/actions/NFTDeliveryAction.sol": {
+      "reviewedSha256": "67187d32dab4766e4ea8bf6a3b2db3166e058ad0fa07b7fc5ddb9821ea4a8c24",
+      "candidateSha256": "67187d32dab4766e4ea8bf6a3b2db3166e058ad0fa07b7fc5ddb9821ea4a8c24",
+      "baselineSha256": "04b57fafe9007c8a6b4a63fdb76053ea37865da2ad3453189a0d51b6fc73d4b1",
+      "delta": "changed"
+    },
+    "contracts/actions/NFTTradeBase.sol": {
+      "reviewedSha256": "1c928430386575485a1efef8bf423ddeb7b806ab99af5af1dd5ee9100865c21f",
+      "candidateSha256": "1c928430386575485a1efef8bf423ddeb7b806ab99af5af1dd5ee9100865c21f",
+      "baselineSha256": "5650d94c510a81674a6b0fc39e2a7b458fd4bc3d82f638c6d1f3b3f0c46a09b6",
+      "delta": "changed"
+    },
+    "contracts/actions/ReservedAction.sol": {
+      "reviewedSha256": "7f2f6f904135e845c8b2344b7c3d8002c92c191e0e7b30fb439f2adeb6b86606",
+      "candidateSha256": "7f2f6f904135e845c8b2344b7c3d8002c92c191e0e7b30fb439f2adeb6b86606",
+      "baselineSha256": "7f2f6f904135e845c8b2344b7c3d8002c92c191e0e7b30fb439f2adeb6b86606",
+      "delta": "unchanged"
+    },
+    "contracts/interfaces/IAccountMetadata.sol": {
+      "reviewedSha256": "05df16f467eeacdda9aed4d16f3733d8b24eca77f6f4dc8f3fc46b16ef718ac2",
+      "candidateSha256": "05df16f467eeacdda9aed4d16f3733d8b24eca77f6f4dc8f3fc46b16ef718ac2",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/interfaces/IActionAccount.sol": {
+      "reviewedSha256": "c3253b829dde434fde27a17940ce88be9c01d24f3e01fdb039c31c64e88c557a",
+      "candidateSha256": "c3253b829dde434fde27a17940ce88be9c01d24f3e01fdb039c31c64e88c557a",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/interfaces/IMarketPublic.sol": {
+      "reviewedSha256": "97bf327d4141a7a4ae8382cefec76f0d8db49e350556c5c96a4ff5f029d14aa8",
+      "candidateSha256": "97bf327d4141a7a4ae8382cefec76f0d8db49e350556c5c96a4ff5f029d14aa8",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/interfaces/INFTBidOffer.sol": {
+      "reviewedSha256": "ee56728c5ae59a4d5977f7ccaeeab41a778ab7553ffac32485f09bea30f48273",
+      "candidateSha256": "ee56728c5ae59a4d5977f7ccaeeab41a778ab7553ffac32485f09bea30f48273",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/interfaces/IOfferAccount.sol": {
+      "reviewedSha256": "1d759cfe79e37e9b7652bf730a2a5e0ce8cfede8329d1f1b4768c490a27548e2",
+      "candidateSha256": "1d759cfe79e37e9b7652bf730a2a5e0ce8cfede8329d1f1b4768c490a27548e2",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/metadata/ActionsRenderer.sol": {
+      "reviewedSha256": "33e17c4920246266538c89c6cfc10783779f5f8aafd6e58ea6e32d7772150379",
+      "candidateSha256": "33e17c4920246266538c89c6cfc10783779f5f8aafd6e58ea6e32d7772150379",
+      "baselineSha256": "4392f6c1d443f2b25fce66429ac7d414d2eb9b95c795d5e6b762d66d68d27ef6",
+      "delta": "changed"
+    },
+    "contracts/metadata/IAddressArtwork.sol": {
+      "reviewedSha256": "b470ca6cb2ceb30e5360ed22ca85a9ab3d269b3dde50875648277a7772802ea5",
+      "candidateSha256": "b470ca6cb2ceb30e5360ed22ca85a9ab3d269b3dde50875648277a7772802ea5",
+      "baselineSha256": "b470ca6cb2ceb30e5360ed22ca85a9ab3d269b3dde50875648277a7772802ea5",
+      "delta": "unchanged"
+    },
+    "contracts/nft/NFTTradeEconomics.sol": {
+      "reviewedSha256": "75f2b7a108db3635a477471c594af47d6acee785efb75e8865019e960709bbff",
+      "candidateSha256": "75f2b7a108db3635a477471c594af47d6acee785efb75e8865019e960709bbff",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/offers/NFTBidOffer.sol": {
+      "reviewedSha256": "c0557dae7632ced9cb67b910d25c43e47d7d5f8d287c4276dee832194ff7d51e",
+      "candidateSha256": "c0557dae7632ced9cb67b910d25c43e47d7d5f8d287c4276dee832194ff7d51e",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/offers/OfferBase.sol": {
+      "reviewedSha256": "a6833d4632269e1af0685cef0cf3aef4886923cb62f9270fbdac51ba48deca8a",
+      "candidateSha256": "a6833d4632269e1af0685cef0cf3aef4886923cb62f9270fbdac51ba48deca8a",
+      "baselineSha256": null,
+      "delta": "added"
+    },
+    "contracts/reservations/IReservedActionConsent.sol": {
+      "reviewedSha256": "075d91f5d250e668c33fa0399997c8dfea2aaec269f43e0846d148c455923793",
+      "candidateSha256": "075d91f5d250e668c33fa0399997c8dfea2aaec269f43e0846d148c455923793",
+      "baselineSha256": "075d91f5d250e668c33fa0399997c8dfea2aaec269f43e0846d148c455923793",
+      "delta": "unchanged"
+    },
+    "contracts/reservations/IReservedActionDiscovery.sol": {
+      "reviewedSha256": "2e7307a309d5a85c63cd609739d5215f7f6f1e7b38a579d95199ccd00067980e",
+      "candidateSha256": "2e7307a309d5a85c63cd609739d5215f7f6f1e7b38a579d95199ccd00067980e",
+      "baselineSha256": "2e7307a309d5a85c63cd609739d5215f7f6f1e7b38a579d95199ccd00067980e",
+      "delta": "unchanged"
+    },
+    "contracts/reservations/IReservedActionTarget.sol": {
+      "reviewedSha256": "1e2f095dfaab1cb2cd44cc594c80ae52eee75fc57f7d4149ff7b08fc9bdeb635",
+      "candidateSha256": "1e2f095dfaab1cb2cd44cc594c80ae52eee75fc57f7d4149ff7b08fc9bdeb635",
+      "baselineSha256": "1e2f095dfaab1cb2cd44cc594c80ae52eee75fc57f7d4149ff7b08fc9bdeb635",
+      "delta": "unchanged"
+    },
+    "contracts/reservations/ReservedActionTarget.sol": {
+      "reviewedSha256": "38b0cac75af1c377f1730ef5862376154e0fe332723ecee6fed1669a862be2ed",
+      "candidateSha256": "38b0cac75af1c377f1730ef5862376154e0fe332723ecee6fed1669a862be2ed",
+      "baselineSha256": "38b0cac75af1c377f1730ef5862376154e0fe332723ecee6fed1669a862be2ed",
+      "delta": "unchanged"
+    },
+    "examples/market/ReservedSwitchConsumer.sol": {
+      "reviewedSha256": "b7c752067575cd6f021367509a742d9deee7f46aa42835b51c67a9d7593ff006",
+      "candidateSha256": "b7c752067575cd6f021367509a742d9deee7f46aa42835b51c67a9d7593ff006",
+      "baselineSha256": "b7c752067575cd6f021367509a742d9deee7f46aa42835b51c67a9d7593ff006",
+      "delta": "unchanged"
+    },
+    "examples/market/ReservedSwitchboard.sol": {
+      "reviewedSha256": "56f5588e302b8dff8f49a89273d6d3788fa0011a1c5314592da09d22f0504b2c",
+      "candidateSha256": "56f5588e302b8dff8f49a89273d6d3788fa0011a1c5314592da09d22f0504b2c",
+      "baselineSha256": "56f5588e302b8dff8f49a89273d6d3788fa0011a1c5314592da09d22f0504b2c",
+      "delta": "unchanged"
+    },
+    "script/market/Deploy.s.sol": {
+      "reviewedSha256": "46a394ba7611e5756641823e2263e770df776fc94b3d5c28bae6ef9619194a97",
+      "candidateSha256": "46a394ba7611e5756641823e2263e770df776fc94b3d5c28bae6ef9619194a97",
+      "baselineSha256": "e8a48ba79199bea48635e03c381b2be7d87ffab0f08e7ad7b376cac8b7d78e72",
+      "delta": "changed"
+    },
+    "script/market/LocalLifecycle.s.sol": {
+      "reviewedSha256": "083150c0816ef1c1ffb751b692c4c4efa2c51273bbb27cd342275ae7b3e201aa",
+      "candidateSha256": "083150c0816ef1c1ffb751b692c4c4efa2c51273bbb27cd342275ae7b3e201aa",
+      "baselineSha256": "083150c0816ef1c1ffb751b692c4c4efa2c51273bbb27cd342275ae7b3e201aa",
+      "delta": "unchanged"
+    },
+    "script/market/Measure.s.sol": {
+      "reviewedSha256": "e5c44e26307b81b626176506c7dac325347b591599e79620bee30897f219e729",
+      "candidateSha256": "e5c44e26307b81b626176506c7dac325347b591599e79620bee30897f219e729",
+      "baselineSha256": "47f3c17c0eadb1fa427cd5af28e930cb05008c4d656849f5be65dd36a723fffd",
+      "delta": "changed"
+    },
+    "script/market/release_evidence.py": {
+      "reviewedSha256": "6fd1101fc0f3fb44feacf96d6eea9b6d629530d3f73740496c8818f43b16cda3",
+      "candidateSha256": "6fd1101fc0f3fb44feacf96d6eea9b6d629530d3f73740496c8818f43b16cda3",
+      "baselineSha256": "7d031cebdd3eab5ac717559d149683f782f37e9a2b9e7db17a1e6d01efe4a0c5",
+      "delta": "changed"
+    }
+  }
+}
