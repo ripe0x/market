@@ -98,7 +98,13 @@ The ten artifact selectors are source qualified in `COMPONENTS` in the script. T
 
 ## Verify a fresh build
 
-In a fresh checkout with initialized dependencies, reproduce the full build from the frozen source and run:
+Use a fresh checkout of the frozen audit snapshot, which contains the evidence files, and initialize its dependencies. The audit snapshot may include documentation and evidence commits after the implementation source commit. Read the source identity from the evidence instead of assuming it equals the checkout's HEAD:
+
+```bash
+MARKET_SOURCE_REVISION=$(python -c 'import json; print(json.load(open("docs/market/verification/release-build.json"))["sourceRevision"])')
+```
+
+Reproduce the full build with the pinned toolchain, then run the following command. The verifier checks the compiled checkout inputs against that frozen source commit even when the evidence is published in a later documentation commit.
 
 ```bash
 python script/market/release_evidence.py verify \

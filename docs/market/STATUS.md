@@ -2,7 +2,11 @@
 
 This is the first canonical Market release candidate, `1.0.0`. The canonical implementation is under `contracts/`. The release has not been publicly deployed.
 
-The supplied independent reports informed the corrections described in [AUDIT-REMEDIATION.md](AUDIT-REMEDIATION.md). The canonical naming pass then changed source paths, public names, release and schema identifiers, domain strings and deployment salt. A normalized source comparison confirmed that the naming pass preserves the corrected economic and authority logic. The earlier reviewed snapshots and their evidence remain in [HISTORY.md](HISTORY.md).
+The [closure record](AUDIT-CLOSURE.md) maps all sixteen main findings from the three supplied reviews, their duplicate observations and the earlier remediation. The correction pass strengthens reservation purchase backing and relay ownership admission, makes cleanup events accurate, fixes the switchboard example and aligns current documentation. A [separate agent closure review](verification/closure-review.md) found no remaining blocking correction in the inspected source and local evidence. It deliberately used the supplied reports; it was not a blind audit or deployment approval.
+
+## Frozen source
+
+Implementation and evidence tooling are frozen at [`58a03e808a9b6e256af3f72f6f89f3083e8f51d1`](https://github.com/ripe0x/market/tree/58a03e808a9b6e256af3f72f6f89f3083e8f51d1), tree `b8764717da16c512148ad2c7a73b45b131d181b7`. Later evidence and review handoff commits change documentation and verification files only. Every compiled production and script input agrees with the frozen source and pinned dependencies. The complete contract test run used these same Solidity inputs. The final two-file source correction changed only the Python ABI fingerprint recipe and its documentation.
 
 ## Toolchain and complete build
 
@@ -14,74 +18,63 @@ The supplied independent reports informed the corrections described in [AUDIT-RE
 | EVM and optimizer | Prague, 200 runs, via IR |
 | OpenZeppelin | `cab19933c33c2ad1d4c7a84864a3601dddfd16f3` |
 | forge-std | `f3dae6e6ee381f25eb6a246f7da9b85c91a68219` |
-| Complete build ID | `d59d11839887058f` |
-| Canonical JSON compiler input SHA256 | `fd6cb2cf8cca886c8d5b9951b9d4b96373a6ddf198f62ab544a1e889afe5f150` |
+| Local complete build ID | `6ef2c3350505e88d` |
+| Standard JSON input SHA256 | `771c873267bcda9d479980af72d8c57a1f8597fe722f09e8d948f51e4ba06cdc` |
+| Exact Forge input SHA256 | `b306c1b7833d461f00f814ba854497c517fce24fe7e1c0e6ec086566b4973bd4` |
+| Portable compiler input SHA256 | `c4508c98e16f555ef064894b648d9d5ec835df20fcfce7afa2d6f7eb0157c65e` |
+| ABI fingerprint format | `market-abi-entries-1` |
 
-The clean complete build compiled 183 repository source files in 525.98 seconds. Its compiler input contains five additional Foundry generated deployment helpers. Foundry preprocessing changes three test inputs: `test/market/Integration.t.sol`, `test/market/Modules.t.sol` and `test/market/RepriseMetadata.t.sol`. Every production source input matches its repository file. Compiler source inventory and preprocessing records are part of the release evidence. The final interface documentation cleanup changed one repository source input; all ten recorded ABI hashes and production size measurements matched the preceding canonical build.
+The complete build took 407.12 seconds and contains 184 source inputs from the checkout and its pinned dependencies, plus five Foundry generated helpers. Foundry preprocesses three test inputs: `test/market/Integration.t.sol`, `test/market/Modules.t.sol` and `test/market/RepriseMetadata.t.sol`. All production and script input bytes match their frozen files. Full contents, settings, source hashes and edit records are retained in the evidence bundle.
 
-The build passed with warnings, principally existing source and test warnings. Local scripts also emitted Foundry source trace parser warnings while their assertions and execution completed successfully. No script or measurement triggered a further compilation after the clean build.
+The build and native replay completed with compiler warnings. Local scripts also emitted Foundry source trace parser warnings while their assertions and execution completed successfully. Tests, measurements and the deployment simulation reused the complete build without another Solidity compilation.
 
 ## Local validation
 
 | Check | Result |
 | --- | --- |
-| Complete nonfork suite | 584 passed, zero failures or skips, 69 suites |
-| Canonical Market subset | 123 passed across seven suites |
+| Complete nonfork suite | 598 passed, zero failures or skips, 70 suites |
+| Canonical Market subset | 137 passed across eight suites |
 | Canonical accounting and authority invariant | 128 runs, 8,192 calls, zero handler reverts |
 | Fuzz configuration | 1,000 runs |
-| Canonical metadata integration | Five tests passed, including 24 real account render checks |
-| Reprise reference and mapping regression | Passed in the complete suite |
-| Local NFT lifecycle | Passed; acquisition, execution, credit payouts and receipt transfer checked |
-| Operation measurements | Passed; cold access measurements and state/accounting assertions checked |
-| Production runtime and initcode limits | All deployment contracts fit |
+| Canonical metadata integration | Five tests passed; 24 real account renders measured |
+| Local NFT lifecycle | Passed through the authenticated resource lookup, purchase, execution, payout and receipt transfer |
+| Operation measurements | Passed with state and accounting assertions |
+| Production runtime and initcode limits | All ten recorded components fit |
 | Account implementation opcode scan | No DELEGATECALL or SELFDESTRUCT outside metadata and PUSH data |
+| Strict complete-build evidence verification | Passed with `--exact-run` |
+| Native Solidity standard JSON replay | Passed; ten artifacts, eight addresses and eight bound runtimes matched |
+| Verifier rejection checks | Three mismatched records rejected with the expected diagnostics |
 | Scoped Solidity formatting and patch whitespace | Passed |
-| GitHub CI for the clean source commit | [Passed](https://github.com/ripe0x/market/actions/runs/48228368882) |
 
-The seven current suites contain 41 core, 36 module, 15 integration, 16 ledger, five metadata, nine reservation consent and one invariant test. The remaining tests preserve historical regression and shared artwork coverage. Historical mainnet fork tests under `test/fork/` were excluded from the local run and are not canonical integration coverage.
+Canonical suite counts are 41 core, 36 module, 17 integration, 20 ledger, five metadata, eleven reservation consent, six reservation sale and one invariant test. The remaining tests preserve historical and shared artwork coverage. Historical fork tests under `test/fork/` were excluded from the local run and are not canonical integration coverage. Remote CI results are available separately in the [PR checks](https://github.com/ripe0x/market/pull/29/checks).
 
-Commands used the local pinned Solidity binary with `--use /path/to/solc-0.8.30 --offline`:
+The [machine-readable validation record](verification/validation.json) contains exact commands and results. Its [compressed log archive](verification/validation-logs.json.gz) retains the local output, including the initial ABI ordering diagnostic. [MEASUREMENTS.md](MEASUREMENTS.md) records current sizes, operation gas and metadata samples.
 
-```bash
-forge build --force --build-info
-CANDIDATE_RUN=1 forge test --no-match-path 'test/fork/*' --summary
-forge script script/market/Measure.s.sol:Measure
-forge script script/market/LocalLifecycle.s.sol:LocalLifecycle
-forge build --sizes
-forge test --match-path test/market/RepriseMetadata.t.sol -vv
-forge fmt --check contracts examples/market test/market script/market
-git diff --check
-```
+## Reproducibility and provenance
 
-[MEASUREMENTS.md](MEASUREMENTS.md) records current sizes, gas, renderer samples and their limits. The kernel runtime is 15,655 bytes; the Market runtime is 18,409 bytes. Historical and canonical types share some names, so artifacts and scripts are selected by complete source and contract.
+The checked-in [generator and verifier](../../script/market/release_evidence.py) and [recipe](REPRODUCIBILITY.md) define every retained hash. `compiler-input.json.gz` contains valid Solidity standard JSON with complete source bodies and settings. `forge-input.json.gz` additionally preserves Forge's exact version and local path context. Verification checks both archives, their agreement and the frozen source inventory.
 
-## Deployment evidence
+A separate native Solidity compilation replayed the archived standard JSON in 411.65 seconds. It produced the same ten creation bytecodes and runtime templates. The first comparison correctly detected a representation difference: Foundry and native Solidity order top level ABI declarations differently. The explicit ABI recipe now sorts complete outer entries while preserving every field, duplicate and nested parameter/component order. Final strict and native replay verification both match all artifact, address and runtime evidence. No other output normalization was applied.
 
-The canonical source and all compiled inputs are frozen at commit [`f84f6af8fb1dcfc804d9cfc3e01a0817e2591860`](https://github.com/ripe0x/market/tree/f84f6af8fb1dcfc804d9cfc3e01a0817e2591860), tree `152fc2430d9e2014ce65a3019621168906962723`. The deployment simulation ran from that exact clean checkout against the complete build recorded above. Later evidence and audit handoff commits change documentation only.
+Three temporary evidence fixtures checked failure behavior: a noncanonical input archive, an altered creation bytecode digest, and an altered manifest runtime hash. Each was rejected with exit status 1. These fixture checks did not modify the retained bundle.
 
-```bash
-forge script script/market/Deploy.s.sol:Deploy \
-  --sig 'run(address,string)' \
-  0x0000000000000000000000000000000000000fee \
-  f84f6af8fb1dcfc804d9cfc3e01a0817e2591860
-```
+The original aggregate hash and build ID at `aee9aab` remain unresolved historical evidence because the original raw input was not retained. The current Forge input demonstrates that invocation paths affect the full Forge envelope, but that observation does not establish the precise cause of the old discrepancy. The new portable record does not rewrite the old result.
 
-The local run used the pinned compiler with `--offline`, no RPC, no signing account and no broadcast flag. The manifest identifies local chain 31337 and the test fee recipient above. It recorded 21,787,557 gas including the complete deployment graph. All constructor, module, fee, metadata, interface and schema binding readbacks passed.
+## Local deployment evidence
+
+The deployment simulation ran from the clean frozen source checkout with no RPC, signing account or broadcast flag. It used local chain 31337 and explicitly marked test fee recipient `0x0000000000000000000000000000000000000fee`. All constructor, module, fee, metadata, interface and schema binding readbacks passed. Its total simulated gas was 21,879,710.
 
 | Evidence | Result |
 | --- | --- |
-| [Local simulation and complete manifest](verification/local-deployment.json) | Version `1.0.0`; all binding readbacks passed |
-| [Complete build inventory and artifact digests](verification/release-build.json) | Exact compiler inputs, settings, preprocessing, source hashes, ABI hashes and bytecode sizes recorded |
-| [Independent address and runtime comparison](verification/runtime-comparison.json) | Eight of eight addresses and eight of eight runtime hashes matched |
+| [Local simulation and manifest](verification/local-deployment.json) | Version `1.0.0`; source pin and all binding readbacks recorded |
+| [Build inventory and fingerprints](verification/release-build.json) | Complete inputs, settings, preprocessing, sizes and explicit ABI hash recipe |
+| [Address and runtime comparison](verification/runtime-comparison.json) | Eight of eight addresses and eight of eight immutable bound runtime hashes matched |
+| [Validation record and logs](verification/validation.json) | Successful final commands and explicit negative checks |
 
-The independent comparison selects compiler artifacts by full source and contract. It patches runtime immutable references using compiler AST variable identities, hashes the resulting bytecode with Ethereum Keccak256, and compares the emitted runtime hashes. It separately derives CREATE2 addresses from the pinned factory, `market.actions.1.0.0` salt and complete initcode, plus the relay and implementation constructor CREATE addresses. The core interface ID is `0x0a75cc48`; module, royalty and canonical schema IDs are recorded in the manifest.
+Address reconstruction uses complete initcode, the standard CREATE2 factory, `market.actions.1.0.0` salt, and Market's constructor CREATE nonces. Runtime reconstruction uses compiler AST identities and immutable reference offsets, followed by Ethereum Keccak256. Contracts are selected by full source and name. These checks reproduce local predictions; they are not public deployment or explorer verification.
 
-These are local predictions and checks, not public deployment or explorer verification. [DEPLOYMENT.md](DEPLOYMENT.md) defines the production release requirements. Previous manifests remain historical and do not predict canonical deployment identities.
+## Remaining release boundaries
 
-## Review and release limits
+External collections, royalty policies, reservation targets, recipient usability and consumer outcome requirements retain the assumptions in [SECURITY.md](SECURITY.md). The marked test recipient does not verify the actual production fee recipient. Arbitrary external integrations and a second-platform Foundry preprocessing run were not tested.
 
-The implementation and normalized naming comparisons received a separate agent review. These checks and passing tests are evidence about the candidate; they do not establish independent audit closure or certify the system. The [audit handoff](audit-prompts/README.md) identifies the complete frozen snapshot and the clean source revision used by its deployment evidence.
-
-External collection implementations, royalty policies, reservation targets, recipient usability and consumer trust decisions retain the documented assumptions in [SECURITY.md](SECURITY.md). A module runtime hash does not freeze its external dependencies. The generic NFT bid module excludes its bound Market collection; native asks remain the supported market for those live positions.
-
-Public deployment, funded signing, production cutover, source verification and live readbacks have not been performed for this canonical release. The reviewed production fee recipient and deployment configuration remain part of the separate release decision.
+The implementation, separate source reviews and passing checks provide evidence for this candidate. They do not certify universal correctness. The [review handoff](audit-prompts/README.md) supplies exact source and audit pins for an external closure review. Public deployment, production recipient validation, funded signing, source verification and live readbacks remain separate release work under [DEPLOYMENT.md](DEPLOYMENT.md).

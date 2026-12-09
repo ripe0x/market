@@ -37,7 +37,7 @@ Dependencies are pinned submodules. The candidate is verified with Solidity 0.8.
 git submodule update --init --recursive
 forge build --sizes
 forge test --match-path 'test/market/*.t.sol'
-forge test --no-match-path 'test/fork/*'
+CANDIDATE_RUN=1 forge test --no-match-path 'test/fork/*'
 forge script script/market/LocalLifecycle.s.sol:LocalLifecycle
 ```
 

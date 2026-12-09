@@ -1,16 +1,12 @@
 {
+  "schemaVersion": 1,
   "kind": "complete local release build",
   "releaseVersion": "1.0.0",
+  "sourceRevision": "58a03e808a9b6e256af3f72f6f89f3083e8f51d1",
+  "sourceTree": "b8764717da16c512148ad2c7a73b45b131d181b7",
   "compiler": "0.8.30",
-  "compilerBinaryVersion": "solc, the solidity compiler commandline interface\nVersion: 0.8.30+commit.73712a01.Linux.g++",
-  "foundryVersion": "1.10.1",
-  "foundryCommit": "7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378",
-  "command": "forge build --force --build-info --use /path/to/solc-0.8.30 --offline",
-  "buildId": "d59d11839887058f",
-  "compilerInputSha256": "fd6cb2cf8cca886c8d5b9951b9d4b96373a6ddf198f62ab544a1e889afe5f150",
-  "compilerBinarySha256": "f3e987dc6ecebd4bd350c48edcbc320b46cf9e3109bd3fc3d88f1acaf4c428f7",
-  "repositorySourceCount": 183,
-  "compilerSourceCount": 188,
+  "compilerVersion": "0.8.30+commit.73712a01",
+  "language": "Solidity",
   "compilerSettings": {
     "remappings": [
       "forge-std/=lib/forge-std/src/",
@@ -49,6 +45,16 @@
     "viaIR": true,
     "libraries": {}
   },
+  "dependencyPins": {
+    "lib/forge-std": "f3dae6e6ee381f25eb6a246f7da9b85c91a68219",
+    "lib/openzeppelin-contracts": "cab19933c33c2ad1d4c7a84864a3601dddfd16f3"
+  },
+  "inputArchive": "compiler-input.json.gz",
+  "forgeInputArchive": "forge-input.json.gz",
+  "portableCompilerInputSha256": "c4508c98e16f555ef064894b648d9d5ec835df20fcfce7afa2d6f7eb0157c65e",
+  "portableHashFormat": "market-compiler-input-1",
+  "repositorySourceCount": 184,
+  "compilerSourceCount": 189,
   "sources": {
     "actions/ActionBase.sol": {
       "compilerInputSha256": "d0356484e5669fd7162ce3f0e7ba89230aa150d074cf4946be9c27417b38e5ae",
@@ -96,8 +102,8 @@
       "preprocessed": false
     },
     "contracts/Market.sol": {
-      "compilerInputSha256": "5ec743bad492cf4691a154910d4c4f3aad6b2d428a65538f1e8d044315aea91f",
-      "repositorySha256": "5ec743bad492cf4691a154910d4c4f3aad6b2d428a65538f1e8d044315aea91f",
+      "compilerInputSha256": "7debd3084442d222d51a11fca2421ee499a23b314dae3bf55d920382bb85e1a1",
+      "repositorySha256": "7debd3084442d222d51a11fca2421ee499a23b314dae3bf55d920382bb85e1a1",
       "preprocessed": false
     },
     "contracts/MarketTypes.sol": {
@@ -116,8 +122,8 @@
       "preprocessed": false
     },
     "contracts/actions/NFTBidAction.sol": {
-      "compilerInputSha256": "dbf95c0b877bcbc0fa0c27cd0e048a2a0c05052e432312bc45c479910c56e927",
-      "repositorySha256": "dbf95c0b877bcbc0fa0c27cd0e048a2a0c05052e432312bc45c479910c56e927",
+      "compilerInputSha256": "df53e0e8e9875d29d029bb8aca21d41885fdff023e51308329c85642510fe219",
+      "repositorySha256": "df53e0e8e9875d29d029bb8aca21d41885fdff023e51308329c85642510fe219",
       "preprocessed": false
     },
     "contracts/actions/NFTDeliveryAction.sol": {
@@ -131,8 +137,8 @@
       "preprocessed": false
     },
     "contracts/actions/ReservedAction.sol": {
-      "compilerInputSha256": "a82c0516eff14ec45c43b06d7eb1e3979ecf545da050b872c884a9f1f10b962a",
-      "repositorySha256": "a82c0516eff14ec45c43b06d7eb1e3979ecf545da050b872c884a9f1f10b962a",
+      "compilerInputSha256": "7f2f6f904135e845c8b2344b7c3d8002c92c191e0e7b30fb439f2adeb6b86606",
+      "repositorySha256": "7f2f6f904135e845c8b2344b7c3d8002c92c191e0e7b30fb439f2adeb6b86606",
       "preprocessed": false
     },
     "contracts/metadata/ActionsRenderer.sol": {
@@ -161,8 +167,8 @@
       "preprocessed": false
     },
     "contracts/reservations/ReservedActionTarget.sol": {
-      "compilerInputSha256": "0876853b2ec8a78351d588f05703625b5b97a121739342b822e12399b609334b",
-      "repositorySha256": "0876853b2ec8a78351d588f05703625b5b97a121739342b822e12399b609334b",
+      "compilerInputSha256": "38b0cac75af1c377f1730ef5862376154e0fe332723ecee6fed1669a862be2ed",
+      "repositorySha256": "38b0cac75af1c377f1730ef5862376154e0fe332723ecee6fed1669a862be2ed",
       "preprocessed": false
     },
     "examples/Artwork.sol": {
@@ -176,8 +182,8 @@
       "preprocessed": false
     },
     "examples/market/ReservedSwitchboard.sol": {
-      "compilerInputSha256": "6ab3d8eb1aa620ca58a932f6bffacb4237782620d6068633ee4f574cfdac6bdf",
-      "repositorySha256": "6ab3d8eb1aa620ca58a932f6bffacb4237782620d6068633ee4f574cfdac6bdf",
+      "compilerInputSha256": "56f5588e302b8dff8f49a89273d6d3788fa0011a1c5314592da09d22f0504b2c",
+      "repositorySha256": "56f5588e302b8dff8f49a89273d6d3788fa0011a1c5314592da09d22f0504b2c",
       "preprocessed": false
     },
     "foundry-pp/DeployHelper02a58c937293957ffb8323e2456a1b8a6f37ed8c75d69a6c5dcad6831fcd90b7.sol": {
@@ -536,8 +542,8 @@
       "preprocessed": false
     },
     "periphery/RepriseRenderer.sol": {
-      "compilerInputSha256": "2d30b77c146ecf5b305ddccde1a123f0c0e24db70bf3504b3b0cff9b7703a6a0",
-      "repositorySha256": "2d30b77c146ecf5b305ddccde1a123f0c0e24db70bf3504b3b0cff9b7703a6a0",
+      "compilerInputSha256": "fced934aa7c8b059ba12f7b77ac07e466167c92562a31aa08f6027b4906c6fa8",
+      "repositorySha256": "fced934aa7c8b059ba12f7b77ac07e466167c92562a31aa08f6027b4906c6fa8",
       "preprocessed": false
     },
     "reservations/IReservedActionTarget.sol": {
@@ -596,13 +602,13 @@
       "preprocessed": false
     },
     "script/market/Deploy.s.sol": {
-      "compilerInputSha256": "d79397c244a4abf2d35c4dae34f1e0670847ce5cb90dd3ac44b1847f729bb2fb",
-      "repositorySha256": "d79397c244a4abf2d35c4dae34f1e0670847ce5cb90dd3ac44b1847f729bb2fb",
+      "compilerInputSha256": "e8a48ba79199bea48635e03c381b2be7d87ffab0f08e7ad7b376cac8b7d78e72",
+      "repositorySha256": "e8a48ba79199bea48635e03c381b2be7d87ffab0f08e7ad7b376cac8b7d78e72",
       "preprocessed": false
     },
     "script/market/LocalLifecycle.s.sol": {
-      "compilerInputSha256": "f102260bfc3b40bbf2b467c00ddb2d0fff53b73ee00c8db44a5846a337eb9846",
-      "repositorySha256": "f102260bfc3b40bbf2b467c00ddb2d0fff53b73ee00c8db44a5846a337eb9846",
+      "compilerInputSha256": "083150c0816ef1c1ffb751b692c4c4efa2c51273bbb27cd342275ae7b3e201aa",
+      "repositorySha256": "083150c0816ef1c1ffb751b692c4c4efa2c51273bbb27cd342275ae7b3e201aa",
       "preprocessed": false
     },
     "script/market/Measure.s.sol": {
@@ -896,9 +902,76 @@
       "preprocessed": false
     },
     "test/market/Integration.t.sol": {
-      "compilerInputSha256": "ce7618758317e4e997dbd4239a62a3a392409ab0c93c80fff6b149c858e6ea1b",
-      "repositorySha256": "d9d2692cde2c59464a858d0dfb3ff0b82af98a843d44719b0ca5084c9e1e4e40",
-      "preprocessed": true
+      "compilerInputSha256": "f2ef333840ee57dfaa4ebe56cb692709cc36c84291911c56b577c13b901af689",
+      "repositorySha256": "5e1555707faf6cb1ffdd6f47115c80371db6d8de9f4e7053a83e049756e48090",
+      "preprocessed": true,
+      "sourceEdits": [
+        {
+          "start": 1579,
+          "end": 1597,
+          "len": 409
+        },
+        {
+          "start": 1623,
+          "end": 1623,
+          "len": 5
+        },
+        {
+          "start": 8016,
+          "end": 8034,
+          "len": 409
+        },
+        {
+          "start": 8060,
+          "end": 8060,
+          "len": 5
+        },
+        {
+          "start": 8588,
+          "end": 8598,
+          "len": 377
+        },
+        {
+          "start": 8610,
+          "end": 8610,
+          "len": 5
+        },
+        {
+          "start": 8941,
+          "end": 8959,
+          "len": 409
+        },
+        {
+          "start": 8985,
+          "end": 8985,
+          "len": 5
+        },
+        {
+          "start": 10352,
+          "end": 10362,
+          "len": 377
+        },
+        {
+          "start": 10374,
+          "end": 10374,
+          "len": 5
+        },
+        {
+          "start": 10412,
+          "end": 10430,
+          "len": 409
+        },
+        {
+          "start": 10460,
+          "end": 10460,
+          "len": 5
+        },
+        {
+          "start": 20408,
+          "end": 20408,
+          "len": 1524
+        }
+      ]
     },
     "test/market/Invariant.t.sol": {
       "compilerInputSha256": "8906e9d2071c6f4a3c0b8f42c90716f8e095d68de8626befb01074a1d447a03a",
@@ -906,23 +979,197 @@
       "preprocessed": false
     },
     "test/market/MarketLedger.t.sol": {
-      "compilerInputSha256": "9de0df7d8a115643f9b570571b0ccb626267126802afb7ab419cf65d1c858c93",
-      "repositorySha256": "9de0df7d8a115643f9b570571b0ccb626267126802afb7ab419cf65d1c858c93",
+      "compilerInputSha256": "f1250bb612d82b7654a2f81e216b8ca716101591950079c6bea4dae6ad8b6a12",
+      "repositorySha256": "f1250bb612d82b7654a2f81e216b8ca716101591950079c6bea4dae6ad8b6a12",
       "preprocessed": false
     },
     "test/market/Modules.t.sol": {
-      "compilerInputSha256": "ec35a50861bf1cce420609178eaa0d81d70e0f0e079a77a0bd6324f72d9974ed",
-      "repositorySha256": "4bfa42801cfb1cdf355c346fcd4dcbcda92d54c2ddcc9e4e07e9abd02af2b259",
-      "preprocessed": true
+      "compilerInputSha256": "a95612ed453d69949c62399c82a2e324499b1a2cdee6dccc78a951dc24daa368",
+      "repositorySha256": "b0087a1d631e390cdc5fbc757105cd1ee4c6a9a1e6090c392fd08b2b9bad9791",
+      "preprocessed": true,
+      "sourceEdits": [
+        {
+          "start": 5204,
+          "end": 5225,
+          "len": 418
+        },
+        {
+          "start": 5263,
+          "end": 5263,
+          "len": 5
+        },
+        {
+          "start": 5279,
+          "end": 5295,
+          "len": 403
+        },
+        {
+          "start": 5333,
+          "end": 5333,
+          "len": 5
+        },
+        {
+          "start": 5354,
+          "end": 5372,
+          "len": 409
+        },
+        {
+          "start": 5398,
+          "end": 5398,
+          "len": 5
+        },
+        {
+          "start": 40810,
+          "end": 40831,
+          "len": 418
+        },
+        {
+          "start": 40872,
+          "end": 40872,
+          "len": 5
+        },
+        {
+          "start": 41539,
+          "end": 41560,
+          "len": 418
+        },
+        {
+          "start": 41598,
+          "end": 41598,
+          "len": 5
+        },
+        {
+          "start": 41813,
+          "end": 41834,
+          "len": 418
+        },
+        {
+          "start": 41872,
+          "end": 41872,
+          "len": 5
+        },
+        {
+          "start": 41941,
+          "end": 41957,
+          "len": 403
+        },
+        {
+          "start": 41993,
+          "end": 41993,
+          "len": 5
+        },
+        {
+          "start": 42039,
+          "end": 42060,
+          "len": 418
+        },
+        {
+          "start": 42096,
+          "end": 42096,
+          "len": 5
+        },
+        {
+          "start": 42132,
+          "end": 42148,
+          "len": 403
+        },
+        {
+          "start": 42184,
+          "end": 42184,
+          "len": 5
+        },
+        {
+          "start": 45745,
+          "end": 45745,
+          "len": 1786
+        }
+      ]
     },
     "test/market/RepriseMetadata.t.sol": {
       "compilerInputSha256": "3f6de5909a617b07bce842c7ad6d5d9465fa3a583ede72e0942dfaabce8be7bf",
       "repositorySha256": "dce09ad4f4c078ddc480432a9ce8cb666f5724a190cdad3ccbe9dac316dc6275",
-      "preprocessed": true
+      "preprocessed": true,
+      "sourceEdits": [
+        {
+          "start": 2644,
+          "end": 2663,
+          "len": 413
+        },
+        {
+          "start": 2681,
+          "end": 2681,
+          "len": 5
+        },
+        {
+          "start": 2707,
+          "end": 2726,
+          "len": 413
+        },
+        {
+          "start": 2742,
+          "end": 2742,
+          "len": 5
+        },
+        {
+          "start": 2761,
+          "end": 2771,
+          "len": 377
+        },
+        {
+          "start": 2790,
+          "end": 2790,
+          "len": 5
+        },
+        {
+          "start": 2811,
+          "end": 2832,
+          "len": 418
+        },
+        {
+          "start": 2898,
+          "end": 2898,
+          "len": 5
+        },
+        {
+          "start": 3446,
+          "end": 3465,
+          "len": 413
+        },
+        {
+          "start": 3477,
+          "end": 3477,
+          "len": 5
+        },
+        {
+          "start": 3561,
+          "end": 3580,
+          "len": 413
+        },
+        {
+          "start": 3588,
+          "end": 3588,
+          "len": 5
+        },
+        {
+          "start": 9020,
+          "end": 9054,
+          "len": 190
+        },
+        {
+          "start": 12837,
+          "end": 12837,
+          "len": 1786
+        }
+      ]
     },
     "test/market/ReservationConsent.t.sol": {
-      "compilerInputSha256": "b0549bd35c6dfca479140bef2acf034e576d6765c04fdba0c446a7dd14d17829",
-      "repositorySha256": "b0549bd35c6dfca479140bef2acf034e576d6765c04fdba0c446a7dd14d17829",
+      "compilerInputSha256": "b6cb3ddce34f088630e2366b185d500ed0b0531827ef6f414abf200e5e3b89f0",
+      "repositorySha256": "b6cb3ddce34f088630e2366b185d500ed0b0531827ef6f414abf200e5e3b89f0",
+      "preprocessed": false
+    },
+    "test/market/ReservationSale.t.sol": {
+      "compilerInputSha256": "585cdf9116f49bc3ed473eed8241d6770d20a4f8b580c0a884da60aa886888fa",
+      "repositorySha256": "585cdf9116f49bc3ed473eed8241d6770d20a4f8b580c0a884da60aa886888fa",
       "preprocessed": false
     },
     "test/market/helpers/CoreFixtures.sol": {
@@ -999,58 +1246,58 @@
         "len": 5
       },
       {
-        "start": 7788,
-        "end": 7806,
+        "start": 8016,
+        "end": 8034,
         "len": 409
       },
       {
-        "start": 7832,
-        "end": 7832,
+        "start": 8060,
+        "end": 8060,
         "len": 5
       },
       {
-        "start": 8360,
-        "end": 8370,
+        "start": 8588,
+        "end": 8598,
         "len": 377
       },
       {
-        "start": 8382,
-        "end": 8382,
+        "start": 8610,
+        "end": 8610,
         "len": 5
       },
       {
-        "start": 8713,
-        "end": 8731,
+        "start": 8941,
+        "end": 8959,
         "len": 409
       },
       {
-        "start": 8757,
-        "end": 8757,
+        "start": 8985,
+        "end": 8985,
         "len": 5
       },
       {
-        "start": 10124,
-        "end": 10134,
+        "start": 10352,
+        "end": 10362,
         "len": 377
       },
       {
-        "start": 10146,
-        "end": 10146,
+        "start": 10374,
+        "end": 10374,
         "len": 5
       },
       {
-        "start": 10184,
-        "end": 10202,
+        "start": 10412,
+        "end": 10430,
         "len": 409
       },
       {
-        "start": 10232,
-        "end": 10232,
+        "start": 10460,
+        "end": 10460,
         "len": 5
       },
       {
-        "start": 18439,
-        "end": 18439,
+        "start": 20408,
+        "end": 20408,
         "len": 1524
       }
     ],
@@ -1086,68 +1333,68 @@
         "len": 5
       },
       {
-        "start": 40838,
-        "end": 40859,
+        "start": 40810,
+        "end": 40831,
         "len": 418
       },
       {
-        "start": 40900,
-        "end": 40900,
+        "start": 40872,
+        "end": 40872,
         "len": 5
       },
       {
-        "start": 41567,
-        "end": 41588,
+        "start": 41539,
+        "end": 41560,
         "len": 418
       },
       {
-        "start": 41626,
-        "end": 41626,
+        "start": 41598,
+        "end": 41598,
         "len": 5
       },
       {
-        "start": 41841,
-        "end": 41862,
+        "start": 41813,
+        "end": 41834,
         "len": 418
       },
       {
-        "start": 41900,
-        "end": 41900,
+        "start": 41872,
+        "end": 41872,
         "len": 5
       },
       {
-        "start": 41969,
-        "end": 41985,
+        "start": 41941,
+        "end": 41957,
         "len": 403
       },
       {
-        "start": 42021,
-        "end": 42021,
+        "start": 41993,
+        "end": 41993,
         "len": 5
       },
       {
-        "start": 42067,
-        "end": 42088,
+        "start": 42039,
+        "end": 42060,
         "len": 418
       },
       {
-        "start": 42124,
-        "end": 42124,
+        "start": 42096,
+        "end": 42096,
         "len": 5
       },
       {
-        "start": 42160,
-        "end": 42176,
+        "start": 42132,
+        "end": 42148,
         "len": 403
       },
       {
-        "start": 42212,
-        "end": 42212,
+        "start": 42184,
+        "end": 42184,
         "len": 5
       },
       {
-        "start": 45773,
-        "end": 45773,
+        "start": 45745,
+        "end": 45745,
         "len": 1786
       }
     ],
@@ -1224,15 +1471,16 @@
       }
     ]
   },
+  "abiHashFormat": "market-abi-entries-1",
   "contracts": {
     "Market": {
       "source": "contracts/Market.sol",
-      "creationBytes": 35800,
-      "runtimeTemplateBytes": 18409,
-      "initcodeBytesIncludingArguments": 35832,
-      "creationBytecodeSha256": "a6838b23f56c2a1c9b8eaa13ad1485500d94c4ee78792cc10751152d207567f9",
-      "runtimeTemplateSha256": "9f4c9b68a3302c4b560a75d94c3ad7d3fb7f01af98cb7fa62cf705163dccb49e",
-      "abiSha256": "3ee39a1c5acbffd3f97747f0874b2b951300896d12ff2ac79181221e6777dd6d"
+      "creationBytes": 35991,
+      "runtimeTemplateBytes": 18579,
+      "initcodeBytesIncludingArguments": 36023,
+      "creationBytecodeSha256": "d23f7d8c3bb8043c7f6478141263847db4f97b607e57892a10816a3b44ddd64c",
+      "runtimeTemplateSha256": "d0598b1ae04259803db5f44c2890aa649a4195016fffe892390ae2879cac4e3a",
+      "abiSha256": "9595443fde0e50330d0d447ccf38183c8cbd0b599a0cae5aa05575045ef2d79d"
     },
     "ActionAccount": {
       "source": "contracts/ActionAccount.sol",
@@ -1241,7 +1489,7 @@
       "initcodeBytesIncludingArguments": 16009,
       "creationBytecodeSha256": "1ac5d06a95fcd60c2f88cf71cb71e151baa0a619133173be17cddd0c2a7a5425",
       "runtimeTemplateSha256": "0072e9ed5fa7b809e842dbe9460db029a591c13043876a934bc87c79a780fc4e",
-      "abiSha256": "1c8823da71c5b2950bdb5396e2a57aefd50affb8e13385f4e2a73c828c1d775f"
+      "abiSha256": "83ef596bc20f16f3a06e2bb88c1a7b4cbe1720eb285372409a3d49745c3fc15c"
     },
     "PayoutRelay": {
       "source": "contracts/PayoutRelay.sol",
@@ -1250,7 +1498,7 @@
       "initcodeBytesIncludingArguments": 351,
       "creationBytecodeSha256": "72b893237d375cec41d5b7b70b618e98c137473b399cf0fc73fd601ce25d7a03",
       "runtimeTemplateSha256": "621e3d5639a45780e85e90a50f5f5d3bce7da44670f85bc5ed01e67872e6db89",
-      "abiSha256": "3b4557224f650a72c4c0f1fa4a79a2774b912323e36bfb87daa6d683e31d4c3b"
+      "abiSha256": "38c6055b166db3e863034bea98f70b4aa765f8555c63beff328eb175861e9d48"
     },
     "NFTDeliveryAction": {
       "source": "contracts/actions/NFTDeliveryAction.sol",
@@ -1259,25 +1507,25 @@
       "initcodeBytesIncludingArguments": 12780,
       "creationBytecodeSha256": "3675619c8276b728f3480a1ce184aecd16be69ba54313cacbaca408b72d6e84c",
       "runtimeTemplateSha256": "6660f92bde291814d97f54fb06fdc7e224ecb3e5bfca8e407c691ee77991d23d",
-      "abiSha256": "8f1db1dacdd4fbf9b46e85ceea84ebdbdb45793901b48c6689ab53cc3bf58e96"
+      "abiSha256": "597da7d8f8798428195317375b2d308ee682de0739ae8c5a735807e32f623491"
     },
     "NFTBidAction": {
       "source": "contracts/actions/NFTBidAction.sol",
-      "creationBytes": 14654,
-      "runtimeTemplateBytes": 14115,
-      "initcodeBytesIncludingArguments": 14750,
-      "creationBytecodeSha256": "f3f34e337c1c7605bda952d97a506f7d8a8cac3c1831d7fdbd4168dae69d4c33",
-      "runtimeTemplateSha256": "347486db1c20cd49219c4e0522a8f4f52f4b01f50d68defb2d3c8a5aa6440898",
-      "abiSha256": "739276e5a81f8f078076fbebcc54661587971b1ae7f2d84d979598542baff6d6"
+      "creationBytes": 14651,
+      "runtimeTemplateBytes": 14112,
+      "initcodeBytesIncludingArguments": 14747,
+      "creationBytecodeSha256": "e2bcbd43aac4251e363d08036bd4ee6953017f60487f2418adb54f0f8ec2f77a",
+      "runtimeTemplateSha256": "9d31cdf2a3ef21b6b9ba720d8f745e833882f63e52fe63c5477a24b91a1f5d3c",
+      "abiSha256": "65241e9c1878d43fb09d840497e0923cbdfa3784780e70d5293f651bd567836d"
     },
     "ReservedAction": {
       "source": "contracts/actions/ReservedAction.sol",
-      "creationBytes": 11084,
-      "runtimeTemplateBytes": 10917,
-      "initcodeBytesIncludingArguments": 11116,
-      "creationBytecodeSha256": "ff468ae6d95d66f2689ff86ae3823dbd44febebc62f3e71d892d84ce46ce22c1",
-      "runtimeTemplateSha256": "183fe7105bdd908543b45c747cb742f147ce7defc7f9f02a9c33c5d4db92e638",
-      "abiSha256": "d22d0d514b294b8f02f384f27c9e931875fe47f81960aa06a51cba7d1521d8f5"
+      "creationBytes": 11299,
+      "runtimeTemplateBytes": 11132,
+      "initcodeBytesIncludingArguments": 11331,
+      "creationBytecodeSha256": "52adc40be51a30d342851f6a0383bc463c19733563264a46a2b97b5ac96ec906",
+      "runtimeTemplateSha256": "d0447c52217f46eb286209e9433da46997e54a8ad3721b0d824d9e9523bcc0f4",
+      "abiSha256": "426ac34e36e41fa6127155673b2787facb7344541f8345519e552e3d8ee52b52"
     },
     "ActionsRenderer": {
       "source": "contracts/metadata/ActionsRenderer.sol",
@@ -1286,15 +1534,15 @@
       "initcodeBytesIncludingArguments": 4257,
       "creationBytecodeSha256": "2d0afe4dcf518a41f58c551ad9a8384b367f5efa3742565223e09fb4c4afeab7",
       "runtimeTemplateSha256": "706f568f90d913e125c02e51c67c5cbf635665bc8d067d3e6d0ee872fb0f447d",
-      "abiSha256": "076cf7ae597b59b737307349dfd6a477e5f80975a7f4efd07cd6496b0a3ff420"
+      "abiSha256": "006a88ab84c09d282a6ab9b6226cc9167f5b084665d8d610e748a0dcb8ab17b8"
     },
     "RepriseRenderer": {
       "source": "periphery/RepriseRenderer.sol",
       "creationBytes": 18886,
       "runtimeTemplateBytes": 18860,
       "initcodeBytesIncludingArguments": 18886,
-      "creationBytecodeSha256": "cd50d0560a2dc5e678bfaaee53d3b3f861223ce061f64cdb5bb47cd130af4ad7",
-      "runtimeTemplateSha256": "9406b88785ecfd4a5a81f3723c3bade9f7cab278c6cb2d462d3c1435f7f3d74e",
+      "creationBytecodeSha256": "6d697d76ea6108ef6d38ac39869aa423b6bcebaa1b9ac15eedc1279bc4f61fde",
+      "runtimeTemplateSha256": "2117f5795dd870be6ed3e2886aa7de0db5961c4f88ca95b4353fe7e5c76e8c4f",
       "abiSha256": "7844af0101ff181fa2ba5f2f29739dac5ead25badfcf7654cb091dcb1f854e03"
     },
     "ScoreRenderer": {
@@ -1304,16 +1552,16 @@
       "initcodeBytesIncludingArguments": 8813,
       "creationBytecodeSha256": "131890c4faa4e1f26db5587cff1e300c089d69fe8310d723174f6d8ecf978087",
       "runtimeTemplateSha256": "b06143d5a88b0e05fbaefd72b70d9ddadbf4d66c79f591f0fbc269aa35b012ed",
-      "abiSha256": "70a8555bc5f9ebc228d7a51847c5f0513bcf8771e27fa1d78c89788b89a4746b"
+      "abiSha256": "8902f999e1ef8f54059deae42fa898d8222dbb57407d1b4dec4fa49b0e2653f0"
     },
     "ReservedSwitchboard": {
       "source": "examples/market/ReservedSwitchboard.sol",
-      "creationBytes": 3951,
-      "runtimeTemplateBytes": 3925,
-      "initcodeBytesIncludingArguments": 3951,
-      "creationBytecodeSha256": "0b4fb10fa832fceaa3926014b6f56c05ece2f9e44186404b2058daab5397920b",
-      "runtimeTemplateSha256": "1a239b0e94be2ed3687562e4626e71967b61c4326dd09574f71943f80b5d5b1b",
-      "abiSha256": "efc96e4c8d1396bfae6c0b3b7853b484a3974c29f91fb50ec9289fe7bcabda8e"
+      "creationBytes": 3899,
+      "runtimeTemplateBytes": 3873,
+      "initcodeBytesIncludingArguments": 3899,
+      "creationBytecodeSha256": "e03586039ec2922206a98ec533a0ef0e0a6285a9b9d4136085bc3f153cfc5e0f",
+      "runtimeTemplateSha256": "312ab82cffee82609414e5894ae3cbf35225ff0ada2d9d28d6ef6b7af1aca5c1",
+      "abiSha256": "a5cab9bcdd2f238e208a7454dc8a8f8f4f246b6f5850f1f9ed565207233a231f"
     }
   },
   "kernelOpcodeCheck": {
@@ -1322,6 +1570,12 @@
     "delegatecall": 0,
     "selfdestruct": 0
   },
-  "sourceRevision": "f84f6af8fb1dcfc804d9cfc3e01a0817e2591860",
-  "sourceTree": "152fc2430d9e2014ce65a3019621168906962723"
+  "exactRun": {
+    "buildId": "6ef2c3350505e88d",
+    "compilerInputSha256": "771c873267bcda9d479980af72d8c57a1f8597fe722f09e8d948f51e4ba06cdc",
+    "forgeInputSha256": "b306c1b7833d461f00f814ba854497c517fce24fe7e1c0e6ec086566b4973bd4",
+    "compilerBinaryVersion": "solc, the solidity compiler commandline interface\nVersion: 0.8.30+commit.73712a01.Linux.g++",
+    "compilerBinarySha256": "f3e987dc6ecebd4bd350c48edcbc320b46cf9e3109bd3fc3d88f1acaf4c428f7",
+    "foundryVersionOutput": "forge Version: 1.10.1\nCommit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378\nBuild Timestamp: 2026-11-26T19:16:30.033872644Z (1795720590)\nBuild Profile: build"
+  }
 }

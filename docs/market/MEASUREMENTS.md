@@ -8,19 +8,19 @@ Creation bytecode excludes appended constructor arguments. The last column inclu
 
 | Contract | Runtime bytes | Creation bytecode bytes | Initcode including arguments |
 | --- | ---: | ---: | ---: |
-| `Market` | 18,409 | 35,800 | 35,832 |
+| `Market` | 18,579 | 35,991 | 36,023 |
 | `ActionAccount` | 15,655 | 15,945 | 16,009 |
 | `PayoutRelay` | 325 | 351 | 351 |
 | `NFTDeliveryAction` | 12,159 | 12,684 | 12,780 |
-| `NFTBidAction` | 14,115 | 14,654 | 14,750 |
-| `ReservedAction` | 10,917 | 11,084 | 11,116 |
+| `NFTBidAction` | 14,112 | 14,651 | 14,747 |
+| `ReservedAction` | 11,132 | 11,299 | 11,331 |
 | `ActionsRenderer` | 4,070 | 4,225 | 4,257 |
 | `RepriseRenderer` | 18,860 | 18,886 | 18,886 |
 | `ScoreRenderer` | 8,787 | 8,813 | 8,813 |
 
-Every listed runtime fits 24,576 bytes and every listed initcode fits 49,152 bytes. The combined Market factory and ledger has 6,167 bytes of runtime headroom. The account implementation contains no DELEGATECALL or SELFDESTRUCT in its instruction stream after excluding compiler metadata and PUSH data.
+Every listed runtime fits 24,576 bytes and every listed initcode fits 49,152 bytes. The combined Market factory and ledger has 5,997 bytes of runtime headroom. The account implementation contains no DELEGATECALL or SELFDESTRUCT in its instruction stream after excluding compiler metadata and PUSH data.
 
-The authoritative build uses `forge build --force --build-info` with the pinned compiler. The [complete inventory](verification/release-build.json) ties the input and artifact hashes to source commit `f84f6af8fb1dcfc804d9cfc3e01a0817e2591860`. It contains 183 repository source files and five Foundry generated deployment helpers. Foundry preprocessing changes three test compiler inputs; all production source inputs match their repository files. Select artifacts by full source and contract, such as `contracts/Market.sol:Market`, because historical contracts share some names. Do not combine sizes from incremental builds with another build's addresses or runtime hashes.
+The authoritative build uses `forge build --force --build-info` with the pinned compiler. The [complete inventory](verification/release-build.json) ties the input and artifact hashes to source commit `58a03e808a9b6e256af3f72f6f89f3083e8f51d1`. It contains 184 source files from the checkout and pinned dependencies and five Foundry generated deployment helpers. Foundry preprocessing changes three test compiler inputs; all production source inputs match their repository files. Select artifacts by full source and contract, such as `contracts/Market.sol:Market`, because historical contracts share some names. Do not combine sizes from incremental builds with another build's addresses or runtime hashes.
 
 ## Reprise metadata measurements
 
@@ -42,29 +42,29 @@ Run `forge script script/market/Measure.s.sol:Measure` against the same complete
 
 | Operation | Gas |
 | --- | ---: |
-| Create NFT delivery, 64 byte config | 464,329 |
+| Create NFT delivery, 64 byte config | 464,390 |
 | Set native ask | 211,694 |
 | Discover delivery from NFT custody | 30,857 |
 | Quote native ownership sale with royalty and custody | 84,377 |
-| Native purchase with royalty and custody | 297,573 |
+| Native purchase with royalty and custody | 297,634 |
 | Execute NFT delivery and complete | 208,608 |
 | Withdraw credit through relay | 59,698 |
-| Create and list NFT delivery | 621,452 |
-| Native purchase and execute with royalty | 424,372 |
-| Cancel and burn | 158,017 |
+| Create and list NFT delivery | 621,513 |
+| Native purchase and execute with royalty | 424,433 |
+| Cancel and burn | 158,075 |
 | Terminal NFT cleanup | 134,438 |
-| Create funded NFT bid, 256 byte config | 583,541 |
+| Create funded NFT bid, 256 byte config | 583,602 |
 | Quote funded bid execution with royalty | 54,107 |
 | Partial bid fill with royalty | 279,991 |
 | Query a full 64 candidate bid page | 190,511 |
 | Recover terminal unallocated ETH | 56,691 |
 | Quote eight distinct nonzero payouts | 73,884 |
-| Purchase with eight distinct nonzero payouts | 410,123 |
-| Create a generic action with 4 KiB config | 1,245,810 |
+| Purchase with eight distinct nonzero payouts | 410,184 |
+| Create a generic action with 4 KiB config | 1,245,871 |
 
 The eight payout case verifies every credited destination, seller base proceeds, aggregate liabilities and resulting ownership under the 500,000 gas policy allowance. The 4 KiB case verifies the complete immutable configuration by hash after activation. Larger configurations cost more to embed; the core makes no constant creation cost claim.
 
-The full measurement harness used 56,718,857 gas including local deployments and setup. It has no broadcast path and is not a production contract. The separate local NFT lifecycle simulation used 12,735,716 gas including its setup.
+The full measurement harness used 56,759,053 gas including local deployments and setup. It has no broadcast path and is not a production contract. The separate local NFT lifecycle simulation used 12,780,182 gas including its setup.
 
 ## Read budget checks
 
