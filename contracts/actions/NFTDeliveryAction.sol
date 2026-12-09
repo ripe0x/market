@@ -5,6 +5,8 @@ import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {ActionAccount} from "../ActionAccount.sol";
 import {IMarket} from "../IMarket.sol";
+import {IOfferMarket} from "../IOfferMarket.sol";
+import {IAccountMetadata} from "../interfaces/IAccountMetadata.sol";
 import {AccountState, ExecutionAccess, Payout, OwnershipQuote} from "../MarketTypes.sol";
 import {NFTTradeBase} from "./NFTTradeBase.sol";
 
@@ -176,10 +178,12 @@ contract NFTDeliveryAction is NFTTradeBase {
         if (address(c.nft) != address(market)) return;
         if (c.tokenId > type(uint160).max) revert InvalidConfig();
         address underlying = address(uint160(c.tokenId));
-        if (!market.isAccount(underlying)) revert InvalidConfig();
+        if (!market.isAccount(underlying) && !IOfferMarket(address(market)).isOffer(underlying)) {
+            revert InvalidConfig();
+        }
         // A completed receipt has no execution or cleanup authority. Live capabilities use
         // their own native asks; wrapping them would introduce additional recovery promises.
-        if (ActionAccount(payable(underlying)).state() != AccountState.Completed) revert LiveActionBacking();
+        if (IAccountMetadata(underlying).state() != AccountState.Completed) revert LiveActionBacking();
     }
 
     function _deliver(ActionAccount a, Config memory c, address recipient) private {

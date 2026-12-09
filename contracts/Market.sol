@@ -8,17 +8,21 @@ import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {ActionAccount} from "./ActionAccount.sol";
+import {OfferAccount} from "./OfferAccount.sol";
 import {PayoutRelay} from "./PayoutRelay.sol";
 import {BoundedCall} from "./BoundedCall.sol";
 import {ActionMetadata} from "./ActionMetadata.sol";
 import {IMarket} from "./IMarket.sol";
+import {IOfferMarket} from "./IOfferMarket.sol";
+import {IAccountMetadata} from "./interfaces/IAccountMetadata.sol";
+import {IMarketPublic} from "./interfaces/IMarketPublic.sol";
 import {IActionRoyalty, IActionRenderer} from "./IActionModule.sol";
-import {CreateSpec, AskParams, AccountState, AccountPhase, EthRecoveryMode} from "./MarketTypes.sol";
+import {CreateSpec, OfferSpec, AskParams, AccountState, AccountPhase, EthRecoveryMode} from "./MarketTypes.sol";
 
 /// @title Market
-/// @notice Immutable factory, provenance registry, and ERC721 ownership ledger. Accounts retain
+/// @notice Immutable rights and offers factory, provenance registry, and ERC721 ledger. Accounts retain
 /// their fixed implementation and module commitments; new core releases use new deployments.
-/// No administrator, protocol fee, implementation pointer, or shared execution lock exists.
+/// No administrator, protocol fee, upgrade path, or shared execution lock exists.
 contract Market is ERC721, IERC2981, IMarket {
     using Strings for address;
     using Strings for uint256;
@@ -31,11 +35,14 @@ contract Market is ERC721, IERC2981, IMarket {
     uint256 private constant RENDER_RESERVE_GAS = 1_000_000;
 
     address public immutable implementation;
+    address public immutable offerImplementation;
     PayoutRelay public immutable override payoutRelay;
     address public immutable renderer;
     mapping(address account => bool) public override isAccount;
+    mapping(address offer => bool) public isOffer;
 
     event Created(address indexed account, address indexed issuer, address indexed module, CreateSpec spec);
+    event OfferCreated(address indexed offer, address indexed maker, address indexed module, OfferSpec spec);
     event MetadataUpdate(uint256 _tokenId);
     event BatchMetadataUpdate(uint256 _fromTokenId, uint256 _toTokenId);
 
@@ -46,6 +53,8 @@ contract Market is ERC721, IERC2981, IMarket {
     error InvalidOwner();
     error InvalidInitialAsk();
     error NotAccount();
+    error NotOffer();
+    error NotRecord();
     error InvalidTransition();
     error InvalidTransfer();
     error InvalidRenderer();
@@ -57,6 +66,7 @@ contract Market is ERC721, IERC2981, IMarket {
         PayoutRelay relay = new PayoutRelay();
         payoutRelay = relay;
         implementation = address(new ActionAccount(address(this), relay));
+        offerImplementation = address(new OfferAccount(address(this), relay));
     }
 
     /// @notice The caller is the immutable issuer. A zero owner means that same caller.
@@ -75,6 +85,33 @@ contract Market is ERC721, IERC2981, IMarket {
     {
         if (owner != address(0) && owner != msg.sender) revert InvalidInitialAsk();
         return _create(spec, owner, true, ask);
+    }
+
+    /// @notice Create an offer with the caller as its immutable maker. A zero recipient means maker.
+    /// Creation establishes no ERC721 ownership; completion alone mints a receipt to the maker.
+    function createOffer(OfferSpec calldata spec) external payable returns (OfferAccount offer) {
+        if (spec.deadline != 0 && spec.deadline <= block.timestamp) revert BadDeadline();
+        uint256 size = spec.module.code.length;
+        if (size == 0) revert NoModuleCode();
+        if (size == 23 && bytes3(spec.module.code) == 0xef0100) revert DelegatedModule();
+        address recipient = spec.recipient == address(0) ? msg.sender : spec.recipient;
+        if (msg.sender == address(payoutRelay) || recipient == address(payoutRelay)) revert InvalidOwner();
+        offer = OfferAccount(
+            payable(Clones.cloneWithImmutableArgs(
+                    offerImplementation,
+                    abi.encodePacked(
+                        msg.sender, recipient, spec.module, spec.module.codehash, spec.deadline, spec.config
+                    ),
+                    msg.value
+                ))
+        );
+        if (msg.sender == address(offer) || recipient == address(offer)) revert InvalidOwner();
+
+        // Offers have distinct provenance, so a rights module cannot authenticate this callback.
+        isOffer[address(offer)] = true;
+        emit OfferCreated(address(offer), msg.sender, spec.module, spec);
+        offer.beginActivation(msg.value);
+        offer.finishActivation();
     }
 
     function _create(CreateSpec calldata spec, address owner, bool listed, AskParams memory ask)
@@ -129,9 +166,20 @@ contract Market is ERC721, IERC2981, IMarket {
         return ActionAccount(payable(address(uint160(id))));
     }
 
-    /// @notice Zero after terminal burn; structural account inspection need not call ownerOf.
+    function offerOf(uint256 id) public view returns (OfferAccount offer) {
+        if (id > type(uint160).max || !isOffer[address(uint160(id))]) revert NotOffer();
+        return OfferAccount(payable(address(uint160(id))));
+    }
+
+    /// @notice Authenticated structural record for a right or offer, including records without a token.
+    function recordOf(uint256 id) public view returns (address record) {
+        record = address(uint160(id));
+        if (id > type(uint160).max || (!isAccount[record] && !isOffer[record])) revert NotRecord();
+    }
+
+    /// @notice Zero for an unissued offer receipt or burned right. Ownership implies no offer authority.
     function tokenOwner(address account) external view override returns (address) {
-        if (!isAccount[account]) return address(0);
+        if (!isAccount[account] && !isOffer[account]) return address(0);
         return _ownerOf(uint256(uint160(account)));
     }
 
@@ -166,9 +214,22 @@ contract Market is ERC721, IERC2981, IMarket {
         }
     }
 
+    /// @notice Only the fixed offer kernel can mint its single completion receipt.
+    function finalizeOffer() external {
+        if (!isOffer[msg.sender]) revert NotOffer();
+        OfferAccount offer = OfferAccount(payable(msg.sender));
+        uint256 id = uint256(uint160(msg.sender));
+        if (
+            offer.phase() != AccountPhase.Finalizing || offer.state() != AccountState.Completed
+                || _ownerOf(id) != address(0)
+        ) revert InvalidTransition();
+        _mint(offer.maker(), id);
+    }
+
     /// @dev All ownership changes reach this path, including native acquisition and self transfer.
     /// The account hook clears the previous offer before an ERC721 receiver callback can run.
     function _update(address to, uint256 id, address auth) internal override returns (address from) {
+        if (isOffer[recordOf(id)]) return _updateOffer(to, id, auth);
         ActionAccount account = accountOf(id);
         from = _ownerOf(id);
         AccountPhase phase = account.phase();
@@ -201,9 +262,27 @@ contract Market is ERC721, IERC2981, IMarket {
         emit MetadataUpdate(id);
     }
 
+    /// @dev Receipts have ordinary ownership after completion, with no offer ownership hook.
+    function _updateOffer(address to, uint256 id, address auth) private returns (address from) {
+        OfferAccount offer = offerOf(id);
+        from = _ownerOf(id);
+        if (to == address(0) || to == address(offer) || to == address(payoutRelay)) revert InvalidTransfer();
+        if (from == address(0)) {
+            if (
+                msg.sender != address(offer) || offer.phase() != AccountPhase.Finalizing
+                    || offer.state() != AccountState.Completed || to != offer.maker()
+            ) revert InvalidTransition();
+        } else if (offer.phase() != AccountPhase.Idle || offer.state() != AccountState.Completed) {
+            revert InvalidTransfer();
+        }
+        from = super._update(to, id, auth);
+        emit MetadataUpdate(id);
+    }
+
     /// @notice Explicit module royalty advertisement. Unavailable answers are never fabricated as zero.
     /// Native sale settlement uses the account's separate mandatory payout policy and seller limits.
     function royaltyInfo(uint256 id, uint256 price) external view override returns (address receiver, uint256 amount) {
+        if (isOffer[recordOf(id)]) return (address(0), 0);
         ActionAccount account = accountOf(id);
         if (!account.isActive()) return (address(0), 0);
         account.checkModuleCode();
@@ -224,7 +303,8 @@ contract Market is ERC721, IERC2981, IMarket {
     }
 
     function supportsInterface(bytes4 id) public view override(ERC721, IERC165) returns (bool) {
-        return id == type(IMarket).interfaceId || id == type(IERC2981).interfaceId || id == bytes4(0x49064906)
+        return id == type(IMarket).interfaceId || id == type(IOfferMarket).interfaceId
+            || id == type(IMarketPublic).interfaceId || id == type(IERC2981).interfaceId || id == bytes4(0x49064906)
             || super.supportsInterface(id);
     }
 
@@ -238,7 +318,7 @@ contract Market is ERC721, IERC2981, IMarket {
             uint256 budget = gasleft() - RENDER_RESERVE_GAS;
             if (budget > RENDER_GAS) budget = RENDER_GAS;
             (bool ok, bytes memory data) = BoundedCall.query(
-                renderer, abi.encodeCall(IActionRenderer.tokenURI, (address(accountOf(id)))), budget, MAX_RENDER_BYTES
+                renderer, abi.encodeCall(IActionRenderer.tokenURI, (recordOf(id))), budget, MAX_RENDER_BYTES
             );
             if (ok && data.length >= 64) {
                 uint256 offset;
@@ -258,12 +338,18 @@ contract Market is ERC721, IERC2981, IMarket {
     /// @notice Structural metadata uses only fixed kernel commitments and lifecycle state.
     function defaultURI(uint256 id) public view returns (string memory) {
         _requireOwned(id);
-        ActionAccount account = accountOf(id);
-        (string memory status, string memory description) =
-            ActionMetadata.describe(account.state(), account.phase(), account.isExpired());
+        address record = recordOf(id);
+        IAccountMetadata account = IAccountMetadata(record);
+        bool offerReceipt = isOffer[record];
+        // The owned-token check implies completion for an offer. Other offer lifecycle
+        // descriptions belong to structural previews, not ERC721 token metadata.
+        (string memory status, string memory description) = offerReceipt
+            ? ActionMetadata.completedOffer()
+            : ActionMetadata.describe(account.state(), account.phase(), account.isExpired());
         bytes memory json = abi.encodePacked(
-            '{"name":"Market Action ',
-            address(account).toHexString(),
+            '{"name":"',
+            offerReceipt ? "Market Offer Receipt " : "Market Action ",
+            record.toHexString(),
             '","description":"',
             description,
             '",',
@@ -284,8 +370,15 @@ contract Market is ERC721, IERC2981, IMarket {
             json,
             '"},{"trait_type":"deadline","value":"',
             uint256(account.deadline()).toString(),
-            '"},{"trait_type":"controller","value":"',
-            account.controller().toHexString(),
+            offerReceipt ? '"},{"trait_type":"maker","value":"' : '"},{"trait_type":"controller","value":"',
+            offerReceipt
+                ? OfferAccount(payable(record)).maker().toHexString()
+                : ActionAccount(payable(record)).controller().toHexString(),
+            offerReceipt
+                ? string.concat(
+                    '"},{"trait_type":"recipient","value":"', OfferAccount(payable(record)).recipient().toHexString()
+                )
+                : "",
             '"},{"trait_type":"status","value":"',
             status,
             '"}]}'

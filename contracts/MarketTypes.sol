@@ -36,6 +36,14 @@ struct CreateSpec {
     bytes config;
 }
 
+/// @notice A maker-controlled offer. Its recipient and maker remain fixed for its lifetime.
+struct OfferSpec {
+    address module;
+    uint64 deadline;
+    address recipient;
+    bytes config;
+}
+
 struct AskParams {
     uint256 price;
     uint64 expiry;

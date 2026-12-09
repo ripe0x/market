@@ -6,9 +6,13 @@ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Market} from "../../contracts/Market.sol";
 import {IMarket} from "../../contracts/IMarket.sol";
 import {ActionAccount} from "../../contracts/ActionAccount.sol";
+import {OfferAccount} from "../../contracts/OfferAccount.sol";
+import {IOfferMarket} from "../../contracts/IOfferMarket.sol";
+import {IOfferModule} from "../../contracts/IOfferModule.sol";
+import {IMarketPublic} from "../../contracts/interfaces/IMarketPublic.sol";
 import {IActionModule, IActionRoyalty} from "../../contracts/IActionModule.sol";
 import {NFTDeliveryAction} from "../../contracts/actions/NFTDeliveryAction.sol";
-import {NFTBidAction} from "../../contracts/actions/NFTBidAction.sol";
+import {NFTBidOffer} from "../../contracts/offers/NFTBidOffer.sol";
 import {ReservedAction} from "../../contracts/actions/ReservedAction.sol";
 import {ActionsRenderer} from "../../contracts/metadata/ActionsRenderer.sol";
 import {RepriseRenderer} from "../../periphery/RepriseRenderer.sol";
@@ -30,7 +34,7 @@ contract Deploy is Script {
         ActionsRenderer renderer;
         Market market;
         NFTDeliveryAction delivery;
-        NFTBidAction bids;
+        NFTBidOffer bids;
         ReservedAction reserved;
     }
 
@@ -59,10 +63,11 @@ contract Deploy is Script {
                 )
             )
         );
-        r.bids = NFTBidAction(
+        r.bids = NFTBidOffer(
             _at(
                 abi.encodePacked(
-                    type(NFTBidAction).creationCode, abi.encode(IMarket(address(r.market)), NFT_FEE_BPS, feeRecipient)
+                    type(NFTBidOffer).creationCode,
+                    abi.encode(IOfferMarket(address(r.market)), NFT_FEE_BPS, feeRecipient)
                 )
             )
         );
@@ -82,7 +87,7 @@ contract Deploy is Script {
             new NFTDeliveryAction{salt: SALT}(IMarket(address(r.market)), NFT_FEE_BPS, feeRecipient);
         }
         if (address(r.bids).code.length == 0) {
-            new NFTBidAction{salt: SALT}(IMarket(address(r.market)), NFT_FEE_BPS, feeRecipient);
+            new NFTBidOffer{salt: SALT}(IOfferMarket(address(r.market)), NFT_FEE_BPS, feeRecipient);
         }
         if (address(r.reserved).code.length == 0) new ReservedAction{salt: SALT}(IMarket(address(r.market)));
         vm.stopBroadcast();
@@ -91,6 +96,7 @@ contract Deploy is Script {
         require(address(r.reserved).code.length != 0 && address(r.artwork).code.length != 0, "missing dependency");
         require(r.market.renderer() == address(r.renderer), "renderer binding");
         require(r.market.implementation().code.length != 0, "missing implementation");
+        require(r.market.offerImplementation().code.length != 0, "missing offer implementation");
         require(address(r.market.payoutRelay()).code.length != 0, "missing relay");
         _verifyBindings(r, feeRecipient);
         string memory manifest = _manifest(r, feeRecipient, sourceRevision);
@@ -101,10 +107,15 @@ contract Deploy is Script {
     function _verifyBindings(Release memory r, address feeRecipient) private view {
         require(keccak256(bytes(r.market.VERSION())) == keccak256("1.0.0"), "core version");
         require(r.market.supportsInterface(type(IMarket).interfaceId), "core interface");
+        require(r.market.supportsInterface(type(IMarketPublic).interfaceId), "public core interface");
         ActionAccount implementation = ActionAccount(payable(r.market.implementation()));
         require(implementation.market() == address(r.market), "implementation Market binding");
         require(implementation.payoutRelay() == r.market.payoutRelay(), "implementation relay binding");
         require(implementation.implementation() == address(implementation), "implementation identity");
+        OfferAccount offerImplementation = OfferAccount(payable(r.market.offerImplementation()));
+        require(offerImplementation.market() == address(r.market), "offer implementation Market binding");
+        require(address(offerImplementation.payoutRelay()) == address(r.market.payoutRelay()), "offer relay binding");
+        require(offerImplementation.implementation() == address(offerImplementation), "offer implementation identity");
         require(address(r.renderer.artwork()) == address(r.artwork), "artwork renderer binding");
         require(address(r.delivery.market()) == address(r.market), "delivery Market binding");
         require(address(r.bids.market()) == address(r.market), "bid Market binding");
@@ -114,13 +125,12 @@ contract Deploy is Script {
             r.delivery.feeRecipient() == feeRecipient && r.bids.feeRecipient() == feeRecipient, "fee recipient binding"
         );
         require(r.delivery.SCHEMA_ID() == keccak256("market.nft-delivery.config.1"), "delivery schema");
-        require(r.bids.SCHEMA_ID() == keccak256("market.nft-bid.config.1"), "bid schema");
+        require(r.bids.SCHEMA_ID() == keccak256("market.nft-bid-offer.config.1"), "bid schema");
         require(r.reserved.SCHEMA_ID() == keccak256("market.reserved-operation.config.1"), "reservation schema");
         require(r.delivery.supportsInterface(type(IActionModule).interfaceId), "delivery module interface");
-        require(r.bids.supportsInterface(type(IActionModule).interfaceId), "bid module interface");
+        require(r.bids.supportsInterface(type(IOfferModule).interfaceId), "bid module interface");
         require(r.reserved.supportsInterface(type(IActionModule).interfaceId), "reservation module interface");
         require(r.delivery.supportsInterface(type(IActionRoyalty).interfaceId), "delivery royalty interface");
-        require(r.bids.supportsInterface(type(IActionRoyalty).interfaceId), "bid royalty interface");
         require(r.reserved.supportsInterface(type(IActionRoyalty).interfaceId), "reservation royalty interface");
     }
 
@@ -143,6 +153,8 @@ contract Deploy is Script {
             address(r.market).toHexString(),
             '","implementation":"',
             r.market.implementation().toHexString(),
+            '","offerImplementation":"',
+            r.market.offerImplementation().toHexString(),
             '","payoutRelay":"',
             address(r.market.payoutRelay()).toHexString(),
             '","renderer":"',
@@ -159,11 +171,16 @@ contract Deploy is Script {
             '","reserved":"',
             address(r.reserved).toHexString(),
             '","nftFeeBps":100,"feeRecipient":"',
-            feeRecipient.toHexString(),
+            feeRecipient.toHexString()
+        );
+        data = abi.encodePacked(
+            data,
             '","marketCodehash":"',
             uint256(address(r.market).codehash).toHexString(32),
             '","implementationCodehash":"',
             uint256(r.market.implementation().codehash).toHexString(32),
+            '","offerImplementationCodehash":"',
+            uint256(r.market.offerImplementation().codehash).toHexString(32),
             '","relayCodehash":"',
             uint256(address(r.market.payoutRelay()).codehash).toHexString(32),
             '","deliveryCodehash":"',
@@ -177,14 +194,24 @@ contract Deploy is Script {
             '","artworkCodehash":"',
             uint256(address(r.artwork).codehash).toHexString(32),
             '","artworkVersion":"',
-            r.artwork.VERSION(),
+            r.artwork.VERSION()
+        );
+        data = abi.encodePacked(
+            data,
             '","accountInterfaceVersion":"1.0.0","moduleInterfaceVersion":"1.0.0",',
             '"coreInterfaceId":"',
             uint256(uint32(type(IMarket).interfaceId)).toHexString(4),
+            '","publicCoreInterfaceId":"',
+            uint256(uint32(type(IMarketPublic).interfaceId)).toHexString(4),
             '","moduleInterfaceId":"',
             uint256(uint32(type(IActionModule).interfaceId)).toHexString(4),
+            '","offerModuleInterfaceId":"',
+            uint256(uint32(type(IOfferModule).interfaceId)).toHexString(4),
             '","royaltyInterfaceId":"',
-            uint256(uint32(type(IActionRoyalty).interfaceId)).toHexString(4),
+            uint256(uint32(type(IActionRoyalty).interfaceId)).toHexString(4)
+        );
+        data = abi.encodePacked(
+            data,
             '","deliverySchema":"',
             uint256(r.delivery.SCHEMA_ID()).toHexString(32),
             '","bidSchema":"',
@@ -202,7 +229,7 @@ contract Deploy is Script {
             '"dependencyScope":"Only the contracts listed in this release are fixed. ',
             "NFT implementations, NFT royalty policies and reservation targets can change independently; ",
             'module runtime hashes do not freeze those systems.",',
-            '"economicCore":["market","implementation","payoutRelay"],',
+            '"economicCore":["market","implementation","offerImplementation","payoutRelay"],',
             '"firstPartyModules":["delivery","bid","reserved"],',
             '"presentation":["renderer","artworkRenderer"],"optionalPeriphery":[]}'
         );

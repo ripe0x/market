@@ -14,6 +14,8 @@ import {
 } from "./MarketTypes.sol";
 import {IMarket} from "./IMarket.sol";
 import {IActionModule} from "./IActionModule.sol";
+import {IActionAccount} from "./interfaces/IActionAccount.sol";
+import {IAccountMetadata} from "./interfaces/IAccountMetadata.sol";
 import {PayoutRelay} from "./PayoutRelay.sol";
 import {BoundedCall} from "./BoundedCall.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
@@ -413,7 +415,8 @@ contract ActionAccount {
     /// @notice Receipt is passive in every phase; asset management still requires a suitable module.
     function supportsInterface(bytes4 id) external view returns (bool) {
         _requireClone();
-        return id == type(IERC165).interfaceId || id == type(IERC1155Receiver).interfaceId;
+        return id == type(IERC165).interfaceId || id == type(IERC1155Receiver).interfaceId
+            || id == type(IActionAccount).interfaceId || id == type(IAccountMetadata).interfaceId;
     }
 
     function _setAsk(address seller, AskParams calldata terms) private {
