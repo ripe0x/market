@@ -170,7 +170,7 @@ def artifacts(compiler_output):
             "initcodeBytesIncludingArguments": len(creation) + arguments,
             "creationBytecodeSha256": sha256(creation),
             "runtimeTemplateSha256": sha256(runtime),
-            "abiSha256": sha256(canonical(artifact["abi"])),
+            "abiSha256": sha256(canonical(sorted(artifact["abi"], key=canonical))),
         }
         selected[name] = artifact
     return fingerprints, selected
@@ -379,6 +379,7 @@ def build_bundle(args, compiler_build):
         "compilerSourceCount": len(inventory),
         "sources": inventory,
         "sourceEdits": source_edits,
+        "abiHashFormat": "market-abi-entries-1",
         "contracts": fingerprints,
         "kernelOpcodeCheck": kernel_opcode_check(selected["ActionAccount"], settings),
         "exactRun": {

@@ -41,7 +41,13 @@ Forge's full `input` object additionally includes `version`, `allowPaths`, `base
 
 The gzip writer uses an empty filename, compression level 9 and `mtime=0`. Container metadata therefore adds no source path or wall clock timestamp; verification relies on the decompressed content.
 
-ABI fingerprints apply the same JSON encoding to the compiler's ABI array. Creation and runtime template fingerprints hash decoded bytecode bytes, not hexadecimal text. Byte sizes also count decoded bytes. Runtime code hashes and address derivation use Ethereum Keccak-256 through `cast keccak`; Python's SHA3-256 is not a substitute.
+ABI fingerprints use `market-abi-entries-1`, recorded as `abiHashFormat`. First sort the top level ABI declarations by each complete entry's canonical JSON bytes, then hash the canonical JSON of that sorted list. This retains every field and duplicate declaration. Inputs, outputs, tuple components and every other nested array retain their original order. Foundry and native Solidity serialize the outer declaration list in different orders, so hashing that original order would give different fingerprints for the same interface.
+
+```python
+sha256(canonical(sorted(artifact["abi"], key=canonical)))
+```
+
+Creation and runtime template fingerprints hash decoded bytecode bytes, not hexadecimal text. Byte sizes also count decoded bytes. Runtime code hashes and address derivation use Ethereum Keccak-256 through `cast keccak`; Python's SHA3-256 is not a substitute.
 
 ### Portable compiler input fingerprint
 
