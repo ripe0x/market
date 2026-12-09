@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 /// @title IReservedActionTarget
-/// @notice This project's proposed interface for a contract that grants one exact executor
+/// @notice This project's interface for a contract that grants one exact executor
 /// address the right to perform one committed operation once. It is not an established
 /// Ethereum standard. A target needs no knowledge of Market: it enforces the executor, the
 /// operation, the deadline, the exact call value and single consumption itself.
