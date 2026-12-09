@@ -56,11 +56,30 @@ git diff --check
 
 ## Deployment evidence
 
-The canonical source is frozen before generating its local deployment manifest. [DEPLOYMENT.md](DEPLOYMENT.md) defines the simulation, constructor configuration, independent address and runtime comparison, and public release requirements. Previous manifests remain historical and do not predict canonical deployment identities.
+The canonical source and all compiled inputs are frozen at commit [`88a84ab66c12b39d7f8225c46c30dfbd6f8c15d6`](https://github.com/ripe0x/market/tree/88a84ab66c12b39d7f8225c46c30dfbd6f8c15d6), tree `312b9c84806ed823774b21e82bb1e4b7b449ae72`. The deployment simulation ran from that exact clean checkout against the complete build recorded above. Later evidence and audit handoff commits change documentation only.
+
+```bash
+forge script script/market/Deploy.s.sol:Deploy \
+  --sig 'run(address,string)' \
+  0x0000000000000000000000000000000000000fee \
+  88a84ab66c12b39d7f8225c46c30dfbd6f8c15d6
+```
+
+The local run used the pinned compiler with `--offline`, no RPC, no signing account and no broadcast flag. The manifest identifies local chain 31337 and the test fee recipient above. It recorded 21,787,467 gas including the complete deployment graph. All constructor, module, fee, metadata, interface and schema binding readbacks passed.
+
+| Evidence | Result |
+| --- | --- |
+| [Local simulation and complete manifest](verification/local-deployment.json) | Version `1.0.0`; all binding readbacks passed |
+| [Complete build inventory and artifact digests](verification/release-build.json) | Exact compiler inputs, settings, preprocessing, source hashes, ABI hashes and bytecode sizes recorded |
+| [Independent address and runtime comparison](verification/runtime-comparison.json) | Eight of eight addresses and eight of eight runtime hashes matched |
+
+The independent comparison selects compiler artifacts by full source and contract. It patches runtime immutable references using compiler AST variable identities, hashes the resulting bytecode with Ethereum Keccak256, and compares the emitted runtime hashes. It separately derives CREATE2 addresses from the pinned factory, `market.actions.1.0.0` salt and complete initcode, plus the relay and implementation constructor CREATE addresses. The core interface ID is `0x0a75cc48`; module, royalty and canonical schema IDs are recorded in the manifest.
+
+These are local predictions and checks, not public deployment or explorer verification. [DEPLOYMENT.md](DEPLOYMENT.md) defines the production release requirements. Previous manifests remain historical and do not predict canonical deployment identities.
 
 ## Review and release limits
 
-The implementation and normalized naming comparisons received a separate agent review. These checks and passing tests are evidence about the candidate; they do not establish independent audit closure or certify the system. The audit handoff must identify the complete frozen snapshot and the clean source revision used by its deployment evidence.
+The implementation and normalized naming comparisons received a separate agent review. These checks and passing tests are evidence about the candidate; they do not establish independent audit closure or certify the system. The [audit handoff](audit-prompts/README.md) identifies the complete frozen snapshot and the clean source revision used by its deployment evidence.
 
 External collection implementations, royalty policies, reservation targets, recipient usability and consumer trust decisions retain the documented assumptions in [SECURITY.md](SECURITY.md). A module runtime hash does not freeze its external dependencies. The generic NFT bid module excludes its bound Market collection; native asks remain the supported market for those live positions.
 

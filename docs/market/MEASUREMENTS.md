@@ -20,7 +20,7 @@ Creation bytecode excludes appended constructor arguments. The last column inclu
 
 Every listed runtime fits 24,576 bytes and every listed initcode fits 49,152 bytes. The combined Market factory and ledger has 6,167 bytes of runtime headroom. The account implementation contains no DELEGATECALL or SELFDESTRUCT in its instruction stream after excluding compiler metadata and PUSH data.
 
-The authoritative build uses `forge build --force --build-info` with the pinned compiler. It contains 183 repository source files and five Foundry generated deployment helpers. Foundry preprocessing changes three test compiler inputs; all production source inputs match their repository files. Select artifacts by full source and contract, such as `contracts/Market.sol:Market`, because historical contracts share some names. Do not combine sizes from incremental builds with another build's addresses or runtime hashes.
+The authoritative build uses `forge build --force --build-info` with the pinned compiler. The [complete inventory](verification/release-build.json) ties the input and artifact hashes to source commit `88a84ab66c12b39d7f8225c46c30dfbd6f8c15d6`. It contains 183 repository source files and five Foundry generated deployment helpers. Foundry preprocessing changes three test compiler inputs; all production source inputs match their repository files. Select artifacts by full source and contract, such as `contracts/Market.sol:Market`, because historical contracts share some names. Do not combine sizes from incremental builds with another build's addresses or runtime hashes.
 
 ## Reprise metadata measurements
 

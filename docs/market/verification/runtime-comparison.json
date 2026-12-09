@@ -1,0 +1,115 @@
+{
+  "kind": "local artifact and simulation comparison",
+  "releaseVersion": "1.0.0",
+  "sourceRevision": "88a84ab66c12b39d7f8225c46c30dfbd6f8c15d6",
+  "compilerInputSha256": "7008a3c05f4d4b5b45ec858d30e6fa5b95b4aaed6af5034938db9607d7121c53",
+  "method": "Patch compiled runtime templates using Solidity immutableReferences and AST variable identities; compare Ethereum Keccak-256 with emitted runtime code hashes. Independently derive CREATE2 and constructor CREATE addresses.",
+  "create2Factory": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+  "create2SaltPreimage": "market.actions.1.0.0",
+  "runtimeMatches": 8,
+  "addressMatches": 8,
+  "contracts": {
+    "Market": {
+      "address": "0x43b0d09bd9a90539053f56afa25426429d2c8e68",
+      "runtimeBytes": 18409,
+      "expectedRuntimeCodehash": "0xc8d1ded1a9a4d8fe28c4139e4577accff9544d490d951d43171ead5273bc2a8b",
+      "manifestRuntimeCodehash": "0xc8d1ded1a9a4d8fe28c4139e4577accff9544d490d951d43171ead5273bc2a8b",
+      "immutableBindings": {
+        "implementation": "0x0c2a9b9ecfb5d05ce192c633aab753af0e9396c3",
+        "payoutRelay": "0x9f3696236c73c95ad84f394d4a834ceb0964eb2d",
+        "renderer": "0x9108ff53856aa99205059f2abc040db7235553ab"
+      },
+      "matched": true,
+      "addressDerivation": "CREATE2 with the pinned factory, salt and complete initcode",
+      "expectedAddress": "0x43b0d09bd9a90539053f56afa25426429d2c8e68"
+    },
+    "ActionAccount": {
+      "address": "0x0c2a9b9ecfb5d05ce192c633aab753af0e9396c3",
+      "runtimeBytes": 15655,
+      "expectedRuntimeCodehash": "0x38983b8bf70ed182940af60bba5d0d84ba5b3fdd76978e36c275b33ffe97355f",
+      "manifestRuntimeCodehash": "0x38983b8bf70ed182940af60bba5d0d84ba5b3fdd76978e36c275b33ffe97355f",
+      "immutableBindings": {
+        "market": "0x43b0d09bd9a90539053f56afa25426429d2c8e68",
+        "payoutRelay": "0x9f3696236c73c95ad84f394d4a834ceb0964eb2d",
+        "implementation": "0x0c2a9b9ecfb5d05ce192c633aab753af0e9396c3"
+      },
+      "matched": true,
+      "addressDerivation": "CREATE from Market constructor at nonce 2",
+      "expectedAddress": "0x0c2a9b9ecfb5d05ce192c633aab753af0e9396c3"
+    },
+    "PayoutRelay": {
+      "address": "0x9f3696236c73c95ad84f394d4a834ceb0964eb2d",
+      "runtimeBytes": 325,
+      "expectedRuntimeCodehash": "0x5eb1049bd59673515df54d880ce5af22216f3fcb798000f8f8be5849486c5e63",
+      "manifestRuntimeCodehash": "0x5eb1049bd59673515df54d880ce5af22216f3fcb798000f8f8be5849486c5e63",
+      "immutableBindings": {},
+      "matched": true,
+      "addressDerivation": "CREATE from Market constructor at nonce 1",
+      "expectedAddress": "0x9f3696236c73c95ad84f394d4a834ceb0964eb2d"
+    },
+    "NFTDeliveryAction": {
+      "address": "0xeaa7af96189536a7fa5fb7c9cebd64f40c9b0477",
+      "runtimeBytes": 12159,
+      "expectedRuntimeCodehash": "0x0a827de46a504bc9138906fcf15b08976dd3992853957d8ad577671952d6b330",
+      "manifestRuntimeCodehash": "0x0a827de46a504bc9138906fcf15b08976dd3992853957d8ad577671952d6b330",
+      "immutableBindings": {
+        "feeBps": 100,
+        "feeRecipient": "0x0000000000000000000000000000000000000fee",
+        "_payoutRelay": "0x9f3696236c73c95ad84f394d4a834ceb0964eb2d",
+        "market": "0x43b0d09bd9a90539053f56afa25426429d2c8e68"
+      },
+      "matched": true,
+      "addressDerivation": "CREATE2 with the pinned factory, salt and complete initcode",
+      "expectedAddress": "0xeaa7af96189536a7fa5fb7c9cebd64f40c9b0477"
+    },
+    "NFTBidAction": {
+      "address": "0xc1044e4217789b1ac02e63005be013b86b8bccf9",
+      "runtimeBytes": 14115,
+      "expectedRuntimeCodehash": "0xddb18a7f6dba209409a10ca56f76c8435c398e49f3c39096456634ffeb49af85",
+      "manifestRuntimeCodehash": "0xddb18a7f6dba209409a10ca56f76c8435c398e49f3c39096456634ffeb49af85",
+      "immutableBindings": {
+        "feeBps": 100,
+        "feeRecipient": "0x0000000000000000000000000000000000000fee",
+        "_payoutRelay": "0x9f3696236c73c95ad84f394d4a834ceb0964eb2d",
+        "market": "0x43b0d09bd9a90539053f56afa25426429d2c8e68"
+      },
+      "matched": true,
+      "addressDerivation": "CREATE2 with the pinned factory, salt and complete initcode",
+      "expectedAddress": "0xc1044e4217789b1ac02e63005be013b86b8bccf9"
+    },
+    "ReservedAction": {
+      "address": "0x3817cf1d9123d23ddbc7047804b91f16860ce082",
+      "runtimeBytes": 10917,
+      "expectedRuntimeCodehash": "0x5d34f9fb5f31bf812ddbc51943a1db43723a92a2c4563c79888bf6f43f786241",
+      "manifestRuntimeCodehash": "0x5d34f9fb5f31bf812ddbc51943a1db43723a92a2c4563c79888bf6f43f786241",
+      "immutableBindings": {
+        "market": "0x43b0d09bd9a90539053f56afa25426429d2c8e68"
+      },
+      "matched": true,
+      "addressDerivation": "CREATE2 with the pinned factory, salt and complete initcode",
+      "expectedAddress": "0x3817cf1d9123d23ddbc7047804b91f16860ce082"
+    },
+    "ActionsRenderer": {
+      "address": "0x9108ff53856aa99205059f2abc040db7235553ab",
+      "runtimeBytes": 4070,
+      "expectedRuntimeCodehash": "0xd5c05a2dc7cde1604365c768e8277c37a93a45b2c465302f87d93a645ddd486c",
+      "manifestRuntimeCodehash": "0xd5c05a2dc7cde1604365c768e8277c37a93a45b2c465302f87d93a645ddd486c",
+      "immutableBindings": {
+        "artwork": "0x4f7bda26c8157a10f708f75cd4d383c7cbd044a8"
+      },
+      "matched": true,
+      "addressDerivation": "CREATE2 with the pinned factory, salt and complete initcode",
+      "expectedAddress": "0x9108ff53856aa99205059f2abc040db7235553ab"
+    },
+    "RepriseRenderer": {
+      "address": "0x4f7bda26c8157a10f708f75cd4d383c7cbd044a8",
+      "runtimeBytes": 18860,
+      "expectedRuntimeCodehash": "0x217f0611f4bed221eaffd96781c56549572bb2e79a8b8472f55db5b1e2e4bf1e",
+      "manifestRuntimeCodehash": "0x217f0611f4bed221eaffd96781c56549572bb2e79a8b8472f55db5b1e2e4bf1e",
+      "immutableBindings": {},
+      "matched": true,
+      "addressDerivation": "CREATE2 with the pinned factory, salt and complete initcode",
+      "expectedAddress": "0x4f7bda26c8157a10f708f75cd4d383c7cbd044a8"
+    }
+  }
+}
