@@ -85,6 +85,8 @@ Activation saves `abi.encode(uint16 feeBps, address feeRecipient)` once, before 
 
 For example, an account created at 100 bps continues using 100 bps after the Rate holder selects 40 bps. A new account must explicitly accept 40 bps and retains that rate if the future default later becomes zero. A new default alone never edits an existing ask, bid, account commitment or beneficiary credit.
 
+The reverse direction is equally permanent. An account accepted at zero keeps zero after the default rises to 100 bps. Bid accounts can have no deadline, receive later funding and retain substantial remaining fill capacity. A schedule's end time ends interpolation; it does not close the account. A short low fee period can therefore produce commitments that keep that fee for a long time. Each such commitment remains restricted to its original collection, criteria, schedule, recipient where fixed, and remaining capacity. The Rate NFT controls new accepted commitments rather than the fee on every later trade.
+
 The trading module's `feeBps()` getter reports the current default for new activations. To inspect an existing account, read its activation terms or the fee fields in `viewOf(account)`. Consumers must keep those meanings separate.
 
 The module fee is `floor(grossPrice * acceptedFeeBps / 10_000)`. Delivery applies it to native ownership purchases, with no second delivery fee. Both NFT bid modes apply it to fills. The underlying NFT royalty and seller minimum still follow the documented strict query and payout rules. Native resale of a bid position, reserved operation, Income NFT or Rate NFT has no module deduction.
@@ -152,6 +154,8 @@ A buyer can use the ordinary native purchase path or acquire and set a rate atom
 The Income NFT establishes a collection permission over actual assigned income. It guarantees no trading volume, future fee amount or exclusive use of these modules. Other modules can choose different economics on the same permissionless Market. Users can continue interacting with old accounts at their originally accepted rates or create accounts under other supported modules.
 
 The Rate holder may set future defaults to zero. The Income and Rate owners can differ and need not agree. There is no minimum default, governance vote, delay or implicit obligation to preserve the Income NFT's valuation. Changing these authority rules requires a separate deployment and explicit adoption.
+
+Income ownership includes no veto over the Rate holder's decisions. Holding both rights may align their holder's incentives, but it still creates no claim on trades through other modules or ordinary ERC721 transfers. The [internal review](INTERNAL-REVIEW.md) treats this separation and persistent accepted fees as explicit economic choices, rather than implementation defects.
 
 Neither permission has an expiry, cancellation, completion or administrator recovery path. Losing access to an owner can make its permission unusable. The Rate account has no general recovery operation for donated ETH or tokens. The Income account can allocate its available ETH through the collection operation but has no universal token rescue. A recipient contract must be able to manage any right or credit it receives.
 

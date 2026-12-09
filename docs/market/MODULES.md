@@ -98,6 +98,8 @@ Between the endpoints, let `elapsed = timestamp - startTime` and `duration = end
 
 Activation terms are the same accepted fee tuple as delivery and remain fixed through every partial fill and ownership transfer.
 
+`maxExecutions` counts successful purchases. It does not establish distinct token IDs or retained inventory. The account may purchase an otherwise qualifying token again after its recipient has disposed of it; a strategy requiring uniqueness must express that condition separately.
+
 Execution input: `abi.encode(uint256 tokenId, uint256 minProceeds, address proceedsTo)`. Supplied execution value must be zero. The actor must own the eligible token and approve this module. The current controller must differ from that actor, so a no-op self transfer cannot consume capacity as a purchase. The module validates funding and deductions, consumes capacity, creates protected credits for the whole gross price, moves the actor's token to the current controller, and verifies ownership. Failure restores capacity, credits and token state together. The final permitted fill completes; an earlier fill leaves the account active and invalidates its ownership ask.
 
 Native ownership resale has an explicit empty deduction policy. Buying a funded bid position transfers control of its remaining operation and its holder recovery entitlement under the committed terms. The ownership quote does not certify funding, remaining capacity or immediate fillability; a consumer purchasing for those properties checks them in the same transaction. Purchase proceeds and refund credits stay protected inside the account and never increase its spendable bid capital.

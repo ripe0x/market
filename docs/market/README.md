@@ -134,4 +134,4 @@ The core bounds rendering gas and return bytes and supplies structural fallback 
 
 Normal and fallback metadata share lifecycle descriptions. An expired action awaiting finalization is described as unavailable for execution or transfer. A completed token is described as a transferable historical receipt whose ownership grants no live execution authority, earlier credits or frozen recovery rights. Its artwork remains tied to the account address.
 
-The full [specification](SPEC.md), [security boundaries](SECURITY.md), [deployment instructions](DEPLOYMENT.md) and [verification record](STATUS.md) complete this reference.
+The full [specification](SPEC.md), [security boundaries](SECURITY.md), [standards decisions](STANDARDS.md), [internal design review](INTERNAL-REVIEW.md), [deployment instructions](DEPLOYMENT.md) and [verification record](STATUS.md) complete this reference.

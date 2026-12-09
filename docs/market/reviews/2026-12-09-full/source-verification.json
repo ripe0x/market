@@ -1,0 +1,37 @@
+{
+  "frozenImplementation": "cd285bd99e5b248246a61783df9bbe0ff0d9ec08",
+  "frozenTree": "623e181af53a5ffca1a2c8098612205a683bcc34",
+  "reviewSourceChecks": [
+    {
+      "lane": "architecture",
+      "inventoryEntries": 69,
+      "canonicalFilesMatched": 32,
+      "allCurrentSourceHashesMatched": true,
+      "supportingDocsClarifiedAfterInventory": [
+        "docs/market/FEE_RIGHTS.md",
+        "docs/market/OFFERS.md",
+        "docs/market/README.md"
+      ],
+      "supportingDocSnapshot": "f56a3be7ff0313280e394a9dd2d11619f0db9b66"
+    },
+    {
+      "lane": "correctness",
+      "inventoryEntries": 57,
+      "canonicalFilesMatched": 32,
+      "allCurrentSourceHashesMatched": true,
+      "supportingDocsClarifiedAfterInventory": [],
+      "supportingDocSnapshot": null
+    },
+    {
+      "lane": "economics",
+      "inventoryEntries": 60,
+      "canonicalFilesMatched": 32,
+      "allCurrentSourceHashesMatched": true,
+      "supportingDocsClarifiedAfterInventory": [],
+      "supportingDocSnapshot": null
+    }
+  ],
+  "productionTestsScriptsAndCompilerConfigUnchanged": true,
+  "testsRerunForStaticReview": false,
+  "note": "Explanatory documentation files listed in an inventory check changed after that inventory; their reviewed bytes are preserved at the named documentation snapshot. No reviewed production source changed."
+}

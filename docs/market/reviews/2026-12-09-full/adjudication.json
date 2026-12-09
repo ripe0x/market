@@ -1,0 +1,61 @@
+{
+  "reviewDate": "2026-12-09",
+  "sourceRevision": "cd285bd99e5b248246a61783df9bbe0ff0d9ec08",
+  "sourceTree": "623e181af53a5ffca1a2c8098612205a683bcc34",
+  "internalSourceReviewComplete": true,
+  "ownerFinalDesignConfirmation": "pending",
+  "confirmedImplementationDefects": [],
+  "newBlockingTestGates": [],
+  "productionEdits": false,
+  "newTestExecutionForThisReview": false,
+  "recommendation": "Retain current architecture and explicitly confirm the recorded product and economic choices.",
+  "designChoices": [
+    {
+      "id": "D1",
+      "topic": "ERC721 individualized rights and receipts",
+      "recommendation": "retain"
+    },
+    {
+      "id": "D2",
+      "topic": "Ordinary offers separate from owned bid positions",
+      "recommendation": "retain"
+    },
+    {
+      "id": "D3",
+      "topic": "Independently owned reusable Income and Rate permissions",
+      "recommendation": "retain; confirm no Income veto or revenue floor"
+    },
+    {
+      "id": "D4",
+      "topic": "Lifetime accepted fee terms",
+      "recommendation": "retain; confirm low rates can persist in old commitments"
+    },
+    {
+      "id": "D5",
+      "topic": "ERC1155 quantities and ERC7513 profile",
+      "recommendation": "defer until a concrete product or interoperability requirement is specified"
+    }
+  ],
+  "resolvedDocumentation": [
+    {
+      "id": "R32-traceability",
+      "resolution": "R37 records future activation supersession while preserving existing terms."
+    },
+    {
+      "id": "persistent-fees",
+      "resolution": "FEE_RIGHTS.md explains long lived accepted low rates."
+    },
+    {
+      "id": "purchase-count",
+      "resolution": "OFFERS.md and MODULES.md distinguish successful purchases from distinct retained items."
+    }
+  ],
+  "supportingExecutionEvidence": "../../verification/native-fee-rights/validation.json",
+  "sourceVerification": "source-verification.json",
+  "limits": [
+    "Internal AI source review, not an external audit or formal proof.",
+    "No certification of arbitrary permissionless modules or external target behavior.",
+    "No public chain validation or deployment approval.",
+    "Existing execution evidence retains its original invocation attribution."
+  ]
+}

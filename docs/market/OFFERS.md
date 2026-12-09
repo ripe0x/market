@@ -50,6 +50,8 @@ Seller proceeds, collection royalty and module fee become protected credits in t
 
 An offer can remain open across partial fills and can receive more ETH by ordinary transfer. Anyone funding it accepts that free terminal capital belongs to its maker. Funding does not issue shares, increase `maxFills`, or create a refund claim for the funder.
 
+`maxFills` counts successful purchases, not distinct NFT identifiers or guaranteed retained inventory. The module does not maintain a set of previously purchased IDs. A recipient may dispose of a purchased token afterward, and a later qualifying transfer is a new purchase under the original criteria. Strategies requiring distinct acquisitions need an explicit additional condition.
+
 ## Payments and discovery
 
 The account invariant is:
@@ -104,3 +106,5 @@ ERC1155 can be appropriate for quantities of equivalent permissions. A quantity 
 ERC7513 adoption is a separate interoperability decision. This implementation does not claim ERC7513 compliance. Its draft status is not a reason for or against adoption. A future profile must define how its permission and verification semantics map to the actual rights being offered, and demonstrate a useful consumer path.
 
 No new token standard, global resource index, verification authority, upgrade pointer or protocol fee is introduced by the rights and offers separation.
+
+[STANDARDS.md](STANDARDS.md) records the complete standards decision, including why repeatable ownership remains ERC721, what an ERC1155 quantity product would need, and why ERC7513 is a separate interoperability question.

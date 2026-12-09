@@ -1,0 +1,372 @@
+{
+  "frozen_commit": "cd285bd99e5b248246a61783df9bbe0ff0d9ec08",
+  "frozen_tree": "623e181af53a5ffca1a2c8098612205a683bcc34",
+  "worktree_head_at_inventory": "071742ac06dcee575365701bacfdc10b0e1df505",
+  "review_date": "2026-12-09",
+  "repository": "/workspace/scratch/246ae0077e80/market-native-fee-rights",
+  "inventory_scope": "All contracts Solidity files, examples/market Solidity files, RepriseRenderer and ScoreRenderer, their recursive local Solidity imports, foundry.toml and .gitmodules. This is a source identity inventory; review coverage is specified separately in report.md.",
+  "entry_count": 60,
+  "all_match_frozen": true,
+  "entries": [
+    {
+      "path": ".gitmodules",
+      "sha256": "3200b88c8155c381e6b88add98c68708b83bf124618c3aa9f79312ea145427f2",
+      "bytes": 235,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/ActionAccount.sol",
+      "sha256": "09739f13fe94100686132d9b65ac4a3bb6b0bd020635efc70944fb1acac66455",
+      "bytes": 24216,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/ActionMetadata.sol",
+      "sha256": "5ff887ef3061e9ecf5135adba437e4ce4faf5a32936d7ae52088418244a09264",
+      "bytes": 3909,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/BoundedCall.sol",
+      "sha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "bytes": 712,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/IActionModule.sol",
+      "sha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27",
+      "bytes": 1220,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/IMarket.sol",
+      "sha256": "41d425b566afb3aa358b399e227b06382b71ffedec75e6aeacb9fdffa40ffff1",
+      "bytes": 425,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/IOfferMarket.sol",
+      "sha256": "c51c48bd07e4536c2017b1b5b7a1b1aa2ee61acbd2fb5504ed4e7451548be58b",
+      "bytes": 328,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/IOfferModule.sol",
+      "sha256": "a2e7a24d3c471b2097cc39ae8a621e743bea323612e15ce081c4b2d8f5cbd960",
+      "bytes": 699,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/Market.sol",
+      "sha256": "bfea60c8bc9788894da3d8f13841b238326d1fce5b99db0fac416f1face48c10",
+      "bytes": 19259,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/MarketTypes.sol",
+      "sha256": "970878a84a8000008623a7d62a3bc6d44b096b23a6c8152a357d333f9b78be1b",
+      "bytes": 1425,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/OfferAccount.sol",
+      "sha256": "3869bebf119df570be2ade5fb721ec07b9f799fe88649cd0df8b6fdd45235d9c",
+      "bytes": 13404,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/PayoutRelay.sol",
+      "sha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "bytes": 600,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/actions/ActionBase.sol",
+      "sha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+      "bytes": 6614,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/actions/NFTBidAction.sol",
+      "sha256": "c78751ec08d5aab78ac76b2e46741a8c4e280a22ff8d82962f4d9add2d01f288",
+      "bytes": 13696,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/actions/NFTDeliveryAction.sol",
+      "sha256": "2edb6ab48a9abfd0df357ac904aad1aca33031ccaaf0b7ff3e63afeecb978c8e",
+      "bytes": 9588,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/actions/NFTFeeRights.sol",
+      "sha256": "9a86733059f6e1e10b123b58bca9f7efda429904cd0431e5fc3cddef326ebdce",
+      "bytes": 9540,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/actions/NFTTradeBase.sol",
+      "sha256": "ffcee1d2765ca391f40e51f0cd9249a62169e3c2e40658bb380ce7f2a442cbeb",
+      "bytes": 3609,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/actions/ReservedAction.sol",
+      "sha256": "7f2f6f904135e845c8b2344b7c3d8002c92c191e0e7b30fb439f2adeb6b86606",
+      "bytes": 11566,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/interfaces/IAccountMetadata.sol",
+      "sha256": "05df16f467eeacdda9aed4d16f3733d8b24eca77f6f4dc8f3fc46b16ef718ac2",
+      "bytes": 900,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/interfaces/IActionAccount.sol",
+      "sha256": "c3253b829dde434fde27a17940ce88be9c01d24f3e01fdb039c31c64e88c557a",
+      "bytes": 3541,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/interfaces/IMarketPublic.sol",
+      "sha256": "97bf327d4141a7a4ae8382cefec76f0d8db49e350556c5c96a4ff5f029d14aa8",
+      "bytes": 1976,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/interfaces/INFTBidOffer.sol",
+      "sha256": "7cdb1269f61048e708f9a98fcd6f7fc66177ff3f05b9f1314d5f290798d83e6c",
+      "bytes": 3314,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/interfaces/INFTFeePolicy.sol",
+      "sha256": "dcc52c45adf3f425b7c2f6e6d4cffbe26a7eff80b205a002bdebca05d0433b42",
+      "bytes": 419,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/interfaces/IOfferAccount.sol",
+      "sha256": "1d759cfe79e37e9b7652bf730a2a5e0ce8cfede8329d1f1b4768c490a27548e2",
+      "bytes": 1790,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/metadata/ActionsRenderer.sol",
+      "sha256": "33e17c4920246266538c89c6cfc10783779f5f8aafd6e58ea6e32d7772150379",
+      "bytes": 2574,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/metadata/IAddressArtwork.sol",
+      "sha256": "b470ca6cb2ceb30e5360ed22ca85a9ab3d269b3dde50875648277a7772802ea5",
+      "bytes": 232,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/nft/NFTTradeEconomics.sol",
+      "sha256": "6afcb33ea747d4433dc8afe239b5b8ab807c47d066efd09f99b49cc13b9a1901",
+      "bytes": 5735,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/offers/NFTBidOffer.sol",
+      "sha256": "bc52ca489a6066819eca0c9251a8115c3183472a06e21f36527850a7d9fa832d",
+      "bytes": 15341,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/offers/OfferBase.sol",
+      "sha256": "a6833d4632269e1af0685cef0cf3aef4886923cb62f9270fbdac51ba48deca8a",
+      "bytes": 3949,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/reservations/IReservedActionConsent.sol",
+      "sha256": "075d91f5d250e668c33fa0399997c8dfea2aaec269f43e0846d148c455923793",
+      "bytes": 1115,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/reservations/IReservedActionDiscovery.sol",
+      "sha256": "2e7307a309d5a85c63cd609739d5215f7f6f1e7b38a579d95199ccd00067980e",
+      "bytes": 450,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/reservations/IReservedActionTarget.sol",
+      "sha256": "1e2f095dfaab1cb2cd44cc594c80ae52eee75fc57f7d4149ff7b08fc9bdeb635",
+      "bytes": 2139,
+      "matches_frozen": true
+    },
+    {
+      "path": "contracts/reservations/ReservedActionTarget.sol",
+      "sha256": "38b0cac75af1c377f1730ef5862376154e0fe332723ecee6fed1669a862be2ed",
+      "bytes": 5944,
+      "matches_frozen": true
+    },
+    {
+      "path": "examples/market/ReservedSwitchConsumer.sol",
+      "sha256": "b7c752067575cd6f021367509a742d9deee7f46aa42835b51c67a9d7593ff006",
+      "bytes": 3849,
+      "matches_frozen": true
+    },
+    {
+      "path": "examples/market/ReservedSwitchboard.sol",
+      "sha256": "56f5588e302b8dff8f49a89273d6d3788fa0011a1c5314592da09d22f0504b2c",
+      "bytes": 4215,
+      "matches_frozen": true
+    },
+    {
+      "path": "foundry.toml",
+      "sha256": "fec453ed940230f7f3f0046f993191bfd76dde31dcbb9ab01c6730695ebd00fe",
+      "bytes": 1460,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/interfaces/IERC2981.sol",
+      "sha256": "ea5f52ef580b9cb7c97091fd8164ec3ff211f5bdec359d18191eac4fcf7fcf76",
+      "bytes": 1114,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/interfaces/draft-IERC6093.sol",
+      "sha256": "fa7068f56bc180571a6095be6eaef06d51dbe81e30cb128397d993c9599ecc30",
+      "bytes": 6540,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/proxy/Clones.sol",
+      "sha256": "06c768a2b794ea59dd6d6c1bfe33cf5098a4a8921aec14cf066576a2bffafce6",
+      "bytes": 14522,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC1155/IERC1155Receiver.sol",
+      "sha256": "3df310870e0187a59020ea48e910ed2693778b1f758b57b97a47365d74b92af5",
+      "bytes": 2599,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/ERC721.sol",
+      "sha256": "ef8e2398c78851bd2ec12bc48d923058c557889d5a3d5ee4919c17ff0fb3517e",
+      "bytes": 16201,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721.sol",
+      "sha256": "ff0eb9902bf0ac099205615fac90eacf34fae637571b05aab3ea35dea53d5f17",
+      "bytes": 4929,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721Receiver.sol",
+      "sha256": "eafee3ffdc7cb2fba4bf6bd16fb28f8e5b4679742e81c2ad42a1b1df5c179feb",
+      "bytes": 997,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/extensions/IERC721Metadata.sol",
+      "sha256": "33223782ea652dca413702ce92f9f59d91d758a035065b24bbedb7dc60c63a78",
+      "bytes": 792,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/token/ERC721/utils/ERC721Utils.sol",
+      "sha256": "b48e95db8c85866c1d88af8e82f346e0d22d24b5aac5b936079d958c72e13b9f",
+      "bytes": 1923,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Base64.sol",
+      "sha256": "1c143572893f50f04fe8e507d89f9997cd3242102ba4200c8de0803ecbaf8cec",
+      "bytes": 10656,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Bytes.sol",
+      "sha256": "78b01e1da6f6e6aaa8ef97b5d5ed885f638520bfdafb65e813b900a14c9d4eac",
+      "bytes": 14701,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Context.sol",
+      "sha256": "847fda5460fee70f56f4200f59b82ae622bb03c79c77e67af010e31b7e2cc5b6",
+      "bytes": 963,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Create2.sol",
+      "sha256": "9623aa59745a23a72f313adc5adbf583968bf366a7cbf3fc43c1148d7d2c3c86",
+      "bytes": 4372,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Errors.sol",
+      "sha256": "0704b9d6c032cca8512a3bc3f30f49f86f1f03102d2896a3d23e794b82efea66",
+      "bytes": 896,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/LowLevelCall.sol",
+      "sha256": "e128cbe9c6c406d5a42c26e4079c0a95b369ce552f2d0c3dfd2fcb836c5708f2",
+      "bytes": 5547,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Panic.sol",
+      "sha256": "270fc8401c1a13fae6a7a4a2dd6e381b95d658896701e51f0d3e2688acab3dec",
+      "bytes": 1973,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/Strings.sol",
+      "sha256": "e318709bbe73a7831d64c1351e8bdc43780b245f25191234e361e6ab9b98c67b",
+      "bytes": 21538,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/introspection/ERC165.sol",
+      "sha256": "61a2b12c96857aaa35f48aeda67a4281637a42494c0b3795be0ae976aa7b3793",
+      "bytes": 879,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/introspection/IERC165.sol",
+      "sha256": "9055c2994b37dea1a41b7b7926dcb510f05dbe2540b0aafc5fbee9558fffd0ca",
+      "bytes": 871,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/math/Math.sol",
+      "sha256": "bdfdbe133991c0c78042957ff5cd97167926fcaf6d15664f3835a076cb066457",
+      "bytes": 32664,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/math/SafeCast.sol",
+      "sha256": "5779bc848bde39f1ad7bc02b4f708a0040888e0083b1a33f119cd94639350134",
+      "bytes": 34940,
+      "matches_frozen": true
+    },
+    {
+      "path": "lib/openzeppelin-contracts/contracts/utils/math/SignedMath.sol",
+      "sha256": "1ed50b1056af886752f0fb48a0165d381e69bb4a4b18b893b066dc144a7e08d7",
+      "bytes": 2613,
+      "matches_frozen": true
+    },
+    {
+      "path": "periphery/RepriseRenderer.sol",
+      "sha256": "fced934aa7c8b059ba12f7b77ac07e466167c92562a31aa08f6027b4906c6fa8",
+      "bytes": 37641,
+      "matches_frozen": true
+    },
+    {
+      "path": "scores/ScoreRenderer.sol",
+      "sha256": "b8bcb50c1165fdab2b8ce5292d553ffbe532cd6eb3d6068d5fd6035f360cc7b2",
+      "bytes": 16761,
+      "matches_frozen": true
+    }
+  ]
+}

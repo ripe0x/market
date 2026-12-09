@@ -2,7 +2,7 @@
 
 Market `1.0.0` is the first canonical release and has not been publicly deployed. The current candidate adds native Income and Rate permission NFTs and explicitly accepted activation fee terms. Its complete build, full local regression suite, lifecycle and deployment simulations, and exact invocation evidence verification are recorded for the frozen source below.
 
-The current task is renewed design confirmation and a full internal review before deployment preparation, at the owner's explicit request. [INTERNAL-REVIEW.md](INTERNAL-REVIEW.md) tracks that separate review. Earlier test counts and narrower source reviews are supporting evidence and do not imply that this renewed review or design confirmation is complete.
+The renewed full internal source review is complete, at the owner's explicit request. [INTERNAL-REVIEW.md](INTERNAL-REVIEW.md) records its recommendations, standards decision, tweet comparison and material tradeoffs. The three separate passes found no confirmed implementation defect within their declared scope. Owner design confirmation remains open and precedes deployment preparation. Earlier test counts remain supporting execution evidence and are not presented as another test run.
 
 The Income permission collects assigned credits and available capital while preserving existing beneficiary claims. The Rate permission changes only the default offered to future NFT accounts, within the immutable zero through 100 basis point limit. Existing accounts retain their accepted terms. Both permissions are ordinary Market rights, issued once to fixed initial owners during deployment setup and listed only by their holders. See [FEE_RIGHTS.md](FEE_RIGHTS.md).
 
@@ -52,7 +52,15 @@ The [runtime comparison](verification/native-fee-rights/runtime-comparison.json)
 
 [REPRODUCIBILITY.md](REPRODUCIBILITY.md) explains the complete compiler archives and exact verification. The current record verifies the complete Forge build and its archived inputs. A separate native Solidity standard JSON replay has not been run for this candidate; an earlier snapshot's replay does not cover it.
 
-## Independent source reviews
+## Renewed full internal review
+
+The [December 9 full review](reviews/2026-12-09-full/README.md) is separate from the narrower native fee reviews below. Architecture, defensive correctness and economics reviewers each read all 32 canonical contracts and formed independent source models. Their inventories distinguish complete reading from selected supporting material and inventory only entries. Root verified the canonical source hashes against the published implementation, checked official standards and adjudicated the full reports.
+
+No confirmed implementation defect, new required test gate or production correction was identified. The recommendation is to retain the current architecture while explicitly confirming lifetime accepted fees and separate Income and Rate ownership. Documentation now explains that earlier low fees can persist in long lived accounts and that bid capacity counts purchases, not guaranteed distinct holdings. ERC721 remains the current ownership standard; quantity and ERC7513 profiles remain separate future design work.
+
+No source, test, script, dependency or compiler configuration change accompanied this review. No executable test was rerun merely to repeat the existing count. [Source verification](reviews/2026-12-09-full/source-verification.json), [adjudication](reviews/2026-12-09-full/adjudication.json) and unmodified independent reports preserve the evidence and limits. These internal AI source reviews do not replace an external audit or establish public chain behavior.
+
+## Earlier independent fee source reviews
 
 Two separate AI source reviews cover the native fee permission change and its relevant existing accounting and authority paths. Neither reviewer compiled, ran the final suite, simulated transactions or used a public chain. Execution results are recorded separately above.
 
