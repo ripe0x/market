@@ -45,6 +45,26 @@ contract Deploy is Script {
     bytes32 public constant SALT = keccak256("market.actions.1.0.0");
     uint16 public constant NFT_FEE_BPS = 100;
 
+    struct Artifacts {
+        bytes structuralMetadata;
+        bytes artwork;
+        bytes renderer;
+        bytes actionKernelDeployer;
+        bytes offerKernelDeployer;
+        bytes seriesKernelDeployer;
+        bytes market;
+        bytes feeRights;
+        bytes delivery;
+        bytes bids;
+        bytes reserved;
+        bytes mintSeriesModule;
+        bytes licenseSeriesModule;
+        bytes profiledAction;
+        bytes actionAccount;
+        bytes offerAccount;
+        bytes seriesAccount;
+    }
+
     struct Release {
         RepriseRenderer artwork;
         ActionsRenderer renderer;
@@ -64,6 +84,8 @@ contract Deploy is Script {
         bool initializedFeeRights;
     }
 
+    error ArtifactMismatch(string artifact, bytes32 expected, bytes32 actual);
+
     event ReleaseManifest(uint256 indexed chainId, address indexed market, string sourceRevision, string manifest);
 
     function run() external returns (Release memory) {
@@ -82,69 +104,50 @@ contract Deploy is Script {
         return _run(incomeOwner, rateOwner, sourceRevision);
     }
 
-    /// @notice Predict the CREATE2 components. The permission accounts use Market's
-    /// creation nonce and are read after initialization; this view does not predict them.
-    function addresses(address incomeOwner, address rateOwner) public pure returns (Release memory r) {
+    /// @notice Predict the CREATE2 components from the exact compiled artifacts.
+    /// The permission accounts use Market's creation nonce and are read after
+    /// initialization; this view does not predict them.
+    function addresses(address incomeOwner, address rateOwner) public view returns (Release memory r) {
+        Artifacts memory a = _loadArtifacts();
+        return _addresses(a, incomeOwner, rateOwner);
+    }
+
+    function _addresses(Artifacts memory a, address incomeOwner, address rateOwner)
+        private
+        pure
+        returns (Release memory r)
+    {
         require(incomeOwner != address(0) && rateOwner != address(0), "zero permission owner");
-        r.structuralMetadata = StructuralMetadata(_at(type(StructuralMetadata).creationCode));
-        r.artwork = RepriseRenderer(_at(type(RepriseRenderer).creationCode));
-        r.renderer =
-            ActionsRenderer(_at(abi.encodePacked(type(ActionsRenderer).creationCode, abi.encode(address(r.artwork)))));
-        r.actionKernelDeployer = ActionKernelDeployer(_at(type(ActionKernelDeployer).creationCode));
-        r.offerKernelDeployer = OfferKernelDeployer(_at(type(OfferKernelDeployer).creationCode));
-        r.seriesKernelDeployer = SeriesKernelDeployer(_at(type(SeriesKernelDeployer).creationCode));
+        r.structuralMetadata = StructuralMetadata(_at(a.structuralMetadata, ""));
+        r.artwork = RepriseRenderer(_at(a.artwork, ""));
+        r.renderer = ActionsRenderer(_at(a.renderer, abi.encode(address(r.artwork))));
+        r.actionKernelDeployer = ActionKernelDeployer(_at(a.actionKernelDeployer, ""));
+        r.offerKernelDeployer = OfferKernelDeployer(_at(a.offerKernelDeployer, ""));
+        r.seriesKernelDeployer = SeriesKernelDeployer(_at(a.seriesKernelDeployer, ""));
         r.market = Market(
             _at(
-                abi.encodePacked(
-                    type(Market).creationCode,
-                    abi.encode(
-                        address(r.renderer),
-                        address(r.structuralMetadata),
-                        address(r.actionKernelDeployer),
-                        address(r.offerKernelDeployer),
-                        address(r.seriesKernelDeployer)
-                    )
+                a.market,
+                abi.encode(
+                    address(r.renderer),
+                    address(r.structuralMetadata),
+                    address(r.actionKernelDeployer),
+                    address(r.offerKernelDeployer),
+                    address(r.seriesKernelDeployer)
                 )
             )
         );
-        r.feeRights = NFTFeeRights(
-            _at(
-                abi.encodePacked(
-                    type(NFTFeeRights).creationCode,
-                    abi.encode(IMarket(address(r.market)), NFT_FEE_BPS, incomeOwner, rateOwner)
-                )
-            )
-        );
+        r.feeRights =
+            NFTFeeRights(_at(a.feeRights, abi.encode(IMarket(address(r.market)), NFT_FEE_BPS, incomeOwner, rateOwner)));
         r.delivery = NFTDeliveryAction(
-            _at(
-                abi.encodePacked(
-                    type(NFTDeliveryAction).creationCode,
-                    abi.encode(IMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)))
-                )
-            )
+            _at(a.delivery, abi.encode(IMarket(address(r.market)), INFTFeePolicy(address(r.feeRights))))
         );
-        r.bids = NFTBidOffer(
-            _at(
-                abi.encodePacked(
-                    type(NFTBidOffer).creationCode,
-                    abi.encode(IOfferMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)))
-                )
-            )
-        );
-        r.reserved = ReservedAction(
-            _at(abi.encodePacked(type(ReservedAction).creationCode, abi.encode(IMarket(address(r.market)))))
-        );
-        r.mintSeriesModule = ReservedMintSeries(
-            _at(abi.encodePacked(type(ReservedMintSeries).creationCode, abi.encode(ISeriesMarket(address(r.market)))))
-        );
-        r.licenseSeriesModule = ReusableLicenseSeries(
-            _at(
-                abi.encodePacked(type(ReusableLicenseSeries).creationCode, abi.encode(ISeriesMarket(address(r.market))))
-            )
-        );
-        r.profiledAction = ProfiledAction(
-            _at(abi.encodePacked(type(ProfiledAction).creationCode, abi.encode(IMarket(address(r.market)))))
-        );
+        r.bids =
+            NFTBidOffer(_at(a.bids, abi.encode(IOfferMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)))));
+        r.reserved = ReservedAction(_at(a.reserved, abi.encode(IMarket(address(r.market)))));
+        r.mintSeriesModule = ReservedMintSeries(_at(a.mintSeriesModule, abi.encode(ISeriesMarket(address(r.market)))));
+        r.licenseSeriesModule =
+            ReusableLicenseSeries(_at(a.licenseSeriesModule, abi.encode(ISeriesMarket(address(r.market)))));
+        r.profiledAction = ProfiledAction(_at(a.profiledAction, abi.encode(IMarket(address(r.market)))));
     }
 
     function _run(address incomeOwner, address rateOwner, string memory sourceRevision)
@@ -152,45 +155,48 @@ contract Deploy is Script {
         returns (Release memory r)
     {
         _requireRevision(sourceRevision);
-        r = addresses(incomeOwner, rateOwner);
+        Artifacts memory a = _loadArtifacts();
+        r = _addresses(a, incomeOwner, rateOwner);
         vm.startBroadcast();
-        if (address(r.structuralMetadata).code.length == 0) new StructuralMetadata{salt: SALT}();
-        if (address(r.artwork).code.length == 0) new RepriseRenderer{salt: SALT}();
-        if (address(r.renderer).code.length == 0) new ActionsRenderer{salt: SALT}(address(r.artwork));
-        if (address(r.actionKernelDeployer).code.length == 0) new ActionKernelDeployer{salt: SALT}();
-        if (address(r.offerKernelDeployer).code.length == 0) new OfferKernelDeployer{salt: SALT}();
-        if (address(r.seriesKernelDeployer).code.length == 0) new SeriesKernelDeployer{salt: SALT}();
-        if (address(r.market).code.length == 0) {
-            new Market{salt: SALT}(
+        _deployArtifact(address(r.structuralMetadata), a.structuralMetadata, "");
+        _deployArtifact(address(r.artwork), a.artwork, "");
+        _deployArtifact(address(r.renderer), a.renderer, abi.encode(address(r.artwork)));
+        _deployArtifact(address(r.actionKernelDeployer), a.actionKernelDeployer, "");
+        _deployArtifact(address(r.offerKernelDeployer), a.offerKernelDeployer, "");
+        _deployArtifact(address(r.seriesKernelDeployer), a.seriesKernelDeployer, "");
+        _deployArtifact(
+            address(r.market),
+            a.market,
+            abi.encode(
                 address(r.renderer),
                 address(r.structuralMetadata),
                 address(r.actionKernelDeployer),
                 address(r.offerKernelDeployer),
                 address(r.seriesKernelDeployer)
-            );
-        }
-        if (address(r.feeRights).code.length == 0) {
-            new NFTFeeRights{salt: SALT}(IMarket(address(r.market)), NFT_FEE_BPS, incomeOwner, rateOwner);
-        }
+            )
+        );
+        _deployArtifact(
+            address(r.feeRights),
+            a.feeRights,
+            abi.encode(IMarket(address(r.market)), NFT_FEE_BPS, incomeOwner, rateOwner)
+        );
         if (!r.feeRights.initialized()) {
             r.feeRightsInitializationNonce = vm.getNonce(address(r.market));
             r.feeRights.initialize();
             r.initializedFeeRights = true;
         }
-        if (address(r.delivery).code.length == 0) {
-            new NFTDeliveryAction{salt: SALT}(IMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)));
-        }
-        if (address(r.bids).code.length == 0) {
-            new NFTBidOffer{salt: SALT}(IOfferMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)));
-        }
-        if (address(r.reserved).code.length == 0) new ReservedAction{salt: SALT}(IMarket(address(r.market)));
-        if (address(r.mintSeriesModule).code.length == 0) {
-            new ReservedMintSeries{salt: SALT}(ISeriesMarket(address(r.market)));
-        }
-        if (address(r.licenseSeriesModule).code.length == 0) {
-            new ReusableLicenseSeries{salt: SALT}(ISeriesMarket(address(r.market)));
-        }
-        if (address(r.profiledAction).code.length == 0) new ProfiledAction{salt: SALT}(IMarket(address(r.market)));
+        _deployArtifact(
+            address(r.delivery), a.delivery, abi.encode(IMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)))
+        );
+        _deployArtifact(
+            address(r.bids), a.bids, abi.encode(IOfferMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)))
+        );
+        _deployArtifact(address(r.reserved), a.reserved, abi.encode(IMarket(address(r.market))));
+        _deployArtifact(address(r.mintSeriesModule), a.mintSeriesModule, abi.encode(ISeriesMarket(address(r.market))));
+        _deployArtifact(
+            address(r.licenseSeriesModule), a.licenseSeriesModule, abi.encode(ISeriesMarket(address(r.market)))
+        );
+        _deployArtifact(address(r.profiledAction), a.profiledAction, abi.encode(IMarket(address(r.market))));
         vm.stopBroadcast();
         require(address(r.market).code.length != 0 && address(r.renderer).code.length != 0, "missing core");
         require(address(r.delivery).code.length != 0 && address(r.bids).code.length != 0, "missing NFT modules");
@@ -201,13 +207,16 @@ contract Deploy is Script {
         require(r.market.seriesImplementation().code.length != 0, "missing series implementation");
         require(address(r.market.structuralMetadata()).code.length != 0, "missing structural metadata");
         require(address(r.market.payoutRelay()).code.length != 0, "missing relay");
-        _verifyBindings(r, incomeOwner, rateOwner);
+        _verifyBindings(r, a, incomeOwner, rateOwner);
         string memory manifest = _manifest(r, sourceRevision);
         emit ReleaseManifest(block.chainid, address(r.market), sourceRevision, manifest);
         console.log(manifest);
     }
 
-    function _verifyBindings(Release memory r, address incomeOwner, address rateOwner) private view {
+    function _verifyBindings(Release memory r, Artifacts memory a, address incomeOwner, address rateOwner)
+        private
+        view
+    {
         require(keccak256(bytes(r.market.VERSION())) == keccak256("1.0.0"), "core version");
         require(r.market.supportsInterface(type(IMarket).interfaceId), "core interface");
         require(r.market.supportsInterface(type(IMarketPublic).interfaceId), "public core interface");
@@ -220,18 +229,15 @@ contract Deploy is Script {
         require(address(r.market.structuralMetadata()) == address(r.structuralMetadata), "metadata binding");
         require(address(r.structuralMetadata).codehash == KernelCodehashes.METADATA, "metadata helper codehash");
         require(
-            r.market.implementation()
-                == _kernelAt(type(ActionAccount).creationCode, address(r.actionKernelDeployer), r),
+            r.market.implementation() == _kernelAt(a.actionAccount, address(r.actionKernelDeployer), r),
             "action kernel derivation"
         );
         require(
-            r.market.offerImplementation()
-                == _kernelAt(type(OfferAccount).creationCode, address(r.offerKernelDeployer), r),
+            r.market.offerImplementation() == _kernelAt(a.offerAccount, address(r.offerKernelDeployer), r),
             "offer kernel derivation"
         );
         require(
-            r.market.seriesImplementation()
-                == _kernelAt(type(SeriesAccount).creationCode, address(r.seriesKernelDeployer), r),
+            r.market.seriesImplementation() == _kernelAt(a.seriesAccount, address(r.seriesKernelDeployer), r),
             "series kernel derivation"
         );
         ActionAccount implementation = ActionAccount(payable(r.market.implementation()));
@@ -333,7 +339,7 @@ contract Deploy is Script {
     function _kernelAt(bytes memory creationCode, address deployer, Release memory r) private view returns (address) {
         address relay = address(r.market.payoutRelay());
         bytes32 salt = keccak256(abi.encode(address(r.market), relay));
-        bytes32 initCodeHash = keccak256(abi.encodePacked(creationCode, abi.encode(address(r.market), relay)));
+        bytes32 initCodeHash = keccak256(_initCode(creationCode, abi.encode(address(r.market), relay)));
         return vm.computeCreate2Address(salt, initCodeHash, deployer);
     }
 
@@ -534,8 +540,115 @@ contract Deploy is Script {
         return string(data);
     }
 
-    function _at(bytes memory initCode) private pure returns (address) {
-        return vm.computeCreate2Address(SALT, keccak256(initCode));
+    /// @dev Keep production imports so focused builds emit all selected artifacts.
+    /// Creation-code Keccak-256 pins come from the authoritative 92-source native
+    /// output for source 767e573896cd13cc3c125768126e58ff5791c345, exact Solc
+    /// 0.8.30+commit.73712a01, Prague, via IR and optimizer 200. Native output SHA-256:
+    /// a7a7d1a0ea6dd0fe434b9c9cd0373ca3d1d7c8df7e637553ed0eb2b06aecb44f
+    /// This script is excluded from that production graph, avoiding a hash cycle.
+    /// Capture and validate once before any broadcast. The release runner also
+    /// checks complete artifacts against native output before and after execution.
+    function _loadArtifacts() private view returns (Artifacts memory a) {
+        a.structuralMetadata = _loadArtifact(
+            "contracts/metadata/StructuralMetadata.sol:StructuralMetadata",
+            0xf8dbb49ee7341037dcc02c7715fa6aafae0f0a402a6b0e8085ad44987ec4c422
+        );
+        a.artwork = _loadArtifact(
+            "periphery/RepriseRenderer.sol:RepriseRenderer",
+            0x9e7f57fdf40ae4c807299c523f59cff0a2583677f6a958a0de4beda5c0bcdb87
+        );
+        a.renderer = _loadArtifact(
+            "contracts/metadata/ActionsRenderer.sol:ActionsRenderer",
+            0x6bb29de74ec9119433eea436c7161b6794416c9f9dbe3104b5f3ea5eb17acf94
+        );
+        a.actionKernelDeployer = _loadArtifact(
+            "contracts/deployment/ActionKernelDeployer.sol:ActionKernelDeployer",
+            0xdc04e35c49fefa5546db5d2c9b2480514749fc9416e594a6fbcfcaa725f0e833
+        );
+        a.offerKernelDeployer = _loadArtifact(
+            "contracts/deployment/OfferKernelDeployer.sol:OfferKernelDeployer",
+            0xec3e5703cc86e6cf8193d761336b49b6954b691b56916fa9f80617be42c642f7
+        );
+        a.seriesKernelDeployer = _loadArtifact(
+            "contracts/deployment/SeriesKernelDeployer.sol:SeriesKernelDeployer",
+            0x896bd2a5400170007d781a8a57d576b3dad1f3058cd8fe559ffa417e97cd86d4
+        );
+        a.market = _loadArtifact(
+            "contracts/Market.sol:Market", 0x281de4e51ee9010a0d70f12e92f9bf76c2e06c8ea0a8795e1b05cae9d980a188
+        );
+        a.feeRights = _loadArtifact(
+            "contracts/actions/NFTFeeRights.sol:NFTFeeRights",
+            0xaea4609b4853018865ffa1e962a8b2a4e592bba74efe6b72467e06543f416db3
+        );
+        a.delivery = _loadArtifact(
+            "contracts/actions/NFTDeliveryAction.sol:NFTDeliveryAction",
+            0x4c6bc5ffa4ff3deaea4567412990e3573fc407c0ef4c1de81a7b80f320d07ec1
+        );
+        a.bids = _loadArtifact(
+            "contracts/offers/NFTBidOffer.sol:NFTBidOffer",
+            0x3b8d050babf44571710f516a87890ea4f164f9275a5d1d9bbcf8e31252f11aaa
+        );
+        a.reserved = _loadArtifact(
+            "contracts/actions/ReservedAction.sol:ReservedAction",
+            0x0ad529f858584b2afd8eb4b725483b2010500d87d4f4d56f6dcf8f352fac5365
+        );
+        a.mintSeriesModule = _loadArtifact(
+            "contracts/series/ReservedMintSeries.sol:ReservedMintSeries",
+            0x7a23336f5b4618e51e8a520e7e3ba649bc7303553ab2641cc436688ec39d4ca7
+        );
+        a.licenseSeriesModule = _loadArtifact(
+            "contracts/series/ReusableLicenseSeries.sol:ReusableLicenseSeries",
+            0x58616890920a58700a13df65f2040e06e2a26f585664f112ab71a08a1678a3f5
+        );
+        a.profiledAction = _loadArtifact(
+            "contracts/execution/ProfiledAction.sol:ProfiledAction",
+            0x4b9af7026f43d9f197a6e02081afe52cb07b56372e677a962c86351644938a23
+        );
+        a.actionAccount = _loadArtifact(
+            "contracts/ActionAccount.sol:ActionAccount",
+            0x7900acf82d3fa56ea6362fffdacbe5c4b10cbc87afeadb4037a2c77f8145eda1
+        );
+        a.offerAccount = _loadArtifact(
+            "contracts/OfferAccount.sol:OfferAccount",
+            0x6279f69b4540d8f3e76b4420deb5e270809978d454a7bce1f0ef6892fefe519d
+        );
+        a.seriesAccount = _loadArtifact(
+            "contracts/SeriesAccount.sol:SeriesAccount",
+            0xf32e419e33a2723f87766613cd87054b2c104a535c3201c0596e20efd192451c
+        );
+    }
+
+    function _loadArtifact(string memory artifact, bytes32 expected) private view returns (bytes memory creationCode) {
+        creationCode = vm.getCode(artifact);
+        bytes32 actual = keccak256(creationCode);
+        if (creationCode.length == 0 || actual != expected) revert ArtifactMismatch(artifact, expected, actual);
+    }
+
+    function _initCode(bytes memory creationCode, bytes memory arguments) private pure returns (bytes memory) {
+        return abi.encodePacked(creationCode, arguments);
+    }
+
+    function _at(bytes memory creationCode, bytes memory arguments) private pure returns (address) {
+        return vm.computeCreate2Address(SALT, keccak256(_initCode(creationCode, arguments)));
+    }
+
+    /// @dev Ordinary CREATE2 stays at startBroadcast's call depth, preserving
+    /// Foundry's standard factory route, real constructors and nested deployments.
+    function _deployArtifact(address expected, bytes memory creationCode, bytes memory arguments) private {
+        if (expected.code.length != 0) return;
+        bytes memory initCode = _initCode(creationCode, arguments);
+        bytes32 salt = SALT;
+        require(vm.computeCreate2Address(salt, keccak256(initCode)) == expected, "artifact address changed");
+        address deployed;
+        assembly ("memory-safe") {
+            deployed := create2(0, add(initCode, 0x20), mload(initCode), salt)
+            if iszero(deployed) {
+                let output := mload(0x40)
+                returndatacopy(output, 0, returndatasize())
+                revert(output, returndatasize())
+            }
+        }
+        require(deployed == expected, "deployment address mismatch");
     }
 
     function _requireRevision(string memory revision) private pure {
