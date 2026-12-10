@@ -22,7 +22,7 @@ Matching CREATE2 component addresses on Ethereum and Base requires identical fac
 
 ## Reproducible local verification
 
-Use Foundry 1.10.1, exact native Solidity `0.8.30+commit.73712a01` and the unchanged compiler settings recorded in [STATUS.md](STATUS.md). Initialize the pinned submodules and retain the frozen Solidity source at `31c7f97730269fde302564a1242d4268bf3dc792`. Later evidence or documentation commits do not change that compiled source identity.
+Use Foundry 1.10.1, exact native Solidity `0.8.30+commit.73712a01` and the unchanged compiler settings recorded in [STATUS.md](STATUS.md). Initialize the pinned submodules and retain the frozen Solidity source at `6ac95f0bb22a9ad11efbec60fc6012dce369eaac`. Later evidence or documentation commits do not change that compiled source identity.
 
 The strict native release graph contains 92 sources and selects 26 release artifacts. Complete nonfork tests use sequential exact-path batches. The three canonical scripts have separate execution records. See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for the native input, schema 2 evidence and artifact checks, and [STATUS.md](STATUS.md) for completed verification on this source.
 
@@ -32,7 +32,7 @@ Set the exact local binary paths. Check the generated kernel and metadata hashes
 MARKET_SOLC=/absolute/path/to/solc-0.8.30
 MARKET_FORGE=/absolute/path/to/foundry-1.10.1/forge
 MARKET_CAST=/absolute/path/to/cast
-MARKET_SOURCE_REVISION=31c7f97730269fde302564a1242d4268bf3dc792
+MARKET_SOURCE_REVISION=6ac95f0bb22a9ad11efbec60fc6012dce369eaac
 
 python3 script/market/kernel_hashes.py --check \
   --forge "$MARKET_FORGE" --cast "$MARKET_CAST" --use "$MARKET_SOLC" --offline
@@ -64,13 +64,13 @@ The recovered release workflow stages exact native compiler artifacts through `M
 The deployment script accepts `MARKET_INCOME_OWNER`, `MARKET_RATE_OWNER` and `MARKET_SOURCE_REVISION` from the environment, or explicit `run(address,address,string)` arguments in that order. The two owners may be the same reviewed address. The fee recipient is derived from the initialized income account. The source revision must be the full lowercase 40 character SHA of the actual clean candidate. It is an input claim, so the operator must verify it against the checkout; validating its format does not prove source provenance.
 
 ```bash
-export MARKET_SOURCE_REVISION=31c7f97730269fde302564a1242d4268bf3dc792
+export MARKET_SOURCE_REVISION=6ac95f0bb22a9ad11efbec60fc6012dce369eaac
 # Set MARKET_INCOME_OWNER and MARKET_RATE_OWNER to the reviewed initial holders.
 "$MARKET_FORGE" script script/market/Deploy.s.sol:Deploy \
   --use "$MARKET_SOLC" --offline --skip test --gas-estimate-multiplier 105
 ```
 
-The signed Foundry 1.10.1 rehearsal on private Osaka Anvil set a **16,455,996 gas** limit for Market creation at the 105% multiplier. The transaction used **13,931,003 gas** and its declared limit left **321,220 gas (1.91%)** below the [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825) cap. The review workflow checks all planned limits and matches the Market address to its unsigned manifest. Repeat the gas-plan check on the approved chain with the chosen owners and signer before broadcast. [Local receipt evidence](verification/erc1155-receipts/signed-local-rehearsal.json)
+The signed Foundry 1.10.1 rehearsal on private Osaka Anvil set a **15,577,082 gas** limit for Market creation at the 105% multiplier. The transaction used **13,962,652 gas** and its declared limit left **1,200,134 gas (7.15%)** below the [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825) cap. The review workflow checks all planned limits and matches the Market address to its unsigned manifest. Repeat the gas-plan check on the approved chain with the chosen owners and signer before broadcast. [Local receipt evidence](verification/v1/signed-local-rehearsal.json)
 
 Without `--broadcast`, Foundry simulates. A local simulation may need the standard CREATE2 factory supplied by the script environment. A public RPC dry run must also use the approved chain and signer, without broadcasting, and must read back every binding. Local simulated addresses and emitted manifests are not public deployment evidence.
 
@@ -85,9 +85,50 @@ python3 script/market/rehearse_local.py \
   --forge "$MARKET_FORGE" --cast "$MARKET_CAST" --anvil "$MARKET_ANVIL"
 ```
 
-The runner starts a private Osaka Anvil node on loopback, chain 31337, with disposable development accounts. It prepares and authenticates the transaction plan using the existing `Deploy.s.sol` and release evidence tool. It sends each zero-value transaction, reads the signed receipt and checks the deployed runtime. After fee-right initialization it reconciles the first nine receipts and regenerates the plan from the partial deployment. The remaining six transactions must match the intended calls. The runner records selected owners, gas fields and live codehash checks. The [signed receipt record](verification/erc1155-receipts/signed-local-rehearsal.json) shows both stages.
+The runner starts a private Osaka Anvil node on loopback, chain 31337, with disposable development accounts. It prepares and authenticates the transaction plan using the existing `Deploy.s.sol` and release evidence tool. It sends each zero-value transaction, reads the signed receipt and checks the deployed runtime. After fee-right initialization it reconciles the first nine receipts and regenerates the plan from the partial deployment. The remaining six transactions must match the intended calls. The runner records selected owners, gas fields and live codehash checks. The [signed receipt record](verification/v1/signed-local-rehearsal.json) shows both stages.
 
 The rehearsal uses local test EOAs. A public run needs its own production signer and owner-wallet checks, public transaction confirmations, and receipt and explorer readbacks as described below.
+
+## Public rehearsals
+
+The first-party acceptance surface is [defined in PURPOSE.md](PURPOSE.md#proposed-v1-launch-surface). Verify the two fee permissions, the reserved operation, escrowed NFT delivery and the fixed-maker bid on the candidate actually deployed. Keep fixture setup separate from canonical deployment.
+
+Public setup requires the reviewed revision on up-to-date `main`, the `ripe0x` signer address, both initial fee-right holders, applicable chain ID, and the allowed gas and asset budgets. Check the wallet owners can both receive and operate their ERC1155 permission before requesting the initialization transaction. For contract owners, include the actual receiver, ownership and authority configuration in that check. Verify the CREATE2 factory runtime and candidate addresses at the pinned preflight block. Recheck occupancy, sender nonce and gas on the chosen chain immediately before an authorized action.
+
+Use the same source-qualified Deploy entrypoint and independently verified native artifacts in the public dry run. The following uses the Sepolia gateway and an explicit sender. Supply reviewed public addresses and a Foundry configuration that grants read access to the verified artifact directory as in the review workflow.
+
+```bash
+MARKET_RPC=https://sepolia.gateway.tenderly.co
+test "$("$MARKET_CAST" chain-id --rpc-url "$MARKET_RPC")" = 11155111
+MARKET_NATIVE_ARTIFACT_DIR="$MARKET_RELEASE_DIR/artifacts" \
+  "$MARKET_FORGE" script --root "$PWD" script/market/Deploy.s.sol:Deploy \
+  --sig 'run(address,address,string)' "$MARKET_INCOME_OWNER" "$MARKET_RATE_OWNER" "$MARKET_SOURCE_REVISION" \
+  --use "$MARKET_SOLC" --offline --skip test --no-dynamic-test-linking \
+  --gas-estimate-multiplier 105 --rpc-url "$MARKET_RPC" --sender "$MARKET_SIGNER"
+```
+
+Preserve the dry-run plan, manifest and artifact comparison. Decode each pending transaction and compare the actual initcode, salt, constructor arguments, dependencies and native value. Bring a single intended transaction for approval and verify its receipt and live post-state before the next one. If the plan differs from expected state, reconcile confirmed receipts and regenerate the pending suffix. The local gas plan is evidence for its own fixture and can differ from a fresh public estimate.
+
+Acceptance checks after a Sepolia deployment:
+
+1. Check both fee-right holder addresses, default of 100 bps, Market bindings and exact live code. Exercise both permissions using the intended wallet paths. Use the rate snapshot sequence below and restore the intended test rate after both activations.
+2. From a collection and token ID, locate the escrowed delivery right. Settle an exact ask and verify ERC721 ownership, seller and fee credits, and withdrawal recipients. Exercise a cancellation before launch promotion and verify collateral returns to the holder entitled at close.
+3. Fill a fixed-maker bid from the NFT's subject. Check the fixed recipient owns the NFT, seller and protocol proceeds are exact, unused funding returns to the maker, and the optional receipt route can mint once.
+4. Use the independent switchboard consumer from only the target and resource key, desired setting and spend/time bounds. Check the target's grant is consumed and the setting changed, the issuer's proceeds are exact and the receipt belongs to the executing contract. Test the failure and recovery cases on a private fork where they do not consume public budget.
+5. Compare deployed runtime, role and manifest readbacks to the exact artifact records. Record the explorer verification links and reconcile all deposits, credits and withdrawals.
+
+Use these proposed acceptance amounts for controlled fixtures. They are the expected credits and result before gas. The fixture operator must confirm the royalty rate and asset IDs before using them.
+
+| Flow | Sepolia acceptance | Proposed mainnet canary |
+| --- | --- | --- |
+| NFT delivery | 0.002 ETH ask, 0.0021 paid. At a 5% royalty and the committed 100 bps fee, the seller receives 0.00188 ETH, royalty gets 0.00010, Income gets 0.00002, buyer recovers 0.00010. The delivered NFT reaches the selected recipient. | Same price and payment with a zero-royalty controlled NFT. The seller receives 0.00198 ETH, Income 0.00002, buyer 0.00010. |
+| Fixed NFT bid | 0.0025 ETH funded, 0.002 fills. At a 5% royalty and 50 bps saved fee, the seller receives 0.00189 ETH, royalty 0.00010, Income 0.00001. The maker recovers 0.00050 and the fixed recipient receives the NFT. | Same funding and fill with a zero-royalty controlled NFT and the 100 bps default. The seller receives 0.00198 ETH, Income 0.00002, and the maker recovers 0.00050. |
+| Reserved operation | 0.001 ETH ask plus 0.00050 ETH exercise, with zero required target payment. The issuer receives 0.00150 ETH and the consumer verifies the requested change. | Same amounts and postcondition. |
+| Protocol rights | Lower the default to 50 bps after the delivery activation, then restore 100 after the bid activation. Confirm the delivery retains 100 and the bid retains 50. The Income holder collects exactly 0.00003 ETH from those two sources. | Read and authenticate the Rate right with the 100 bps default. The Income holder collects exactly 0.00004 ETH from those two sources. |
+
+The three mainnet actions would send 0.0061 ETH in total before gas. Propose a 0.01 ETH cap on the team's asset exposure for those controlled actions, subject to owner approval and a separate fee ceiling. Use accounts and test assets under the approved operators' control. If another participant changes the available terms or expected state, read back the new state before relying on the scenario.
+
+For mainnet use `https://mainnet.gateway.tenderly.co` and chain 1. Recreate address, gas and transaction evidence on that chain. The canary budget applies to the team's own actions because the contracts are open to third parties. Confirm the proposed asset movements and a separate transaction fee ceiling before requesting the first mainnet transaction. Publish the verified manifest after onchain acceptance and keep legacy exits available when clients switch generations.
 
 ## Required readbacks
 

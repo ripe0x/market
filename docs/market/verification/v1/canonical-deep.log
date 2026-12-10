@@ -1,0 +1,78 @@
+No files changed, compilation skipped
+
+Ran 1 test for test/market/Invariant.t.sol:InvariantTest
+[PASS] invariantAccountingAndAuthorityMatchIndependentModel() (runs: 1000, calls: 128000, reverts: 0)
+
+╭--------------------+------------------+-------+---------+----------╮
+| Contract           | Selector         | Calls | Reverts | Discards |
++====================================================================+
+| AccountingSequence | allocateCredit   | 16115 | 0       | 0        |
+|--------------------+------------------+-------+---------+----------|
+| AccountingSequence | close            | 15836 | 0       | 0        |
+|--------------------+------------------+-------+---------+----------|
+| AccountingSequence | donate           | 16343 | 0       | 0        |
+|--------------------+------------------+-------+---------+----------|
+| AccountingSequence | listAndBuy       | 15896 | 0       | 0        |
+|--------------------+------------------+-------+---------+----------|
+| AccountingSequence | partialExecution | 15924 | 0       | 0        |
+|--------------------+------------------+-------+---------+----------|
+| AccountingSequence | recover          | 15780 | 0       | 0        |
+|--------------------+------------------+-------+---------+----------|
+| AccountingSequence | transfer         | 16062 | 0       | 0        |
+|--------------------+------------------+-------+---------+----------|
+| AccountingSequence | withdrawCredit   | 16044 | 0       | 0        |
+╰--------------------+------------------+-------+---------+----------╯
+
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 10.92s (10.92s CPU time)
+
+Ran 1 test for test/market/OfferInvariant.t.sol:OfferInvariantTest
+[PASS] invariantOfferAccountingAndLifecycleMatchIndependentModel() (runs: 1000, calls: 128000, reverts: 0)
+
+╭-------------------------+-----------------+-------+---------+----------╮
+| Contract                | Selector        | Calls | Reverts | Discards |
++========================================================================+
+| OfferAccountingSequence | claimReceipt    | 18011 | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | close           | 18312 | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | fill            | 18246 | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | fund            | 18296 | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | recover         | 18365 | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | transferReceipt | 18357 | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | withdrawCredit  | 18413 | 0       | 0        |
+╰-------------------------+-----------------+-------+---------+----------╯
+
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 12.08s (12.08s CPU time)
+
+Ran 1 test for test/market/SeriesInvariant.t.sol:SeriesInvariantTest
+[PASS] invariantUnitsFundsCreditsAndSupplyMatchIndependentModel() (runs: 1000, calls: 128000, reverts: 0)
+
+╭--------------------------+----------------+-------+---------+----------╮
+| Contract                 | Selector       | Calls | Reverts | Discards |
++========================================================================+
+| SeriesAccountingSequence | cancel         | 14213 | 0       | 0        |
+|--------------------------+----------------+-------+---------+----------|
+| SeriesAccountingSequence | claim          | 14287 | 0       | 0        |
+|--------------------------+----------------+-------+---------+----------|
+| SeriesAccountingSequence | donate         | 14313 | 0       | 0        |
+|--------------------------+----------------+-------+---------+----------|
+| SeriesAccountingSequence | execute        | 14285 | 0       | 0        |
+|--------------------------+----------------+-------+---------+----------|
+| SeriesAccountingSequence | expire         | 14232 | 0       | 0        |
+|--------------------------+----------------+-------+---------+----------|
+| SeriesAccountingSequence | listAndBuy     | 13963 | 0       | 0        |
+|--------------------------+----------------+-------+---------+----------|
+| SeriesAccountingSequence | recover        | 14117 | 0       | 0        |
+|--------------------------+----------------+-------+---------+----------|
+| SeriesAccountingSequence | transfer       | 14310 | 0       | 0        |
+|--------------------------+----------------+-------+---------+----------|
+| SeriesAccountingSequence | withdrawCredit | 14280 | 0       | 0        |
+╰--------------------------+----------------+-------+---------+----------╯
+
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 15.21s (15.21s CPU time)
+
+Ran 3 test suites in 15.21s (38.21s CPU time): 3 tests passed, 0 failed, 0 skipped (3 total tests)

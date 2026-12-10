@@ -1,8 +1,12 @@
 # Market local measurements
 
-## Current ERC1155 candidate
+## Current v1 candidate
 
-Current deferred-receipt candidate `31c7f977` has **23,901 Market runtime bytes** with 675 bytes of EIP-170 headroom. Compiler creation code is 25,508 bytes and complete initcode is 25,668 bytes. The signed Osaka rehearsal used 13,931,003 gas for Market creation with a declared limit of 16,455,996 and 321,220 gas of EIP-7825 headroom. [Current candidate evidence](verification/erc1155-receipts/README.md)
+Candidate `6ac95f0` has **24,047 Market runtime bytes** with 529 bytes of EIP-170 headroom. Compiler creation code is 25,654 bytes and complete initcode is 25,814 bytes. Market creation used 13,962,652 gas against a declared limit of 15,577,082 in the Osaka rehearsal. The limit left 1,200,134 gas of EIP-7825 headroom. The previous candidate consumed slightly less gas despite its higher estimate. Use each chain's actual plan for its deployment. [Current candidate evidence](verification/v1/README.md)
+
+## Earlier deferred-receipt measurements
+
+Deferred-receipt candidate `31c7f977` has **23,901 Market runtime bytes** with 675 bytes of EIP-170 headroom. Compiler creation code is 25,508 bytes and complete initcode is 25,668 bytes. The signed Osaka rehearsal used 13,931,003 gas for Market creation with a declared limit of 16,455,996 and 321,220 gas of EIP-7825 headroom. [Current candidate evidence](verification/erc1155-receipts/README.md)
 
 ## Earlier ERC1155 measurements
 

@@ -1,0 +1,45 @@
+batch-01/22: 4 exact source paths
+batch-01: 71 passed, 0 failed, 0 skipped
+batch-02/22: 4 exact source paths
+batch-02: 44 passed, 0 failed, 0 skipped
+batch-03/22: 4 exact source paths
+batch-03: 64 passed, 0 failed, 0 skipped
+batch-04/22: 4 exact source paths
+batch-04: 36 passed, 0 failed, 0 skipped
+batch-05/22: 4 exact source paths
+batch-05: 35 passed, 0 failed, 0 skipped
+batch-06/22: 4 exact source paths
+batch-06: 0 passed, 0 failed, 0 skipped
+batch-07/22: 4 exact source paths
+batch-07: 32 passed, 0 failed, 0 skipped
+batch-08/22: 4 exact source paths
+batch-08: 87 passed, 0 failed, 0 skipped
+batch-09/22: 4 exact source paths
+batch-09: 72 passed, 0 failed, 0 skipped
+batch-10/22: 4 exact source paths
+batch-10: 40 passed, 0 failed, 0 skipped
+batch-11/22: 4 exact source paths
+batch-11: 80 passed, 0 failed, 0 skipped
+batch-12/22: 4 exact source paths
+batch-12: 23 passed, 0 failed, 0 skipped
+batch-13/22: 4 exact source paths
+batch-13: 11 passed, 0 failed, 0 skipped
+batch-14/22: 4 exact source paths
+batch-14: 7 passed, 0 failed, 0 skipped
+batch-15/22: 4 exact source paths
+batch-15: 20 passed, 0 failed, 0 skipped
+batch-16/22: 4 exact source paths
+batch-16: 23 passed, 0 failed, 0 skipped
+batch-17/22: 4 exact source paths
+batch-17: 24 passed, 0 failed, 0 skipped
+batch-18/22: 4 exact source paths
+batch-18: 4 passed, 0 failed, 0 skipped
+batch-19/22: 4 exact source paths
+batch-19: 12 passed, 0 failed, 0 skipped
+batch-20/22: 4 exact source paths
+batch-20: 13 passed, 0 failed, 0 skipped
+batch-21/22: 4 exact source paths
+batch-21: 13 passed, 0 failed, 0 skipped
+batch-22/22: 1 exact source paths
+batch-22: 0 passed, 0 failed, 0 skipped
+Complete: 711 passed across 22 batches; no failures or skipped cases

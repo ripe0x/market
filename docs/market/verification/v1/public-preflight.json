@@ -1,0 +1,99 @@
+{
+  "sourceRevision": "6ac95f0bb22a9ad11efbec60fc6012dce369eaac",
+  "networks": [
+    {
+      "network": "Sepolia",
+      "chainId": 11155111,
+      "rpc": "https://sepolia.gateway.tenderly.co",
+      "block": 12311080,
+      "blockHash": "0xcaba80e302a118785a416f4e00b433953cd9fc84339a8db56a57b3dd465b95c9",
+      "timestamp": 1796933400,
+      "factory": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "factoryRuntimeMatched": true,
+      "components": [
+        {
+          "component": "StructuralMetadata",
+          "address": "0xc603b3bd030ceabf91dbe56a7c5587186568381a",
+          "vacant": true
+        },
+        {
+          "component": "RepriseRenderer",
+          "address": "0xf5b449b49e00661c084ebaa0902f9532030c0716",
+          "vacant": true
+        },
+        {
+          "component": "ActionsRenderer",
+          "address": "0x8a0d3894ee1fbd7acb7d5dd276e5f34be0e2285c",
+          "vacant": true
+        },
+        {
+          "component": "ActionKernelDeployer",
+          "address": "0xb72767e5b4611c82fcdcf1d660ebb3a4cda1788d",
+          "vacant": true
+        },
+        {
+          "component": "OfferKernelDeployer",
+          "address": "0x90e336d243cabf3d413cdae074c9881b5ea5773a",
+          "vacant": true
+        },
+        {
+          "component": "SeriesKernelDeployer",
+          "address": "0x6f1b6597b639b893694c306ee016a06558d35838",
+          "vacant": true
+        },
+        {
+          "component": "Market",
+          "address": "0xca9d0bc994ac38e50dd811237aa204b8f2ac9908",
+          "vacant": true
+        }
+      ]
+    },
+    {
+      "network": "Ethereum",
+      "chainId": 1,
+      "rpc": "https://mainnet.gateway.tenderly.co",
+      "block": 26602101,
+      "blockHash": "0x4c9af3502d0a6cfa4a55e259e5cb5096183b019908f33776eaf887a8f04e9327",
+      "timestamp": 1796933399,
+      "factory": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "factoryRuntimeMatched": true,
+      "components": [
+        {
+          "component": "StructuralMetadata",
+          "address": "0xc603b3bd030ceabf91dbe56a7c5587186568381a",
+          "vacant": true
+        },
+        {
+          "component": "RepriseRenderer",
+          "address": "0xf5b449b49e00661c084ebaa0902f9532030c0716",
+          "vacant": true
+        },
+        {
+          "component": "ActionsRenderer",
+          "address": "0x8a0d3894ee1fbd7acb7d5dd276e5f34be0e2285c",
+          "vacant": true
+        },
+        {
+          "component": "ActionKernelDeployer",
+          "address": "0xb72767e5b4611c82fcdcf1d660ebb3a4cda1788d",
+          "vacant": true
+        },
+        {
+          "component": "OfferKernelDeployer",
+          "address": "0x90e336d243cabf3d413cdae074c9881b5ea5773a",
+          "vacant": true
+        },
+        {
+          "component": "SeriesKernelDeployer",
+          "address": "0x6f1b6597b639b893694c306ee016a06558d35838",
+          "vacant": true
+        },
+        {
+          "component": "Market",
+          "address": "0xca9d0bc994ac38e50dd811237aa204b8f2ac9908",
+          "vacant": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,19 +1,28 @@
 # Market verification status
 
-## Deferred-receipt ERC1155 candidate
+## Market v1 source candidate
 
-December 10, 2026. The current ERC1155 source checkpoint on `codex/market-native-fee-rights` is [`31c7f97730269fde302564a1242d4268bf3dc792`](https://github.com/ripe0x/market/tree/31c7f97730269fde302564a1242d4268bf3dc792), tree `df7376cb5bd47ef7189388bcd62b7ef5fb038ef2`. R42 and D653 move the ordinary offer receipt to a separate maker claim. The final fill completes the NFT delivery and allocates proceeds without invoking the maker's ERC1155 receipt callback. The maker can claim once to a recipient they choose.
+December 10, 2026. Candidate [`6ac95f0bb22a9ad11efbec60fc6012dce369eaac`](https://github.com/ripe0x/market/tree/6ac95f0bb22a9ad11efbec60fc6012dce369eaac), tree `0a77c443bc0ff45f131fd91e33506245b949ec74`, on `codex/market-native-fee-rights`. Both factories require a deadline or holder cancellation for any positive unit refund reserve (D654). Ordinary offers retain the separate optional receipt claim (R42 and D653).
 
-[R41](../../OWNER-REQUIREMENTS.md#fresh-canonical-deployment-2026-12-10) supersedes the December 7 mainnet deployment as the launch target. The accepted canonical graph will be deployed fresh after owner review and separate authorizations.
+Keep the full accepted ERC1155 deployment graph for qualification. The proposed first-party v1 surface is NFT delivery, ordinary bids, reserved operations and the native fee rights. Quantity balances and claims remain native. The quantity and profiled integrations have explicit known-account or known-seller requirements where discovery is incomplete. [Purpose and scope](PURPOSE.md#proposed-v1-launch-surface)
 
 | Check | Result |
 | --- | --- |
-| Focused behavior | **85 passed across 10 suites**, including two real Ethereum collection fork cases at block 26,559,660 and 8,192 offer invariant calls. The new contract-maker regression checks the 1 ETH sale and the 0.25 ETH return before a maker receipt claim. [Test log](verification/erc1155-receipts/focused-tests.log) |
-| Native release graph | 92 compiler sources, 26 source-qualified artifacts, zero compiler errors. Exact input and all 21 address and immutable-bound runtime comparisons passed. Portable input SHA-256 `5f88ddd62034bfabcffe7e8736c03d2ec29120b8167e47e0be7521827b5bc8ef`. [Release build](verification/erc1155-receipts/release-build.json) |
-| Signed local deployment | **15 successful signed receipts** on private Osaka Anvil, with resumption after receipt nine and **21 live runtime hash matches**. Gas cost **0.076442612642841716 simulated ETH**. [Rehearsal record](verification/erc1155-receipts/signed-local-rehearsal.json) |
-| Market capacity | **23,901 runtime bytes**, 675 below EIP-170. Compiler creation bytecode is 25,508 bytes and complete initcode is 25,668 bytes. Market creation used **13,931,003 gas** against a declared **16,455,996** limit, leaving 321,220 gas below the transaction cap. [Evidence bundle](verification/erc1155-receipts/README.md) |
+| Complete nonfork inventory | **711 passed**, including 250 canonical Market tests, across 22 batches. No failures or skips. |
+| Deep canonical invariants | **384,000 handler calls**, 128,000 each across actions, offers and series, with zero reverts. |
+| Canonical fork | Two real-collection cases passed at Ethereum block 26,559,660, exercising Opepen and Azuki against the canonical Market. |
+| Canonical scripts | Local fee lifecycle and cold gas measurement passed. |
+| Build, rendering and signed local deployment | Exact 92-source build and 26 artifacts verified. 15 successful signed deployment receipts, resumption after receipt nine and 21 live runtime matches. Reprise's exact runtime matched all 1,202 golden SVGs. |
+| Market capacity | **24,047 bytes** of runtime with 529 bytes of headroom. Market creation used **13,962,652 gas** against a declared limit of **15,577,082**, 1,200,134 below the cap. |
+| Read-only public preflight | Expected CREATE2 factory matched on both chains and all seven checked signer-independent addresses were vacant in the recorded state. |
 
-The current checkpoint has focused coverage. A complete nonfork inventory, production permission owner and signer selection, external review and an authorized public rehearsal remain release work. The [deployment readiness review](reviews/2026-12-10-erc1155/release-readiness.md) and [owner review](reviews/2026-12-10-erc1155/owner-review.md) describe the earlier ERC1155 baseline and its alignment with [Market's purpose](PURPOSE.md). The receipt claim supersedes the receipt behavior described in those reviews. See [deployment steps](DEPLOYMENT.md) for the current candidate.
+[Verification bundle and asset outcomes](verification/v1/README.md)
+
+The v1 build has local and fork evidence. An independent internal source review found no issue with the new refund guard. Independent qualified human review, approval of the public economic outcomes, the signer and permission wallet selections, signed lifecycle with the public configuration, and separately authorized public deployment remain open. Use the [public release runbook](DEPLOYMENT.md#public-rehearsals). R41 supersedes the December 7 mainnet deployment as the launch target.
+
+## Earlier deferred-receipt candidate
+
+The deferred-receipt checkpoint `31c7f97730269fde302564a1242d4268bf3dc792`, tree `df7376cb5bd47ef7189388bcd62b7ef5fb038ef2`, passed 85 focused tests and its signed local deployment rehearsal. Its artifact sizes and gas figures belong to that checkpoint. [Deferred-receipt evidence](verification/erc1155-receipts/README.md)
 
 ## Earlier ERC1155 baseline
 

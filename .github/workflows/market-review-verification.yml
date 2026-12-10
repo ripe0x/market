@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  MARKET_FROZEN_SOURCE: 31c7f97730269fde302564a1242d4268bf3dc792
+  MARKET_FROZEN_SOURCE: 6ac95f0bb22a9ad11efbec60fc6012dce369eaac
 
 jobs:
   nonfork:

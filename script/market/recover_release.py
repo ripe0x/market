@@ -19,7 +19,7 @@ from pathlib import Path
 
 import release_evidence as evidence
 
-FROZEN = "31c7f97730269fde302564a1242d4268bf3dc792"
+FROZEN = "6ac95f0bb22a9ad11efbec60fc6012dce369eaac"
 TOKEN = re.compile(r'//[^\r\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[A-Za-z_$][A-Za-z0-9_$]*|;')
 OUTPUTS = [
     "abi", "evm.bytecode.object", "evm.bytecode.sourceMap",

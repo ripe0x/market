@@ -1,0 +1,1768 @@
+{
+  "schemaVersion": 2,
+  "kind": "native release graph compilation",
+  "compilationScope": "release-graph",
+  "compilationProducer": "native-solc",
+  "codeGenerationScope": {
+    "*": {
+      "": [
+        "ast"
+      ]
+    },
+    "contracts/ActionAccount.sol": {
+      "ActionAccount": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/Market.sol": {
+      "Market": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/OfferAccount.sol": {
+      "OfferAccount": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/PayoutRelay.sol": {
+      "PayoutRelay": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/SeriesAccount.sol": {
+      "SeriesAccount": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/actions/NFTBidAction.sol": {
+      "NFTBidAction": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/actions/NFTDeliveryAction.sol": {
+      "NFTDeliveryAction": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/actions/NFTFeeRights.sol": {
+      "NFTFeeRights": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/actions/ReservedAction.sol": {
+      "ReservedAction": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/deployment/ActionKernelDeployer.sol": {
+      "ActionKernelDeployer": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/deployment/OfferKernelDeployer.sol": {
+      "OfferKernelDeployer": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/deployment/SeriesKernelDeployer.sol": {
+      "SeriesKernelDeployer": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/execution/ProfiledAction.sol": {
+      "ProfiledAction": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/execution/SharedActionExecutor.sol": {
+      "SharedActionExecutor": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/metadata/ActionsRenderer.sol": {
+      "ActionsRenderer": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/metadata/StructuralMetadata.sol": {
+      "StructuralMetadata": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/offers/NFTBidOffer.sol": {
+      "NFTBidOffer": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/series/ReservedMintSeries.sol": {
+      "ReservedMintSeries": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "contracts/series/ReusableLicenseSeries.sol": {
+      "ReusableLicenseSeries": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "examples/market/LicensedArtworkTarget.sol": {
+      "LicensedArtworkTarget": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "examples/market/ProfiledOperationTarget.sol": {
+      "ProfiledOperationTarget": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "examples/market/ReservedMintTarget.sol": {
+      "ReservedMintTarget": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "examples/market/ReservedSwitchboard.sol": {
+      "ReservedSwitchboard": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "examples/market/ScopedActionWallet.sol": {
+      "ScopedActionWallet": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "periphery/RepriseRenderer.sol": {
+      "RepriseRenderer": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    },
+    "scores/ScoreRenderer.sol": {
+      "ScoreRenderer": [
+        "abi",
+        "evm.bytecode.object",
+        "evm.bytecode.sourceMap",
+        "evm.bytecode.linkReferences",
+        "evm.deployedBytecode.object",
+        "evm.deployedBytecode.sourceMap",
+        "evm.deployedBytecode.linkReferences",
+        "evm.deployedBytecode.immutableReferences",
+        "evm.methodIdentifiers",
+        "metadata"
+      ]
+    }
+  },
+  "releaseVersion": "1.0.0",
+  "sourceRevision": "6ac95f0bb22a9ad11efbec60fc6012dce369eaac",
+  "sourceTree": "0a77c443bc0ff45f131fd91e33506245b949ec74",
+  "compiler": "0.8.30",
+  "compilerVersion": "0.8.30+commit.73712a01",
+  "language": "Solidity",
+  "compilerSettings": {
+    "evmVersion": "prague",
+    "libraries": {},
+    "metadata": {
+      "appendCBOR": true,
+      "bytecodeHash": "ipfs",
+      "useLiteralContent": false
+    },
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "outputSelection": {
+      "*": {
+        "": [
+          "ast"
+        ]
+      },
+      "contracts/ActionAccount.sol": {
+        "ActionAccount": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/Market.sol": {
+        "Market": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/OfferAccount.sol": {
+        "OfferAccount": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/PayoutRelay.sol": {
+        "PayoutRelay": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/SeriesAccount.sol": {
+        "SeriesAccount": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/actions/NFTBidAction.sol": {
+        "NFTBidAction": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/actions/NFTDeliveryAction.sol": {
+        "NFTDeliveryAction": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/actions/NFTFeeRights.sol": {
+        "NFTFeeRights": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/actions/ReservedAction.sol": {
+        "ReservedAction": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/deployment/ActionKernelDeployer.sol": {
+        "ActionKernelDeployer": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/deployment/OfferKernelDeployer.sol": {
+        "OfferKernelDeployer": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/deployment/SeriesKernelDeployer.sol": {
+        "SeriesKernelDeployer": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/execution/ProfiledAction.sol": {
+        "ProfiledAction": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/execution/SharedActionExecutor.sol": {
+        "SharedActionExecutor": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/metadata/ActionsRenderer.sol": {
+        "ActionsRenderer": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/metadata/StructuralMetadata.sol": {
+        "StructuralMetadata": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/offers/NFTBidOffer.sol": {
+        "NFTBidOffer": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/series/ReservedMintSeries.sol": {
+        "ReservedMintSeries": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "contracts/series/ReusableLicenseSeries.sol": {
+        "ReusableLicenseSeries": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "examples/market/LicensedArtworkTarget.sol": {
+        "LicensedArtworkTarget": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "examples/market/ProfiledOperationTarget.sol": {
+        "ProfiledOperationTarget": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "examples/market/ReservedMintTarget.sol": {
+        "ReservedMintTarget": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "examples/market/ReservedSwitchboard.sol": {
+        "ReservedSwitchboard": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "examples/market/ScopedActionWallet.sol": {
+        "ScopedActionWallet": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "periphery/RepriseRenderer.sol": {
+        "RepriseRenderer": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      },
+      "scores/ScoreRenderer.sol": {
+        "ScoreRenderer": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.bytecode.sourceMap",
+          "evm.bytecode.linkReferences",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.sourceMap",
+          "evm.deployedBytecode.linkReferences",
+          "evm.deployedBytecode.immutableReferences",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      }
+    },
+    "remappings": [
+      "forge-std/=lib/forge-std/src/",
+      "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+      "openzeppelin-contracts/=lib/openzeppelin-contracts/"
+    ],
+    "viaIR": true
+  },
+  "dependencyPins": {
+    "lib/forge-std": "f3dae6e6ee381f25eb6a246f7da9b85c91a68219",
+    "lib/openzeppelin-contracts": "cab19933c33c2ad1d4c7a84864a3601dddfd16f3"
+  },
+  "inputArchive": "compiler-input.json.gz",
+  "invocationInputArchive": "invocation-input.json.gz",
+  "portableCompilerInputSha256": "6e1f3aa6b5db60eb8fb86fe307ec0ff513a945fd7bf2c0a52bb61435615ba975",
+  "portableHashFormat": "market-compiler-input-1",
+  "repositorySourceCount": 92,
+  "compilerSourceCount": 92,
+  "sources": {
+    "contracts/ActionAccount.sol": {
+      "compilerInputSha256": "74b88e9d6a482c6dde3760118697ef876ea7bc431980ef36d775166b26489a88",
+      "repositorySha256": "74b88e9d6a482c6dde3760118697ef876ea7bc431980ef36d775166b26489a88",
+      "preprocessed": false
+    },
+    "contracts/ActionMetadata.sol": {
+      "compilerInputSha256": "5ff887ef3061e9ecf5135adba437e4ce4faf5a32936d7ae52088418244a09264",
+      "repositorySha256": "5ff887ef3061e9ecf5135adba437e4ce4faf5a32936d7ae52088418244a09264",
+      "preprocessed": false
+    },
+    "contracts/BoundedCall.sol": {
+      "compilerInputSha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "repositorySha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+      "preprocessed": false
+    },
+    "contracts/IActionModule.sol": {
+      "compilerInputSha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27",
+      "repositorySha256": "5680f2c71096645165a8990492d23f0557736e08de7ef91e22ea8dfc252fcc27",
+      "preprocessed": false
+    },
+    "contracts/IMarket.sol": {
+      "compilerInputSha256": "41d425b566afb3aa358b399e227b06382b71ffedec75e6aeacb9fdffa40ffff1",
+      "repositorySha256": "41d425b566afb3aa358b399e227b06382b71ffedec75e6aeacb9fdffa40ffff1",
+      "preprocessed": false
+    },
+    "contracts/IOfferMarket.sol": {
+      "compilerInputSha256": "52b388f3e7606a53eba374e587610741d71894264fed69d4b41adcd6bab4f723",
+      "repositorySha256": "52b388f3e7606a53eba374e587610741d71894264fed69d4b41adcd6bab4f723",
+      "preprocessed": false
+    },
+    "contracts/IOfferModule.sol": {
+      "compilerInputSha256": "a2e7a24d3c471b2097cc39ae8a621e743bea323612e15ce081c4b2d8f5cbd960",
+      "repositorySha256": "a2e7a24d3c471b2097cc39ae8a621e743bea323612e15ce081c4b2d8f5cbd960",
+      "preprocessed": false
+    },
+    "contracts/ISeriesMarket.sol": {
+      "compilerInputSha256": "026a0f49a144f5d0e4ed6692d7a0d5c441bf96df218d39297471d10aa625e99f",
+      "repositorySha256": "026a0f49a144f5d0e4ed6692d7a0d5c441bf96df218d39297471d10aa625e99f",
+      "preprocessed": false
+    },
+    "contracts/ISeriesModule.sol": {
+      "compilerInputSha256": "addb6d70199e2b7a8109c3884e0e912bb2e608a5ecf6327028442c34a6a133c9",
+      "repositorySha256": "addb6d70199e2b7a8109c3884e0e912bb2e608a5ecf6327028442c34a6a133c9",
+      "preprocessed": false
+    },
+    "contracts/Market.sol": {
+      "compilerInputSha256": "263b96cb0c688136595cbaa739a6fdad20444d197a5fb13c25a26babc308e237",
+      "repositorySha256": "263b96cb0c688136595cbaa739a6fdad20444d197a5fb13c25a26babc308e237",
+      "preprocessed": false
+    },
+    "contracts/MarketTypes.sol": {
+      "compilerInputSha256": "970878a84a8000008623a7d62a3bc6d44b096b23a6c8152a357d333f9b78be1b",
+      "repositorySha256": "970878a84a8000008623a7d62a3bc6d44b096b23a6c8152a357d333f9b78be1b",
+      "preprocessed": false
+    },
+    "contracts/OfferAccount.sol": {
+      "compilerInputSha256": "52ffe6fa237c5c38574061e9a7cc540888f95637518cceedf4faa77d7d6f1c2a",
+      "repositorySha256": "52ffe6fa237c5c38574061e9a7cc540888f95637518cceedf4faa77d7d6f1c2a",
+      "preprocessed": false
+    },
+    "contracts/PayoutRelay.sol": {
+      "compilerInputSha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "repositorySha256": "16d274f7443467a74e855ec775a09a21ef36f2b39f4cca470aafaad9f395fdb3",
+      "preprocessed": false
+    },
+    "contracts/SeriesAccount.sol": {
+      "compilerInputSha256": "60f911b05e260bef76e8a4220bd52c450d9697eefff5df3f84d2adcecef5fd87",
+      "repositorySha256": "60f911b05e260bef76e8a4220bd52c450d9697eefff5df3f84d2adcecef5fd87",
+      "preprocessed": false
+    },
+    "contracts/SeriesTypes.sol": {
+      "compilerInputSha256": "7f9bd8af1b2b5a78cf40a8f2fee69047262a4b18d3ae8ca1067cb114991bf35e",
+      "repositorySha256": "7f9bd8af1b2b5a78cf40a8f2fee69047262a4b18d3ae8ca1067cb114991bf35e",
+      "preprocessed": false
+    },
+    "contracts/TokenTypes.sol": {
+      "compilerInputSha256": "c71bf332b810e31b1c83c61fcc6fbc3161394faad6d60b44d622f990f019c06f",
+      "repositorySha256": "c71bf332b810e31b1c83c61fcc6fbc3161394faad6d60b44d622f990f019c06f",
+      "preprocessed": false
+    },
+    "contracts/actions/ActionBase.sol": {
+      "compilerInputSha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+      "repositorySha256": "d9d6e5d91ba7a75d1701c6120d572dca17eae022cd48e24bf3f25fe425e10675",
+      "preprocessed": false
+    },
+    "contracts/actions/NFTBidAction.sol": {
+      "compilerInputSha256": "c78751ec08d5aab78ac76b2e46741a8c4e280a22ff8d82962f4d9add2d01f288",
+      "repositorySha256": "c78751ec08d5aab78ac76b2e46741a8c4e280a22ff8d82962f4d9add2d01f288",
+      "preprocessed": false
+    },
+    "contracts/actions/NFTDeliveryAction.sol": {
+      "compilerInputSha256": "2137f8dfb427209e30cabc4ee0b10626f7599521d4746878a7d2651c200fef34",
+      "repositorySha256": "2137f8dfb427209e30cabc4ee0b10626f7599521d4746878a7d2651c200fef34",
+      "preprocessed": false
+    },
+    "contracts/actions/NFTFeeRights.sol": {
+      "compilerInputSha256": "ce251bb08d1c3a8d9beaf59543fbb3643a3a01850185d04a8408420edd4595ae",
+      "repositorySha256": "ce251bb08d1c3a8d9beaf59543fbb3643a3a01850185d04a8408420edd4595ae",
+      "preprocessed": false
+    },
+    "contracts/actions/NFTTradeBase.sol": {
+      "compilerInputSha256": "ffcee1d2765ca391f40e51f0cd9249a62169e3c2e40658bb380ce7f2a442cbeb",
+      "repositorySha256": "ffcee1d2765ca391f40e51f0cd9249a62169e3c2e40658bb380ce7f2a442cbeb",
+      "preprocessed": false
+    },
+    "contracts/actions/ReservedAction.sol": {
+      "compilerInputSha256": "7f2f6f904135e845c8b2344b7c3d8002c92c191e0e7b30fb439f2adeb6b86606",
+      "repositorySha256": "7f2f6f904135e845c8b2344b7c3d8002c92c191e0e7b30fb439f2adeb6b86606",
+      "preprocessed": false
+    },
+    "contracts/actions/SeriesBase.sol": {
+      "compilerInputSha256": "70198721f6520a01b72149609dde167801e160cb7d4ceb01a5d48ce41744eb7e",
+      "repositorySha256": "70198721f6520a01b72149609dde167801e160cb7d4ceb01a5d48ce41744eb7e",
+      "preprocessed": false
+    },
+    "contracts/deployment/ActionKernelDeployer.sol": {
+      "compilerInputSha256": "4348259d1a85444552b981394685a3528263f180d30341b6597a470820701cfd",
+      "repositorySha256": "4348259d1a85444552b981394685a3528263f180d30341b6597a470820701cfd",
+      "preprocessed": false
+    },
+    "contracts/deployment/KernelCodehashes.sol": {
+      "compilerInputSha256": "bef604fd750ecb09d73daea6b446f8b3fbd85748f98489af816fbef4556e80e4",
+      "repositorySha256": "bef604fd750ecb09d73daea6b446f8b3fbd85748f98489af816fbef4556e80e4",
+      "preprocessed": false
+    },
+    "contracts/deployment/OfferKernelDeployer.sol": {
+      "compilerInputSha256": "0eb218dab250358ffc69c4b9e0fdd69b7385af02b094b9431bd38258e46d14be",
+      "repositorySha256": "0eb218dab250358ffc69c4b9e0fdd69b7385af02b094b9431bd38258e46d14be",
+      "preprocessed": false
+    },
+    "contracts/deployment/SeriesKernelDeployer.sol": {
+      "compilerInputSha256": "c2ddc5b9a0b0229c99d98d54369358ea9458fc10b060bbda6be82dfeae8cd6e0",
+      "repositorySha256": "c2ddc5b9a0b0229c99d98d54369358ea9458fc10b060bbda6be82dfeae8cd6e0",
+      "preprocessed": false
+    },
+    "contracts/execution/ExecutionProfileTypes.sol": {
+      "compilerInputSha256": "ae5514eb77ce57683eb791e2a969d987607bd9767b863dce8c9bd5721eeffeee",
+      "repositorySha256": "ae5514eb77ce57683eb791e2a969d987607bd9767b863dce8c9bd5721eeffeee",
+      "preprocessed": false
+    },
+    "contracts/execution/IProfiledOperation.sol": {
+      "compilerInputSha256": "ee81ed2ab4a96ef72618d81fce982c1a772b6c48e65b502cee0d470e988fbd44",
+      "repositorySha256": "ee81ed2ab4a96ef72618d81fce982c1a772b6c48e65b502cee0d470e988fbd44",
+      "preprocessed": false
+    },
+    "contracts/execution/ProfiledAction.sol": {
+      "compilerInputSha256": "4cb6cf143d905b3a99b99a1cab4424cd7f162cdf0baea5487c01d98a32fa062e",
+      "repositorySha256": "4cb6cf143d905b3a99b99a1cab4424cd7f162cdf0baea5487c01d98a32fa062e",
+      "preprocessed": false
+    },
+    "contracts/execution/SharedActionExecutor.sol": {
+      "compilerInputSha256": "6f96fbc0ab3e92db53336b990818bb50686b45bce006f968e1071fa1569d8108",
+      "repositorySha256": "6f96fbc0ab3e92db53336b990818bb50686b45bce006f968e1071fa1569d8108",
+      "preprocessed": false
+    },
+    "contracts/interfaces/IAccountMetadata.sol": {
+      "compilerInputSha256": "05df16f467eeacdda9aed4d16f3733d8b24eca77f6f4dc8f3fc46b16ef718ac2",
+      "repositorySha256": "05df16f467eeacdda9aed4d16f3733d8b24eca77f6f4dc8f3fc46b16ef718ac2",
+      "preprocessed": false
+    },
+    "contracts/interfaces/IActionAccount.sol": {
+      "compilerInputSha256": "5a6d62c181dd32e0949b3b810ed9bff18affbb08782261411d20b8646efd109b",
+      "repositorySha256": "5a6d62c181dd32e0949b3b810ed9bff18affbb08782261411d20b8646efd109b",
+      "preprocessed": false
+    },
+    "contracts/interfaces/IMarketPublic.sol": {
+      "compilerInputSha256": "10f2fceb761c08088e5ca757de4fda53ad3fb8dfff7dede5418e7f4371fa586e",
+      "repositorySha256": "10f2fceb761c08088e5ca757de4fda53ad3fb8dfff7dede5418e7f4371fa586e",
+      "preprocessed": false
+    },
+    "contracts/interfaces/INFTBidOffer.sol": {
+      "compilerInputSha256": "7cdb1269f61048e708f9a98fcd6f7fc66177ff3f05b9f1314d5f290798d83e6c",
+      "repositorySha256": "7cdb1269f61048e708f9a98fcd6f7fc66177ff3f05b9f1314d5f290798d83e6c",
+      "preprocessed": false
+    },
+    "contracts/interfaces/INFTFeePolicy.sol": {
+      "compilerInputSha256": "dcc52c45adf3f425b7c2f6e6d4cffbe26a7eff80b205a002bdebca05d0433b42",
+      "repositorySha256": "dcc52c45adf3f425b7c2f6e6d4cffbe26a7eff80b205a002bdebca05d0433b42",
+      "preprocessed": false
+    },
+    "contracts/interfaces/INativeMarketAccount.sol": {
+      "compilerInputSha256": "ac08a008598e161577ba4a7962fdbbd1263eabd76019ebd3e27cc845114c6208",
+      "repositorySha256": "ac08a008598e161577ba4a7962fdbbd1263eabd76019ebd3e27cc845114c6208",
+      "preprocessed": false
+    },
+    "contracts/interfaces/IOfferAccount.sol": {
+      "compilerInputSha256": "d656687ad7b1e1c5ce215e8abdff1accff74d2b2258192397b00e57eb9a88e61",
+      "repositorySha256": "d656687ad7b1e1c5ce215e8abdff1accff74d2b2258192397b00e57eb9a88e61",
+      "preprocessed": false
+    },
+    "contracts/interfaces/ISeriesAccount.sol": {
+      "compilerInputSha256": "48e9a2b7c3038b4c36ad2d35962983202b8312cd6e852eaa4afd8e9912f10e15",
+      "repositorySha256": "48e9a2b7c3038b4c36ad2d35962983202b8312cd6e852eaa4afd8e9912f10e15",
+      "preprocessed": false
+    },
+    "contracts/metadata/ActionsRenderer.sol": {
+      "compilerInputSha256": "2c52571edfd1a74aabe791ef0c5cd70dd04c4138e5a9d05b055dbf7a9ad5e6e6",
+      "repositorySha256": "2c52571edfd1a74aabe791ef0c5cd70dd04c4138e5a9d05b055dbf7a9ad5e6e6",
+      "preprocessed": false
+    },
+    "contracts/metadata/IAddressArtwork.sol": {
+      "compilerInputSha256": "b470ca6cb2ceb30e5360ed22ca85a9ab3d269b3dde50875648277a7772802ea5",
+      "repositorySha256": "b470ca6cb2ceb30e5360ed22ca85a9ab3d269b3dde50875648277a7772802ea5",
+      "preprocessed": false
+    },
+    "contracts/metadata/StructuralMetadata.sol": {
+      "compilerInputSha256": "c31183d080b9cfe609f109c5244d638266d60f0592e5173531eb8ee2e27ee915",
+      "repositorySha256": "c31183d080b9cfe609f109c5244d638266d60f0592e5173531eb8ee2e27ee915",
+      "preprocessed": false
+    },
+    "contracts/nft/NFTTradeEconomics.sol": {
+      "compilerInputSha256": "6afcb33ea747d4433dc8afe239b5b8ab807c47d066efd09f99b49cc13b9a1901",
+      "repositorySha256": "6afcb33ea747d4433dc8afe239b5b8ab807c47d066efd09f99b49cc13b9a1901",
+      "preprocessed": false
+    },
+    "contracts/offers/NFTBidOffer.sol": {
+      "compilerInputSha256": "bc52ca489a6066819eca0c9251a8115c3183472a06e21f36527850a7d9fa832d",
+      "repositorySha256": "bc52ca489a6066819eca0c9251a8115c3183472a06e21f36527850a7d9fa832d",
+      "preprocessed": false
+    },
+    "contracts/offers/OfferBase.sol": {
+      "compilerInputSha256": "a6833d4632269e1af0685cef0cf3aef4886923cb62f9270fbdac51ba48deca8a",
+      "repositorySha256": "a6833d4632269e1af0685cef0cf3aef4886923cb62f9270fbdac51ba48deca8a",
+      "preprocessed": false
+    },
+    "contracts/reservations/IReservedActionConsent.sol": {
+      "compilerInputSha256": "075d91f5d250e668c33fa0399997c8dfea2aaec269f43e0846d148c455923793",
+      "repositorySha256": "075d91f5d250e668c33fa0399997c8dfea2aaec269f43e0846d148c455923793",
+      "preprocessed": false
+    },
+    "contracts/reservations/IReservedActionDiscovery.sol": {
+      "compilerInputSha256": "2e7307a309d5a85c63cd609739d5215f7f6f1e7b38a579d95199ccd00067980e",
+      "repositorySha256": "2e7307a309d5a85c63cd609739d5215f7f6f1e7b38a579d95199ccd00067980e",
+      "preprocessed": false
+    },
+    "contracts/reservations/IReservedActionTarget.sol": {
+      "compilerInputSha256": "1e2f095dfaab1cb2cd44cc594c80ae52eee75fc57f7d4149ff7b08fc9bdeb635",
+      "repositorySha256": "1e2f095dfaab1cb2cd44cc594c80ae52eee75fc57f7d4149ff7b08fc9bdeb635",
+      "preprocessed": false
+    },
+    "contracts/reservations/ReservedActionTarget.sol": {
+      "compilerInputSha256": "38b0cac75af1c377f1730ef5862376154e0fe332723ecee6fed1669a862be2ed",
+      "repositorySha256": "38b0cac75af1c377f1730ef5862376154e0fe332723ecee6fed1669a862be2ed",
+      "preprocessed": false
+    },
+    "contracts/series/ILicensedArtworkTarget.sol": {
+      "compilerInputSha256": "c28723fcbce672fed9b8f1e6c751621fea46ca1d904d5953c48a825c34c4ae3e",
+      "repositorySha256": "c28723fcbce672fed9b8f1e6c751621fea46ca1d904d5953c48a825c34c4ae3e",
+      "preprocessed": false
+    },
+    "contracts/series/IReservedMintTarget.sol": {
+      "compilerInputSha256": "88071f474ee293471866a5f1ab3aeae24f793fc64edba0d8414338404c53c24f",
+      "repositorySha256": "88071f474ee293471866a5f1ab3aeae24f793fc64edba0d8414338404c53c24f",
+      "preprocessed": false
+    },
+    "contracts/series/ReservedMintSeries.sol": {
+      "compilerInputSha256": "f9bcc4f723aa43db7dc13dc59ffc1ae5c9ad39c3fcda99d08e1d7361c8b44fc8",
+      "repositorySha256": "f9bcc4f723aa43db7dc13dc59ffc1ae5c9ad39c3fcda99d08e1d7361c8b44fc8",
+      "preprocessed": false
+    },
+    "contracts/series/ReusableLicenseSeries.sol": {
+      "compilerInputSha256": "cee3cd2b9330936f6ae8e295d14eba1686a59f26cb05d39448d6ba1e1f05d53f",
+      "repositorySha256": "cee3cd2b9330936f6ae8e295d14eba1686a59f26cb05d39448d6ba1e1f05d53f",
+      "preprocessed": false
+    },
+    "examples/market/LicensedArtworkTarget.sol": {
+      "compilerInputSha256": "47c2f6f49032289640f7801be516d589f65602ab2c39fb96d90a7988e65a7e4f",
+      "repositorySha256": "47c2f6f49032289640f7801be516d589f65602ab2c39fb96d90a7988e65a7e4f",
+      "preprocessed": false
+    },
+    "examples/market/ProfiledOperationTarget.sol": {
+      "compilerInputSha256": "1324d8caa30273e87ac2bf0b7d1e7fc3df8b55a5d8571a6bc0cf2017650d2cb3",
+      "repositorySha256": "1324d8caa30273e87ac2bf0b7d1e7fc3df8b55a5d8571a6bc0cf2017650d2cb3",
+      "preprocessed": false
+    },
+    "examples/market/ReservedMintTarget.sol": {
+      "compilerInputSha256": "9145a3460bde218c0b6ac99e64a7ea418b02c30f275075879fdfe85cd328d194",
+      "repositorySha256": "9145a3460bde218c0b6ac99e64a7ea418b02c30f275075879fdfe85cd328d194",
+      "preprocessed": false
+    },
+    "examples/market/ReservedSwitchConsumer.sol": {
+      "compilerInputSha256": "13844bcb97b98615f7f119201a07362d5b329c00e691d70908ea4c2cd02a7c84",
+      "repositorySha256": "13844bcb97b98615f7f119201a07362d5b329c00e691d70908ea4c2cd02a7c84",
+      "preprocessed": false
+    },
+    "examples/market/ReservedSwitchboard.sol": {
+      "compilerInputSha256": "56f5588e302b8dff8f49a89273d6d3788fa0011a1c5314592da09d22f0504b2c",
+      "repositorySha256": "56f5588e302b8dff8f49a89273d6d3788fa0011a1c5314592da09d22f0504b2c",
+      "preprocessed": false
+    },
+    "examples/market/ScopedActionWallet.sol": {
+      "compilerInputSha256": "8e193d8ba0563f90cef7fead663c2339d30e0edeea60791902f009619d546406",
+      "repositorySha256": "8e193d8ba0563f90cef7fead663c2339d30e0edeea60791902f009619d546406",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/interfaces/IERC2981.sol": {
+      "compilerInputSha256": "ea5f52ef580b9cb7c97091fd8164ec3ff211f5bdec359d18191eac4fcf7fcf76",
+      "repositorySha256": "ea5f52ef580b9cb7c97091fd8164ec3ff211f5bdec359d18191eac4fcf7fcf76",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/interfaces/draft-IERC6093.sol": {
+      "compilerInputSha256": "fa7068f56bc180571a6095be6eaef06d51dbe81e30cb128397d993c9599ecc30",
+      "repositorySha256": "fa7068f56bc180571a6095be6eaef06d51dbe81e30cb128397d993c9599ecc30",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/proxy/Clones.sol": {
+      "compilerInputSha256": "06c768a2b794ea59dd6d6c1bfe33cf5098a4a8921aec14cf066576a2bffafce6",
+      "repositorySha256": "06c768a2b794ea59dd6d6c1bfe33cf5098a4a8921aec14cf066576a2bffafce6",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/ERC1155.sol": {
+      "compilerInputSha256": "35ad182b74ce08152cde00fd41226850c635e1b9445f3a9d7b4888f2ba55717e",
+      "repositorySha256": "35ad182b74ce08152cde00fd41226850c635e1b9445f3a9d7b4888f2ba55717e",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/IERC1155.sol": {
+      "compilerInputSha256": "62760e5ca354484140a29dddfa03b576c2e9e3adea6eb021eb28b394c085f3e4",
+      "repositorySha256": "62760e5ca354484140a29dddfa03b576c2e9e3adea6eb021eb28b394c085f3e4",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/IERC1155Receiver.sol": {
+      "compilerInputSha256": "3df310870e0187a59020ea48e910ed2693778b1f758b57b97a47365d74b92af5",
+      "repositorySha256": "3df310870e0187a59020ea48e910ed2693778b1f758b57b97a47365d74b92af5",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/extensions/IERC1155MetadataURI.sol": {
+      "compilerInputSha256": "d5a148ccf8ac24f69f734cb2bcfba55ecc1d24209bf7aaa022cf3bde4bbe274f",
+      "repositorySha256": "d5a148ccf8ac24f69f734cb2bcfba55ecc1d24209bf7aaa022cf3bde4bbe274f",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/utils/ERC1155Holder.sol": {
+      "compilerInputSha256": "ee184c9620ae770a9ccf9d21d1e6fd1177eed668f4e92707b51e9ef36d7c9469",
+      "repositorySha256": "ee184c9620ae770a9ccf9d21d1e6fd1177eed668f4e92707b51e9ef36d7c9469",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC1155/utils/ERC1155Utils.sol": {
+      "compilerInputSha256": "a27abe4f5412746610df6653c88cc9655c3dc59e2bb4a73c9dd381c8e0e9f370",
+      "repositorySha256": "a27abe4f5412746610df6653c88cc9655c3dc59e2bb4a73c9dd381c8e0e9f370",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/ERC721.sol": {
+      "compilerInputSha256": "ef8e2398c78851bd2ec12bc48d923058c557889d5a3d5ee4919c17ff0fb3517e",
+      "repositorySha256": "ef8e2398c78851bd2ec12bc48d923058c557889d5a3d5ee4919c17ff0fb3517e",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721.sol": {
+      "compilerInputSha256": "ff0eb9902bf0ac099205615fac90eacf34fae637571b05aab3ea35dea53d5f17",
+      "repositorySha256": "ff0eb9902bf0ac099205615fac90eacf34fae637571b05aab3ea35dea53d5f17",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721Receiver.sol": {
+      "compilerInputSha256": "eafee3ffdc7cb2fba4bf6bd16fb28f8e5b4679742e81c2ad42a1b1df5c179feb",
+      "repositorySha256": "eafee3ffdc7cb2fba4bf6bd16fb28f8e5b4679742e81c2ad42a1b1df5c179feb",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/extensions/IERC721Metadata.sol": {
+      "compilerInputSha256": "33223782ea652dca413702ce92f9f59d91d758a035065b24bbedb7dc60c63a78",
+      "repositorySha256": "33223782ea652dca413702ce92f9f59d91d758a035065b24bbedb7dc60c63a78",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/token/ERC721/utils/ERC721Utils.sol": {
+      "compilerInputSha256": "b48e95db8c85866c1d88af8e82f346e0d22d24b5aac5b936079d958c72e13b9f",
+      "repositorySha256": "b48e95db8c85866c1d88af8e82f346e0d22d24b5aac5b936079d958c72e13b9f",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Arrays.sol": {
+      "compilerInputSha256": "8e47307eebdf6607015101a2940cc7bf762e1037b55866176c6032d31263ddfc",
+      "repositorySha256": "8e47307eebdf6607015101a2940cc7bf762e1037b55866176c6032d31263ddfc",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Base64.sol": {
+      "compilerInputSha256": "1c143572893f50f04fe8e507d89f9997cd3242102ba4200c8de0803ecbaf8cec",
+      "repositorySha256": "1c143572893f50f04fe8e507d89f9997cd3242102ba4200c8de0803ecbaf8cec",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Bytes.sol": {
+      "compilerInputSha256": "78b01e1da6f6e6aaa8ef97b5d5ed885f638520bfdafb65e813b900a14c9d4eac",
+      "repositorySha256": "78b01e1da6f6e6aaa8ef97b5d5ed885f638520bfdafb65e813b900a14c9d4eac",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Comparators.sol": {
+      "compilerInputSha256": "52fb1c8f57967d42a3214bde4a8a414ab25c2e3a844d00e171ca56487024e009",
+      "repositorySha256": "52fb1c8f57967d42a3214bde4a8a414ab25c2e3a844d00e171ca56487024e009",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Context.sol": {
+      "compilerInputSha256": "847fda5460fee70f56f4200f59b82ae622bb03c79c77e67af010e31b7e2cc5b6",
+      "repositorySha256": "847fda5460fee70f56f4200f59b82ae622bb03c79c77e67af010e31b7e2cc5b6",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Create2.sol": {
+      "compilerInputSha256": "9623aa59745a23a72f313adc5adbf583968bf366a7cbf3fc43c1148d7d2c3c86",
+      "repositorySha256": "9623aa59745a23a72f313adc5adbf583968bf366a7cbf3fc43c1148d7d2c3c86",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Errors.sol": {
+      "compilerInputSha256": "0704b9d6c032cca8512a3bc3f30f49f86f1f03102d2896a3d23e794b82efea66",
+      "repositorySha256": "0704b9d6c032cca8512a3bc3f30f49f86f1f03102d2896a3d23e794b82efea66",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/LowLevelCall.sol": {
+      "compilerInputSha256": "e128cbe9c6c406d5a42c26e4079c0a95b369ce552f2d0c3dfd2fcb836c5708f2",
+      "repositorySha256": "e128cbe9c6c406d5a42c26e4079c0a95b369ce552f2d0c3dfd2fcb836c5708f2",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Panic.sol": {
+      "compilerInputSha256": "270fc8401c1a13fae6a7a4a2dd6e381b95d658896701e51f0d3e2688acab3dec",
+      "repositorySha256": "270fc8401c1a13fae6a7a4a2dd6e381b95d658896701e51f0d3e2688acab3dec",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/SlotDerivation.sol": {
+      "compilerInputSha256": "f8e5f2c672918a21720ce3b5e2637c6366aa0652d085c0478fc0d0d6edb76386",
+      "repositorySha256": "f8e5f2c672918a21720ce3b5e2637c6366aa0652d085c0478fc0d0d6edb76386",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/StorageSlot.sol": {
+      "compilerInputSha256": "75704538dcb223239280c6726d9a31cf769a7816718517c997fc7d63bdb70778",
+      "repositorySha256": "75704538dcb223239280c6726d9a31cf769a7816718517c997fc7d63bdb70778",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Strings.sol": {
+      "compilerInputSha256": "e318709bbe73a7831d64c1351e8bdc43780b245f25191234e361e6ab9b98c67b",
+      "repositorySha256": "e318709bbe73a7831d64c1351e8bdc43780b245f25191234e361e6ab9b98c67b",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/introspection/ERC165.sol": {
+      "compilerInputSha256": "61a2b12c96857aaa35f48aeda67a4281637a42494c0b3795be0ae976aa7b3793",
+      "repositorySha256": "61a2b12c96857aaa35f48aeda67a4281637a42494c0b3795be0ae976aa7b3793",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/introspection/IERC165.sol": {
+      "compilerInputSha256": "9055c2994b37dea1a41b7b7926dcb510f05dbe2540b0aafc5fbee9558fffd0ca",
+      "repositorySha256": "9055c2994b37dea1a41b7b7926dcb510f05dbe2540b0aafc5fbee9558fffd0ca",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/Math.sol": {
+      "compilerInputSha256": "bdfdbe133991c0c78042957ff5cd97167926fcaf6d15664f3835a076cb066457",
+      "repositorySha256": "bdfdbe133991c0c78042957ff5cd97167926fcaf6d15664f3835a076cb066457",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/SafeCast.sol": {
+      "compilerInputSha256": "5779bc848bde39f1ad7bc02b4f708a0040888e0083b1a33f119cd94639350134",
+      "repositorySha256": "5779bc848bde39f1ad7bc02b4f708a0040888e0083b1a33f119cd94639350134",
+      "preprocessed": false
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/SignedMath.sol": {
+      "compilerInputSha256": "1ed50b1056af886752f0fb48a0165d381e69bb4a4b18b893b066dc144a7e08d7",
+      "repositorySha256": "1ed50b1056af886752f0fb48a0165d381e69bb4a4b18b893b066dc144a7e08d7",
+      "preprocessed": false
+    },
+    "periphery/RepriseRenderer.sol": {
+      "compilerInputSha256": "fced934aa7c8b059ba12f7b77ac07e466167c92562a31aa08f6027b4906c6fa8",
+      "repositorySha256": "fced934aa7c8b059ba12f7b77ac07e466167c92562a31aa08f6027b4906c6fa8",
+      "preprocessed": false
+    },
+    "scores/ScoreRenderer.sol": {
+      "compilerInputSha256": "b8bcb50c1165fdab2b8ce5292d553ffbe532cd6eb3d6068d5fd6035f360cc7b2",
+      "repositorySha256": "b8bcb50c1165fdab2b8ce5292d553ffbe532cd6eb3d6068d5fd6035f360cc7b2",
+      "preprocessed": false
+    }
+  },
+  "sourceEdits": {},
+  "abiHashFormat": "market-abi-entries-1",
+  "contracts": {
+    "Market": {
+      "source": "contracts/Market.sol",
+      "creationBytes": 25654,
+      "runtimeTemplateBytes": 24047,
+      "initcodeBytesIncludingArguments": 25814,
+      "creationBytecodeSha256": "1899066fdfd625adaa7add5c3fe353d9c6cacd5bd5b22e85e1e26bc098db387e",
+      "runtimeTemplateSha256": "c1df252f2cab7a41d563d4b4c4e381fd46bd13e94b311d5dc912ccab8d1d6856",
+      "abiSha256": "c1ba6104b254525764aa76fd86c3dcaa0a06317cc3c79c12d56b625ef860ceda"
+    },
+    "ActionAccount": {
+      "source": "contracts/ActionAccount.sol",
+      "creationBytes": 16918,
+      "runtimeTemplateBytes": 16628,
+      "initcodeBytesIncludingArguments": 16982,
+      "creationBytecodeSha256": "3e52e14a4cd5fc9b276877f92d8fc09a111574df3b89eae52887eb38df0a1b80",
+      "runtimeTemplateSha256": "e8d0b265016b6c7915aa6f019cb1c9f9eb214d853a8668a25ca0c18a98c9c8b5",
+      "abiSha256": "3d06321866285a04e15396bd8713360ec51c5b8d6d2d5bcefe048cd0ffcec828"
+    },
+    "OfferAccount": {
+      "source": "contracts/OfferAccount.sol",
+      "creationBytes": 7763,
+      "runtimeTemplateBytes": 7529,
+      "initcodeBytesIncludingArguments": 7827,
+      "creationBytecodeSha256": "1c0260ccb6b8216479428aec6f45280487ac1d68f08bce27e71ad49704fbb787",
+      "runtimeTemplateSha256": "0be528535f66930c5126da36f3a9c3ac4169f76a0fa4701e82f91898512abb83",
+      "abiSha256": "b0ba3e9b48564ab3ea3a992737329b4da7731de27f078d1e7ce39e7bfa0749d3"
+    },
+    "SeriesAccount": {
+      "source": "contracts/SeriesAccount.sol",
+      "creationBytes": 18189,
+      "runtimeTemplateBytes": 17906,
+      "initcodeBytesIncludingArguments": 18253,
+      "creationBytecodeSha256": "052248a9d647669e809457bf3445b7d5440b6a2732a494415ccd35d6e3a17fa2",
+      "runtimeTemplateSha256": "393fe45ebfd40e2c9416c7985fb81531e4602bf0f9a15bad772481347f388787",
+      "abiSha256": "77225bfeec2dc8ebb11ed2239fd57359097a0c696522e12d6cb1d3f0918b73e2"
+    },
+    "StructuralMetadata": {
+      "source": "contracts/metadata/StructuralMetadata.sol",
+      "creationBytes": 11591,
+      "runtimeTemplateBytes": 11565,
+      "initcodeBytesIncludingArguments": 11591,
+      "creationBytecodeSha256": "223f57218b2666c872ceb0af478eca1c7eac85542ee009465e98362a9eb7b21a",
+      "runtimeTemplateSha256": "c9626e9a112a9cd0617d4f23856856d4ff9db1c6510c3398f80da0086cba7029",
+      "abiSha256": "678fbbba1b95b3a421297a4aa4c3956a1ab9015c025eb4e50589df900e6a6555"
+    },
+    "ActionKernelDeployer": {
+      "source": "contracts/deployment/ActionKernelDeployer.sol",
+      "creationBytes": 17231,
+      "runtimeTemplateBytes": 17205,
+      "initcodeBytesIncludingArguments": 17231,
+      "creationBytecodeSha256": "fd565f3c63495f1ec84e696fd9b0793e0194179d67baf97a9a08b48be2811647",
+      "runtimeTemplateSha256": "f999478ac7bf71a030291a6d58e3a3ac1e0f65103e1cb89bdddef026aecf582c",
+      "abiSha256": "9bc314ab69d31174b81fb538b8922cc8c7bbca3d6576ea6994f0dcc3764dc0d9"
+    },
+    "OfferKernelDeployer": {
+      "source": "contracts/deployment/OfferKernelDeployer.sol",
+      "creationBytes": 8076,
+      "runtimeTemplateBytes": 8050,
+      "initcodeBytesIncludingArguments": 8076,
+      "creationBytecodeSha256": "37b649f3a95a05e6f31109bd30bce8f4b7aaf6e4328e899bef37b746157d32f3",
+      "runtimeTemplateSha256": "7da31a34d910d7079094e61206323c5d8d01074156b13e1655cd3a8249776f71",
+      "abiSha256": "9bc314ab69d31174b81fb538b8922cc8c7bbca3d6576ea6994f0dcc3764dc0d9"
+    },
+    "SeriesKernelDeployer": {
+      "source": "contracts/deployment/SeriesKernelDeployer.sol",
+      "creationBytes": 18502,
+      "runtimeTemplateBytes": 18476,
+      "initcodeBytesIncludingArguments": 18502,
+      "creationBytecodeSha256": "bd1c65d22e9e6c83f2f349592edff1f17668794224e6d7eab360e58332e44cf0",
+      "runtimeTemplateSha256": "c9eef66905c5364c33cfb3fb5b7a6f28f433dc39a08f0f9ef62d649eeed8e135",
+      "abiSha256": "9bc314ab69d31174b81fb538b8922cc8c7bbca3d6576ea6994f0dcc3764dc0d9"
+    },
+    "ReservedMintSeries": {
+      "source": "contracts/series/ReservedMintSeries.sol",
+      "creationBytes": 9181,
+      "runtimeTemplateBytes": 9026,
+      "initcodeBytesIncludingArguments": 9213,
+      "creationBytecodeSha256": "2df5f86703f43604d0fb6803c953eb6045f9a3aabc581117677bac006b42a8d9",
+      "runtimeTemplateSha256": "a13321314ed9f19d88ea8030a64f01e57011ab8e03ed5b6eb6f6323c1fea0366",
+      "abiSha256": "3429ee164fde657babbe39105515c79459488c6bad679dcd857eaa85015e844f"
+    },
+    "ReusableLicenseSeries": {
+      "source": "contracts/series/ReusableLicenseSeries.sol",
+      "creationBytes": 7239,
+      "runtimeTemplateBytes": 7084,
+      "initcodeBytesIncludingArguments": 7271,
+      "creationBytecodeSha256": "d5f7e9d3858e0ff3a454371bf7da12e3be2c8623c2eea3433a0c5fc11f6348b8",
+      "runtimeTemplateSha256": "5b66eb974a82aa7df332281c969aba66dc6db45b9c081f628146e7b2ba14c41b",
+      "abiSha256": "a9bfd92e71c4e29a015d46a9eb0deec29b6f5081937cc63de3676d8c6f1e5378"
+    },
+    "ProfiledAction": {
+      "source": "contracts/execution/ProfiledAction.sol",
+      "creationBytes": 10921,
+      "runtimeTemplateBytes": 7657,
+      "initcodeBytesIncludingArguments": 10953,
+      "creationBytecodeSha256": "bc0b412f9063cf8a9e7d904037de214d7bed151490319320c49fd23a6d4c2c26",
+      "runtimeTemplateSha256": "fc1dd20d31615aa3561c40e28c717af1514c2d7c09a0910ceda0464d5507f858",
+      "abiSha256": "022de227ed039c3b43ae37b4cb8d869387a96ee2cb029b1917c7c6c97a3e5bc7"
+    },
+    "SharedActionExecutor": {
+      "source": "contracts/execution/SharedActionExecutor.sol",
+      "creationBytes": 3016,
+      "runtimeTemplateBytes": 2839,
+      "initcodeBytesIncludingArguments": 3080,
+      "creationBytecodeSha256": "f3424a63513bc4fddcfcc0869a6b0eee6fc854c5ee6616e831ff87dea29415e5",
+      "runtimeTemplateSha256": "5ccaf991fae267739a23690e2882a679be7aa1dd8334b79fd094b469d530f621",
+      "abiSha256": "2e0fa38e1666195e2e907fd3ef09e1ee1e1c1e14ca56031cd90056b334f712f9"
+    },
+    "ReservedMintTarget": {
+      "source": "examples/market/ReservedMintTarget.sol",
+      "creationBytes": 8770,
+      "runtimeTemplateBytes": 7690,
+      "initcodeBytesIncludingArguments": 8898,
+      "creationBytecodeSha256": "0815085dd819244e0c2c1c636f03e55f02e52940edaa90d3d6373e1bbd7e6110",
+      "runtimeTemplateSha256": "edcdc85675bed0c900796a86efb4dbe8bffad4e04683d4f050db9e2c1506d49b",
+      "abiSha256": "df2fead20125744f7723d8cdbd652a19141953dc23bb1683856dceabbd640041"
+    },
+    "LicensedArtworkTarget": {
+      "source": "examples/market/LicensedArtworkTarget.sol",
+      "creationBytes": 3350,
+      "runtimeTemplateBytes": 3122,
+      "initcodeBytesIncludingArguments": 3414,
+      "creationBytecodeSha256": "952461162fa457780223b9ebec45f889fb2f1d9568ac01b861f9034b52acfc2f",
+      "runtimeTemplateSha256": "3be9786aac4875e9c138e042c9861a05d903d88be945b486189b585d030951e2",
+      "abiSha256": "87b24ce72a6c9241c91b0feebf05e83cd05b2f4c44b162fcc64cc7d6c9edadb4"
+    },
+    "ProfiledOperationTarget": {
+      "source": "examples/market/ProfiledOperationTarget.sol",
+      "creationBytes": 5666,
+      "runtimeTemplateBytes": 5431,
+      "initcodeBytesIncludingArguments": 5730,
+      "creationBytecodeSha256": "0535fb392c7e292c0ba462fd0851f84968d4a5b4baac4f551dbb1d43b0cf7306",
+      "runtimeTemplateSha256": "8f3a1c81d15a75f4f5a71acd45c9adf88cb56ff493da2436445fa9f830d378a0",
+      "abiSha256": "50213b742fb4d6857ff6c9dab4ee42730cdda01cab1c7ff2d7f5d74942d19dab"
+    },
+    "ScopedActionWallet": {
+      "source": "examples/market/ScopedActionWallet.sol",
+      "creationBytes": 9019,
+      "runtimeTemplateBytes": 8672,
+      "initcodeBytesIncludingArguments": 9083,
+      "creationBytecodeSha256": "507968359eaaa99c67a02fe028c1886797edaf1635971c3f283a0bea7851fb41",
+      "runtimeTemplateSha256": "78cf71706b4b596862fa2aed145d2b1b7e6c9bca862ce9cc4fe2a2fcb4165669",
+      "abiSha256": "54949c0724973b668585029e7c93debf42eb1362ae863636557c01792bbf4bad"
+    },
+    "PayoutRelay": {
+      "source": "contracts/PayoutRelay.sol",
+      "creationBytes": 351,
+      "runtimeTemplateBytes": 325,
+      "initcodeBytesIncludingArguments": 351,
+      "creationBytecodeSha256": "72b893237d375cec41d5b7b70b618e98c137473b399cf0fc73fd601ce25d7a03",
+      "runtimeTemplateSha256": "621e3d5639a45780e85e90a50f5f5d3bce7da44670f85bc5ed01e67872e6db89",
+      "abiSha256": "38c6055b166db3e863034bea98f70b4aa765f8555c63beff328eb175861e9d48"
+    },
+    "NFTFeeRights": {
+      "source": "contracts/actions/NFTFeeRights.sol",
+      "creationBytes": 8934,
+      "runtimeTemplateBytes": 8305,
+      "initcodeBytesIncludingArguments": 9062,
+      "creationBytecodeSha256": "d1b91336562a99aa04e45cbf0a90e0d188b4f44a32009a77033e11a87caba10f",
+      "runtimeTemplateSha256": "5c1310db87679484cc26bcfa11dd61070063cabe2da906d4de2fb9d4ac657ee6",
+      "abiSha256": "32c6a6977000a9d8879c2d67b73e8a65c494508386e8504b288f92d2923f875e"
+    },
+    "NFTDeliveryAction": {
+      "source": "contracts/actions/NFTDeliveryAction.sol",
+      "creationBytes": 14162,
+      "runtimeTemplateBytes": 13377,
+      "initcodeBytesIncludingArguments": 14226,
+      "creationBytecodeSha256": "63dc8a357cf15a196a00148e172ef284c605a20fae2353c799a911f7b0ff8b03",
+      "runtimeTemplateSha256": "d091a69c3334145805bb33b383c1d5d25d73ed93c1c0d048c92e33509c363203",
+      "abiSha256": "6707aa6e6e1f5f6be8aeb29953e4a3376d03eae311809c353f5b8aa23678cb44"
+    },
+    "NFTBidAction": {
+      "source": "contracts/actions/NFTBidAction.sol",
+      "creationBytes": 15526,
+      "runtimeTemplateBytes": 14755,
+      "initcodeBytesIncludingArguments": 15590,
+      "creationBytecodeSha256": "9ae8c453cd1af741988ff9dd4e254e6e4349784d2e5b4dd0919f381a27be431d",
+      "runtimeTemplateSha256": "0e0506b2ebeb041b0385641da204f839e5b11c26630de0078ab500a648b729d4",
+      "abiSha256": "b65160c3eb5873456ee46bff547ff908fcf35027f5a65323382e7e3f22e9052b"
+    },
+    "NFTBidOffer": {
+      "source": "contracts/offers/NFTBidOffer.sol",
+      "creationBytes": 14500,
+      "runtimeTemplateBytes": 13733,
+      "initcodeBytesIncludingArguments": 14564,
+      "creationBytecodeSha256": "a43318e3b368671603e3d56ecfaa17c402459ff192c63432fc6e5c5f206eda0c",
+      "runtimeTemplateSha256": "d19a7f82b09d65fdc07f1f3eecc451188ac11805022eed5d1b1281950b5689f6",
+      "abiSha256": "84be3d361f181f72d641c3a0bfba71a4ad021dfcc93a03451b17b33cbdc75337"
+    },
+    "ReservedAction": {
+      "source": "contracts/actions/ReservedAction.sol",
+      "creationBytes": 11299,
+      "runtimeTemplateBytes": 11132,
+      "initcodeBytesIncludingArguments": 11331,
+      "creationBytecodeSha256": "3ad41f5309f37f21447a0c1ecd25b63919259ac4b14763a7f4339e9042ac1665",
+      "runtimeTemplateSha256": "e7efbf522aae3b2706678a3af18ad92b75ca4eb38d2a17a2b2d618b35536361d",
+      "abiSha256": "426ac34e36e41fa6127155673b2787facb7344541f8345519e552e3d8ee52b52"
+    },
+    "ActionsRenderer": {
+      "source": "contracts/metadata/ActionsRenderer.sol",
+      "creationBytes": 7573,
+      "runtimeTemplateBytes": 7405,
+      "initcodeBytesIncludingArguments": 7605,
+      "creationBytecodeSha256": "beed7764d7666a94b2f4c8713dbf1eb20bc802b5f28c056c10f93b0766aadfc7",
+      "runtimeTemplateSha256": "f9b5b44d727851700102668812d593f88f9c4375532bbfc410536db6a0b894a2",
+      "abiSha256": "ae62f2ec266138aaebadf4b03c7f12cc21db7fc9ed00439a36af3cc4ef7dfc46"
+    },
+    "RepriseRenderer": {
+      "source": "periphery/RepriseRenderer.sol",
+      "creationBytes": 18886,
+      "runtimeTemplateBytes": 18860,
+      "initcodeBytesIncludingArguments": 18886,
+      "creationBytecodeSha256": "6d697d76ea6108ef6d38ac39869aa423b6bcebaa1b9ac15eedc1279bc4f61fde",
+      "runtimeTemplateSha256": "2117f5795dd870be6ed3e2886aa7de0db5961c4f88ca95b4353fe7e5c76e8c4f",
+      "abiSha256": "7844af0101ff181fa2ba5f2f29739dac5ead25badfcf7654cb091dcb1f854e03"
+    },
+    "ScoreRenderer": {
+      "source": "scores/ScoreRenderer.sol",
+      "creationBytes": 8813,
+      "runtimeTemplateBytes": 8787,
+      "initcodeBytesIncludingArguments": 8813,
+      "creationBytecodeSha256": "131890c4faa4e1f26db5587cff1e300c089d69fe8310d723174f6d8ecf978087",
+      "runtimeTemplateSha256": "b06143d5a88b0e05fbaefd72b70d9ddadbf4d66c79f591f0fbc269aa35b012ed",
+      "abiSha256": "8902f999e1ef8f54059deae42fa898d8222dbb57407d1b4dec4fa49b0e2653f0"
+    },
+    "ReservedSwitchboard": {
+      "source": "examples/market/ReservedSwitchboard.sol",
+      "creationBytes": 3899,
+      "runtimeTemplateBytes": 3873,
+      "initcodeBytesIncludingArguments": 3899,
+      "creationBytecodeSha256": "e03586039ec2922206a98ec533a0ef0e0a6285a9b9d4136085bc3f153cfc5e0f",
+      "runtimeTemplateSha256": "312ab82cffee82609414e5894ae3cbf35225ff0ada2d9d28d6ef6b7af1aca5c1",
+      "abiSha256": "a5cab9bcdd2f238e208a7454dc8a8f8f4f246b6f5850f1f9ed565207233a231f"
+    }
+  },
+  "localScriptArtifacts": {},
+  "artifactMetadataBinding": {
+    "method": "Bind compiler identity, exact compilation target, optimizer, via IR, EVM, remappings and dependency source Keccak-256 hashes to the archived standard JSON input.",
+    "compilerVersion": "0.8.30+commit.73712a01",
+    "artifactCount": 26,
+    "dependencySourceCount": 91,
+    "matched": true,
+    "artifacts": {
+      "ActionAccount": {
+        "source": "contracts/ActionAccount.sol",
+        "metadataCanonicalSha256": "7cd737d38cab8982c37fc980db751f7fb1a1e0a04919f1ad3f4fed09e7afecad",
+        "dependencySourceCount": 12,
+        "matched": true
+      },
+      "ActionKernelDeployer": {
+        "source": "contracts/deployment/ActionKernelDeployer.sol",
+        "metadataCanonicalSha256": "e9fd066cc05d652c6a6a1c49b9dbe08eb439099b452cc63093ba56a8b270a263",
+        "dependencySourceCount": 13,
+        "matched": true
+      },
+      "ActionsRenderer": {
+        "source": "contracts/metadata/ActionsRenderer.sol",
+        "metadataCanonicalSha256": "7170de3b5c143de2788be0830f39c2a32f16a7f0fc7d94d2d1aa1e7fa4c297ee",
+        "dependencySourceCount": 33,
+        "matched": true
+      },
+      "LicensedArtworkTarget": {
+        "source": "examples/market/LicensedArtworkTarget.sol",
+        "metadataCanonicalSha256": "6995399572bd129c738113a2c4d210b7898415ea39b430a17266231a0a43fc4b",
+        "dependencySourceCount": 14,
+        "matched": true
+      },
+      "Market": {
+        "source": "contracts/Market.sol",
+        "metadataCanonicalSha256": "fa6f45f1b6e9e8e7ae04bcb1248e18cae6589ac55503a95dbb33b433c009bfc3",
+        "dependencySourceCount": 49,
+        "matched": true
+      },
+      "NFTBidAction": {
+        "source": "contracts/actions/NFTBidAction.sol",
+        "metadataCanonicalSha256": "9f80d5984752d3f55c36d86e57f0417fa37208fcb4b6f436f7382846be232b0c",
+        "dependencySourceCount": 22,
+        "matched": true
+      },
+      "NFTBidOffer": {
+        "source": "contracts/offers/NFTBidOffer.sol",
+        "metadataCanonicalSha256": "837b412b74b866654febeaea5f21c2d60029e583b80f901fddd75884725765ff",
+        "dependencySourceCount": 17,
+        "matched": true
+      },
+      "NFTDeliveryAction": {
+        "source": "contracts/actions/NFTDeliveryAction.sol",
+        "metadataCanonicalSha256": "63f5e5847c4c6886e833d2f9539620b81a20a1af366e297a9a20d39ec00e59a7",
+        "dependencySourceCount": 28,
+        "matched": true
+      },
+      "NFTFeeRights": {
+        "source": "contracts/actions/NFTFeeRights.sol",
+        "metadataCanonicalSha256": "5c4a7afc38136807e3104bf5b5cf6c38f5f8bef43562fb799fbeae54e12108d3",
+        "dependencySourceCount": 19,
+        "matched": true
+      },
+      "OfferAccount": {
+        "source": "contracts/OfferAccount.sol",
+        "metadataCanonicalSha256": "49ecfba85c965d46cfd44db576e1c4bc8b20e4f0a44793921450402e161482be",
+        "dependencySourceCount": 9,
+        "matched": true
+      },
+      "OfferKernelDeployer": {
+        "source": "contracts/deployment/OfferKernelDeployer.sol",
+        "metadataCanonicalSha256": "e6a95fd9d9f1439da8c8d75c88dbcc4e71d0ad41ef2d6a4ca4d6815588a83719",
+        "dependencySourceCount": 10,
+        "matched": true
+      },
+      "PayoutRelay": {
+        "source": "contracts/PayoutRelay.sol",
+        "metadataCanonicalSha256": "468ecf8393a52b19585313f1f9a6cca32f9262c47688938ba5851943495e8ce0",
+        "dependencySourceCount": 1,
+        "matched": true
+      },
+      "ProfiledAction": {
+        "source": "contracts/execution/ProfiledAction.sol",
+        "metadataCanonicalSha256": "c048e9060adb810da9c747c726d29236f7be71e64130b74a4f9ebe88ee7fc405",
+        "dependencySourceCount": 17,
+        "matched": true
+      },
+      "ProfiledOperationTarget": {
+        "source": "examples/market/ProfiledOperationTarget.sol",
+        "metadataCanonicalSha256": "4e7de77030b93ae0924c0fcb522baa8fc5984b08e6d73aa19f139b46ff162873",
+        "dependencySourceCount": 15,
+        "matched": true
+      },
+      "RepriseRenderer": {
+        "source": "periphery/RepriseRenderer.sol",
+        "metadataCanonicalSha256": "e333a3e030d29471f9453beb850fe31b384fa672b230e0c6dc39ea7f00ea57ef",
+        "dependencySourceCount": 4,
+        "matched": true
+      },
+      "ReservedAction": {
+        "source": "contracts/actions/ReservedAction.sol",
+        "metadataCanonicalSha256": "60f1d6b43743c8ef05ffe91bd7af07be58967c9e18c8168972446ecc693b33b1",
+        "dependencySourceCount": 17,
+        "matched": true
+      },
+      "ReservedMintSeries": {
+        "source": "contracts/series/ReservedMintSeries.sol",
+        "metadataCanonicalSha256": "ca58c47fc3dec9b2f59e777cb335371059d9c98c1a091eecda5209b09d7900a0",
+        "dependencySourceCount": 16,
+        "matched": true
+      },
+      "ReservedMintTarget": {
+        "source": "examples/market/ReservedMintTarget.sol",
+        "metadataCanonicalSha256": "69755c1d0c7e44b8244536837e0c4d87bfb1100d9267bd78b731905942c8e7eb",
+        "dependencySourceCount": 28,
+        "matched": true
+      },
+      "ReservedSwitchboard": {
+        "source": "examples/market/ReservedSwitchboard.sol",
+        "metadataCanonicalSha256": "c02326a21215709c0926dec1c5087ce1e1919e3460180825b1964803225fa816",
+        "dependencySourceCount": 6,
+        "matched": true
+      },
+      "ReusableLicenseSeries": {
+        "source": "contracts/series/ReusableLicenseSeries.sol",
+        "metadataCanonicalSha256": "d0cb17b2652c2d621bf137202114abdbfb6b4c39b6bc651888ac9449795d839f",
+        "dependencySourceCount": 16,
+        "matched": true
+      },
+      "ScopedActionWallet": {
+        "source": "examples/market/ScopedActionWallet.sol",
+        "metadataCanonicalSha256": "7dcd8f046df04c0a1dcd0f41662223ae38be1117861e942dd5a3f913cb8ff47f",
+        "dependencySourceCount": 18,
+        "matched": true
+      },
+      "ScoreRenderer": {
+        "source": "scores/ScoreRenderer.sol",
+        "metadataCanonicalSha256": "35c73e0ace6d89863e9b16c27e774b6bdf47298488136670f53a35eebb36aed4",
+        "dependencySourceCount": 1,
+        "matched": true
+      },
+      "SeriesAccount": {
+        "source": "contracts/SeriesAccount.sol",
+        "metadataCanonicalSha256": "58838ae1785850cc17d8552507c06148a25a1eb42ad80991e28c462fc36211f6",
+        "dependencySourceCount": 12,
+        "matched": true
+      },
+      "SeriesKernelDeployer": {
+        "source": "contracts/deployment/SeriesKernelDeployer.sol",
+        "metadataCanonicalSha256": "403c85486ffa420b093d39f35c750a4e92fe0ef78584a2d688ca7e667979bb49",
+        "dependencySourceCount": 13,
+        "matched": true
+      },
+      "SharedActionExecutor": {
+        "source": "contracts/execution/SharedActionExecutor.sol",
+        "metadataCanonicalSha256": "8cb7eee4440f5517e9c27a2d6f287382d0f79a36808edfa15b6c769edddb33c4",
+        "dependencySourceCount": 15,
+        "matched": true
+      },
+      "StructuralMetadata": {
+        "source": "contracts/metadata/StructuralMetadata.sol",
+        "metadataCanonicalSha256": "1c3212954f4c37f121b52c255be9cd720c3fe679930bd8020895d7c86b39e345",
+        "dependencySourceCount": 30,
+        "matched": true
+      }
+    },
+    "sourceKeccak256": {
+      "contracts/ActionAccount.sol": "0x49efacbabc502b5def35cd041e9198b5813756083bb56a99bc69ab432d05133a",
+      "contracts/ActionMetadata.sol": "0xce267630081bfd64b3570d9cd6d297a33f9e46d842248eaed2d4291c7fd531c3",
+      "contracts/BoundedCall.sol": "0x3df7b3cf35ee7d6023bbcbbe518e94bd6ef5f885c16dbac62ae438834e263a65",
+      "contracts/IActionModule.sol": "0xa71420b2eea9a5d7cb355a7a3467a74bc65ef9b38fd6ff698a1c555a86dcd1b7",
+      "contracts/IMarket.sol": "0x8fd7a10e25fabe6f1988f28a1bb48a0eed319d112848b69c300bd4db28a07346",
+      "contracts/IOfferMarket.sol": "0x9cb64884042bf3b2cbfc01af24ff356a26c6df11e7014168bea645668916483f",
+      "contracts/IOfferModule.sol": "0x9d1c47334615b93d5231c9af70e2fa90140c07ed668ad79dce7921f2b3a23620",
+      "contracts/ISeriesMarket.sol": "0xb2ae08d81f4f43cdca83d2929bc21ab8a5ec73d973a7a07108ff5558504c826c",
+      "contracts/ISeriesModule.sol": "0xa474521a3b9264c6e762e29143b1524483754af146e0afecf77dca1f6406f7bd",
+      "contracts/Market.sol": "0xd8a5c4362f030abcb4a1117cf62675de4897e892a047334c8ea43f97d05d10eb",
+      "contracts/MarketTypes.sol": "0x2f28f969823188776dfc9e510570be8b24a7ccfcc13c67dc8130d2cfc0abc572",
+      "contracts/OfferAccount.sol": "0xcf8f61de53e5fcc88d5304eb188d95f47243251ca763555c38a330f980cc2ff8",
+      "contracts/PayoutRelay.sol": "0xda5b4c010f75ca0e8515c98481e1f6bda3b178810b7abb9d9eb7daf1b1e8ceeb",
+      "contracts/SeriesAccount.sol": "0x025a970bc1d20a24b32fc2bb2c76524d3edba0d67ae74380a92fb5db3c902f55",
+      "contracts/SeriesTypes.sol": "0x8dcbee3ad5f4d8fccefa301b6194401565838ca38e92a90e0c356a3420f724f4",
+      "contracts/TokenTypes.sol": "0x3f6d8ab538098d8d853619fc5b8a28460591085ec2cbc0073a00418fc2fb2c41",
+      "contracts/actions/ActionBase.sol": "0xe2bf7a5f3ab3619cd597ac6e4cc1022b6176898eaf2694ec2be1814ceed45386",
+      "contracts/actions/NFTBidAction.sol": "0xfe45bfddc50e0f328f908da8fdcb42fc741a205cc75053a962b7e55d161f80c0",
+      "contracts/actions/NFTDeliveryAction.sol": "0x460afe12c289a130f56d72a58bf44d0f4e79b47fd3972e8d2503798894cacfc3",
+      "contracts/actions/NFTFeeRights.sol": "0x4d5aafd27c00898a4fc1ed34f87de8f14fe429830e816e4afbcde6288b701d76",
+      "contracts/actions/NFTTradeBase.sol": "0xd81c573dc733677155032abdd5202ba045025f4cd1245baf83b632229f9c5b57",
+      "contracts/actions/ReservedAction.sol": "0x0b7361f58f4272d3d02cdd8aaca197d9372fffb97ee069ea0b862e655ad9f257",
+      "contracts/actions/SeriesBase.sol": "0xd4979b4ef05dbf816899cda8d21ef55fe4bd6c54092662ff84b1b88676912cbd",
+      "contracts/deployment/ActionKernelDeployer.sol": "0xdb8fa0f82d71744a7c488842e5fb223574d5d12576f4ff201850c028246717c6",
+      "contracts/deployment/KernelCodehashes.sol": "0xba33c1af0f7516cf19b36fcccce9cddfa4d5d60037c4a921c996a4eab586cd34",
+      "contracts/deployment/OfferKernelDeployer.sol": "0x8da2d6b14312edca4ac66bb127d48b1131d0144b02aa134a8df502fad2ffffc3",
+      "contracts/deployment/SeriesKernelDeployer.sol": "0xb22e4439e063dde02ebc40a8eec6fcd771674481d0eedd2e0ae3a1f281b66979",
+      "contracts/execution/ExecutionProfileTypes.sol": "0x784fa045b5c42c4380f4f1569241a67748728e3a75a26103dd9161b28db6b726",
+      "contracts/execution/IProfiledOperation.sol": "0x8cb1258ed5d72ae319f3ded6379853f2a6798c620369db8c081d87df7b0cdd1d",
+      "contracts/execution/ProfiledAction.sol": "0x9bb2e074272d3075fbf9b1efc66e505922943334251435013bc25ae7ed80f078",
+      "contracts/execution/SharedActionExecutor.sol": "0xec352d5a1af9008557329d533894a49fabbaa3ff97a8bd8e3553d3752c01ee06",
+      "contracts/interfaces/IAccountMetadata.sol": "0x27c0af02424596ea726168859dd786ec1c6ad8ed18521770eecf62c8d5e79a50",
+      "contracts/interfaces/IActionAccount.sol": "0xc0aab27c989808e535f0fb45d8317108b63902b165f1e6cc9fc5dfa822ecd3ea",
+      "contracts/interfaces/IMarketPublic.sol": "0x14ee1379b5612f42fdf2679f6fd147d8ac8b6133b4289667beca3167f71b59db",
+      "contracts/interfaces/INFTBidOffer.sol": "0xd492e983d4e78ea81459169375927dde9f2a7bcc6374122077e8add8e7210eb8",
+      "contracts/interfaces/INFTFeePolicy.sol": "0xbcaacfbede56d65ee181ab85f6d1be652593f1a3baee707c507832ba33c52483",
+      "contracts/interfaces/INativeMarketAccount.sol": "0xc00285269b6d47eb20a0d000b572439ae3ba7bd5cd24eb919143a8f72873a7fc",
+      "contracts/interfaces/IOfferAccount.sol": "0xed17c6a28a91300bee19a2faa6e511c6b5a3c5d64bd2a4c48a35f7143475fb9a",
+      "contracts/interfaces/ISeriesAccount.sol": "0x171c2a5cf95f4dab887dac49848487f27621784642b9ee5b5b0b9b7264bccb08",
+      "contracts/metadata/ActionsRenderer.sol": "0x5b5bc0778b3adef4d8f8f9e1d4c0174fdad0e19aa636af666edd11cec3f88596",
+      "contracts/metadata/IAddressArtwork.sol": "0x5af189117738cc9046fda0ccf4df457bce7ece49ef15b4df343e8ec3603d403b",
+      "contracts/metadata/StructuralMetadata.sol": "0xb97bc654707d90a4711caa36ea6694bcf55c6e7a14cc8acb650719b4c942625e",
+      "contracts/nft/NFTTradeEconomics.sol": "0x737c93afb61f9eeacd7bebc2ed53770c4707499ec61bd15c67aa9192c3fe8a1c",
+      "contracts/offers/NFTBidOffer.sol": "0xf17a5955329323e43799894f5b6b84775ed2f0ec388765d8a198a10b6c4a66ed",
+      "contracts/offers/OfferBase.sol": "0x34fd0caa980949533aabd70f6dca7ec2e28f92915a9f3ba1105ed4b1a94aab3f",
+      "contracts/reservations/IReservedActionConsent.sol": "0x24df04ef05309e5b6e5d2ebe6bbd2cbd34b1668684cfe8b254b3410d654a8970",
+      "contracts/reservations/IReservedActionDiscovery.sol": "0x66a0ca31ce9c64abc7232503b39f001febc078fae1e7105484939978b9094ac6",
+      "contracts/reservations/IReservedActionTarget.sol": "0x89b7756f42883a838dc244d9be369722c2d5c816ca31d42a412edf7ade39e528",
+      "contracts/reservations/ReservedActionTarget.sol": "0xc8ebaac6545845ac2059932c542b2644051a57151a8e46619689f37cbbe27fd6",
+      "contracts/series/ILicensedArtworkTarget.sol": "0x93e2af783eb6bd40bed5e954f835daffd5a08ba61441925001e591f415077d69",
+      "contracts/series/IReservedMintTarget.sol": "0xdbab4c120e42e793f736ee288d0e1ee1f8b015c0d6dd0003ffde89d8470aee3f",
+      "contracts/series/ReservedMintSeries.sol": "0xdfa71e66685a2818f615dfced7f406b846d08faa57b650c890224329fb4f26aa",
+      "contracts/series/ReusableLicenseSeries.sol": "0xa60cc68b156e4d26e00cbe50f0363fe006ecab59cdf85b59143614fa565905df",
+      "examples/market/LicensedArtworkTarget.sol": "0xac403c8a753757403b5b63404c2bc1646cffdd14c2f9bfc11e55a133c34ccd05",
+      "examples/market/ProfiledOperationTarget.sol": "0xa13a39d1408d227891d9aca68d5b76beb3851721d360703dd7e413d54317f1ad",
+      "examples/market/ReservedMintTarget.sol": "0x263f6d2f66c0e367be7550ea4bb5048605c6d97a51c791a9d077fd7304067da5",
+      "examples/market/ReservedSwitchboard.sol": "0xc837a082002813b99d5624025301656af789de052c6c5cceb5ed3bc2da15d483",
+      "examples/market/ScopedActionWallet.sol": "0xb7c60079372464c6554e0b20407f1fa5926a5a50ee45755d3cc5b7679bc3c406",
+      "lib/openzeppelin-contracts/contracts/interfaces/IERC2981.sol": "0xafab0e6c71905303c47dd254168cb31efc91f0ae284cde609b0202f97f85469e",
+      "lib/openzeppelin-contracts/contracts/interfaces/draft-IERC6093.sol": "0x1b88b3fb3d85ba5496d7d5f396f83ee1fddcdd6762059ff65992655b67920998",
+      "lib/openzeppelin-contracts/contracts/proxy/Clones.sol": "0x5a1847c0c6b92d60711f04cba9eaff572ae1f657cff1b8ca4ba065bcdbd68d8b",
+      "lib/openzeppelin-contracts/contracts/token/ERC1155/ERC1155.sol": "0x405aba2c4c654f9ee77437739109afc694bec03a074f978733c11205927d774b",
+      "lib/openzeppelin-contracts/contracts/token/ERC1155/IERC1155.sol": "0xf189f9b417fe1931e1ab706838aff1128528694a9fcdb5ff7665197f2ca57d09",
+      "lib/openzeppelin-contracts/contracts/token/ERC1155/IERC1155Receiver.sol": "0x6ec6d7fce29668ede560c7d2e10f9d10de3473f5298e431e70a5767db42fa620",
+      "lib/openzeppelin-contracts/contracts/token/ERC1155/extensions/IERC1155MetadataURI.sol": "0x98c32de9b02f43eba7c0aba9fadf331cffb35a8d2076dce1d556c8f2cad704aa",
+      "lib/openzeppelin-contracts/contracts/token/ERC1155/utils/ERC1155Holder.sol": "0x8727aacfc1f069266528eef6380f351d4d4d907b56715e799e0a6bc2d1362db7",
+      "lib/openzeppelin-contracts/contracts/token/ERC1155/utils/ERC1155Utils.sol": "0xdbf3265178e039e8b2bc70269ff7afb14150ba67e8707a9f478567e9088d3809",
+      "lib/openzeppelin-contracts/contracts/token/ERC721/ERC721.sol": "0xf6bb0dc431a9c50e25756412ec14cfcd4dc61dd40b8dc0e1b58ec09fce6d5564",
+      "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721.sol": "0xf78f05f3b8c9f75570e85300d7b4600d7f6f6a198449273f31d44c1641adb46f",
+      "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721Receiver.sol": "0x88cd5e3bee2e8c36b8d9058fbcaa81ad5704281b25634122234b55ea853d8055",
+      "lib/openzeppelin-contracts/contracts/token/ERC721/extensions/IERC721Metadata.sol": "0xf46268c37522320bb2119a5a394bc5c739a95c0c574c8d08e8c643f4d06e5c76",
+      "lib/openzeppelin-contracts/contracts/token/ERC721/utils/ERC721Utils.sol": "0xc7efbc23214ad7dced8bf2249460f4bda114d57f6a0079f84040654280f455bd",
+      "lib/openzeppelin-contracts/contracts/utils/Arrays.sol": "0x772f0c778626a7bdcbcbabca74b825ae9b9dc89d2a47a98b402b1187fbaa63a4",
+      "lib/openzeppelin-contracts/contracts/utils/Base64.sol": "0xe802369c4d2d254590d371eca16c8d247d7e0782ad2faaaa0180159ea8e736af",
+      "lib/openzeppelin-contracts/contracts/utils/Bytes.sol": "0xa34f1a24f9138bd6bafa5b6cf5d513a45097266204caa1b3e5038e728bfe45b4",
+      "lib/openzeppelin-contracts/contracts/utils/Comparators.sol": "0x302eecd8cf323b4690e3494a7d960b3cbce077032ab8ef655b323cdd136cec58",
+      "lib/openzeppelin-contracts/contracts/utils/Context.sol": "0x493033a8d1b176a037b2cc6a04dad01a5c157722049bbecf632ca876224dd4b2",
+      "lib/openzeppelin-contracts/contracts/utils/Create2.sol": "0xe06ddfff69f3ba154d92102d9a85db2780e045303a587360cf12195216e851ca",
+      "lib/openzeppelin-contracts/contracts/utils/Errors.sol": "0x6afa713bfd42cf0f7656efa91201007ac465e42049d7de1d50753a373648c123",
+      "lib/openzeppelin-contracts/contracts/utils/LowLevelCall.sol": "0x6ba3db1346fc75a832aa6cd075e12f6f1fa172fa2122a020f324c319fe5be75e",
+      "lib/openzeppelin-contracts/contracts/utils/Panic.sol": "0xf7fe324703a64fc51702311dc51562d5cb1497734f074e4f483bfb6717572d7a",
+      "lib/openzeppelin-contracts/contracts/utils/SlotDerivation.sol": "0x94045fd4f268edf2b2d01ef119268548c320366d6f5294ad30c1b8f9d4f5225f",
+      "lib/openzeppelin-contracts/contracts/utils/StorageSlot.sol": "0xcf74f855663ce2ae00ed8352666b7935f6cddea2932fdf2c3ecd30a9b1cd0e97",
+      "lib/openzeppelin-contracts/contracts/utils/Strings.sol": "0x1fdc2de9585ab0f1c417f02a873a2b6343cd64bb7ffec6b00ffa11a4a158d9e8",
+      "lib/openzeppelin-contracts/contracts/utils/introspection/ERC165.sol": "0x2d9dc2fe26180f74c11c13663647d38e259e45f95eb88f57b61d2160b0109d3e",
+      "lib/openzeppelin-contracts/contracts/utils/introspection/IERC165.sol": "0x8891738ffe910f0cf2da09566928589bf5d63f4524dd734fd9cedbac3274dd5c",
+      "lib/openzeppelin-contracts/contracts/utils/math/Math.sol": "0x59973a93b1f983f94e10529f46ca46544a9fec2b5f56fb1390bbe9e0dc79f857",
+      "lib/openzeppelin-contracts/contracts/utils/math/SafeCast.sol": "0xc8cae21c9ae4a46e5162ff9bf5b351d6fa6a6eba72d515f3bc1bdfeda7fdf083",
+      "lib/openzeppelin-contracts/contracts/utils/math/SignedMath.sol": "0xb1970fac7b64e6c09611e6691791e848d5e3fe410fa5899e7df2e0afd77a99e3",
+      "periphery/RepriseRenderer.sol": "0x022272dcf841dc28f51554489b7c279da09a3ac0c21fefda6a526fd25c126d58",
+      "scores/ScoreRenderer.sol": "0xc4e2d7b55eec2ed08ffcd9789f433689a8a86d4bed0f8fbfcb38035d6cef6655"
+    }
+  },
+  "kernelOpcodeCheck": {
+    "metadataExcluded": true,
+    "pushDataSkipped": true,
+    "delegatecall": 0,
+    "selfdestruct": 0
+  },
+  "offerKernelOpcodeCheck": {
+    "metadataExcluded": true,
+    "pushDataSkipped": true,
+    "delegatecall": 0,
+    "selfdestruct": 0
+  },
+  "seriesKernelOpcodeCheck": {
+    "metadataExcluded": true,
+    "pushDataSkipped": true,
+    "delegatecall": 0,
+    "selfdestruct": 0
+  },
+  "exactRun": {
+    "buildId": "native-39fd52382b7ad2604adcd188481dfc5d71bff16cccb11f8140d5205925a7237f",
+    "compilerInputSha256": "39fd52382b7ad2604adcd188481dfc5d71bff16cccb11f8140d5205925a7237f",
+    "invocationInputSha256": "39fd52382b7ad2604adcd188481dfc5d71bff16cccb11f8140d5205925a7237f",
+    "compilerBinaryVersion": "solc, the solidity compiler commandline interface\nVersion: 0.8.30+commit.73712a01.Darwin.appleclang",
+    "compilerBinarySha256": "738dcdc6afddeb505ee4e4ef24f1c1fdba2b8c924e614cbbf5801a5b062dd683",
+    "foundryVersionOutput": "forge Version: 1.10.1\nCommit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378\nBuild Timestamp: 2026-11-26T19:03:37.081103000Z (1795719817)\nBuild Profile: build"
+  }
+}
