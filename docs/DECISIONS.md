@@ -1,5 +1,16 @@
 # Decisions
 
+## Proposed standards direction after quantity reassessment, 2026-12-09
+
+The owner requested a deep review of ERC1155 and ERC7513, then challenged the assumption that independently tradable quantities were outside the core product. These rows record recommendations for design confirmation, not implemented changes or owner approval. Earlier rows remain the historical record of their source versions.
+
+| ID | Proposed decision | Reason and boundary |
+| --- | --- | --- |
+| D638 | Use one ERC1155 ownership system with immutable unique position and quantity series modes. | A general executable permission market has natural independently held quantity products. Supply one preserves the exclusive Income and Rate permissions; usage policy remains separate from ownership quantity. Requires native quantity trading, claims, receipt and interface work before a new implementation can be reviewed. Supersedes D631's deferral as the current recommendation, while the inspected code remains ERC721. |
+| D639 | Publish a precise native capability profile without requiring ERC7513 core conformance. | Full adoption is technically possible. The proposal does not mandate centralized verification or delegatecall, and missing market features can be added. The actual tradeoffs are its verification model, actor mapping, execution ABI and limited demonstrated interoperability. No compliance claim or trivial future adapter promise is introduced. |
+
+The complete reasoning, counterarguments, concrete quantity semantics and primary sources are in [STANDARDS.md](market/STANDARDS.md). The existing full source review and tests remain evidence for the ERC721 candidate only. No production contracts were changed by this research.
+
 ## Native NFT income and rate permissions, 2026-12-09
 
 The owner authorized making Market's own module permissions tradable through the protocol and explicitly included changing the fee percentage. The first canonical release remains `1.0.0`. These decisions supersede D608's fixed module constructor rate for the current candidate while preserving its fee free core and fixed account economics. The earlier rows and their source snapshots remain historical records.

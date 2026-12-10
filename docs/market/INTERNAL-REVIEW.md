@@ -1,8 +1,14 @@
 # Market internal design review
 
-December 9, 2026. Internal review complete. Owner design confirmation remains open.
+December 9, 2026. The source review of the ERC721 candidate is complete. Architecture confirmation remains open, including the subsequent quantity and ERC7513 reassessment.
 
-## Conclusion
+## Subsequent standards reassessment
+
+The owner challenged excluding independently tradable quantities from the core product. The updated [standards analysis](STANDARDS.md) recommends one ERC1155 ownership system with immutable unique position and quantity series modes. It also corrects the earlier ERC7513 rationale: full adoption is technically possible; missing market functions, centralized verification and delegatecall are not mandatory incompatibilities. The proposed native profile omits ERC7513 conformance for the specific authority, verification and interoperability reasons recorded there.
+
+This proposal supersedes this review's recommendation to retain the entire ownership architecture. It is not implemented or owner approved. All source findings and execution evidence below remain attached to the inspected ERC721 implementation. They do not validate an ERC1155 redesign.
+
+## Conclusion for the inspected ERC721 candidate
 
 Retain the current architecture for the defined first release. The three separate internal source reviews found no confirmed implementation defect in their inspected architecture, correctness, economics or composition scope. Root checked their findings against the implementation, current requirements, standards, supporting execution evidence and the posted tweet. No production correction is justified by this review.
 
@@ -30,7 +36,7 @@ This is an internal AI source review with defined coverage. It is not an externa
 
 All three inventories include the same 32 canonical contracts and match their frozen bytes. Supporting documentation changed only to record publication, review priority and explanatory refinements. [source-verification.json](reviews/2026-12-09-full/source-verification.json) checks source equality and preserves the snapshot of documentation reviewed before those refinements. [PUBLICATION.md](verification/native-fee-rights/PUBLICATION.md) maps the original and published commits.
 
-## Recommended design for confirmation
+## Design assessed in this source review
 
 | Decision | Current implementation | Recommendation and reason |
 | --- | --- | --- |
@@ -47,7 +53,9 @@ All three inventories include the same 32 canonical contracts and match their fr
 
 The implementation basis is [Market](../../contracts/Market.sol), [ActionAccount](../../contracts/ActionAccount.sol), [OfferAccount](../../contracts/OfferAccount.sol), [NFTFeeRights](../../contracts/actions/NFTFeeRights.sol), and the distinct [right](../../contracts/IActionModule.sol) and [offer](../../contracts/IOfferModule.sol) interfaces. Decisions D627 through D637 in [DECISIONS.md](../DECISIONS.md) record the last architectural and permission changes.
 
-## ERC721, ERC1155 and ERC7513
+## Standards conclusion at the time of source review
+
+The following records the earlier conclusion. The subsequent proposal and complete comparison in [STANDARDS.md](STANDARDS.md) take precedence for current design discussion.
 
 The recorded and implemented choice is ERC721 for individualized rights and receipts. The previous idea of making every action a consumable ERC1155 unit was superseded. The choice is based on the ownership model, not on whether a permission can be used more than once.
 

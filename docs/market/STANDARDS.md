@@ -1,71 +1,234 @@
-# Market standards and ownership model
+# Market standards and ownership design
 
-## Recorded decision
+## Recommendation and implementation status
 
-The current candidate uses ERC721 for individualized rights and completed receipts. ERC1155 quantities and an ERC7513 interoperability profile are possible later extensions. No ERC7513 compliance claim is made. This is decision D631 and the standards section of [OFFERS.md](OFFERS.md), checked against published implementation `cd285bd99e5b248246a61783df9bbe0ff0d9ec08`.
+Research completed December 9, 2026, America/New_York. This is a proposed architecture decision for owner confirmation. The inspected implementation is `cd285bd99e5b248246a61783df9bbe0ff0d9ec08`; the checkout before this research is `0bfb58d54c18aec7afcd13cfa7217fdc1569cc43`. No production contract was changed by this research.
 
-The earlier suggestion to make all actions consumable ERC1155 units was superseded. That suggestion combined two separate questions: how ownership is represented, and what happens when a permission is exercised. The current design answers each explicitly.
+**Recommend ERC1155 as the canonical ownership transport, with immutable unique position and quantity series modes. Do not make ERC7513 conformance a requirement of the immutable core.**
 
-## What is implemented
+The owner challenged treating independently tradable quantities as outside the core product. That boundary was never established. A general protocol for creating, owning and trading executable permissions has natural quantity applications, including mint allowances, limited artwork operations and shared licenses. Current ERC721 modules are insufficient grounds for excluding them.
 
-| Surface | Current role | Boundary |
+The earlier recommendation to defer quantities is superseded by this proposal. The existing candidate remains ERC721 and does not implement the proposed quantity market. The earlier source review and execution evidence apply to that candidate, not to a future ERC1155 implementation.
+
+ERC7513 can be made compatible with Market. Its missing marketplace functions, Draft status and the reference implementation's administrative verifier and delegatecall proxy do not establish an architectural prohibition. The recommendation against core conformance rests on its verification policy and interface commitment, compared with the limited demonstrated interoperability gained. Its manager can be the canonical ledger, so adoption need not add another deployed contract. Its useful ideas should inform a precise native interface.
+
+## 1. What ownership must represent
+
+Separate ownership, usage and execution identity. One person can own an indivisible ten use position. Several people can each own interchangeable one use permissions. A reusable license can authorize unlimited use while held. These are distinct products even when they invoke the same target function.
+
+ERC721 tracks individually identified ownership. ERC1155 tracks balances by ID and supports unique as well as multiple supply IDs, including batch transfers. Neither standard defines execution, collateral, native asks or completion. A contract address per token or per type is a Market design decision, not a rule imposed by either ERC. [S1, S2]
+
+| Product | Ownership representation proposed | Usage policy | Executor identity |
+| --- | --- | --- | --- |
+| Rate authority | Unique ID, quantity one issued once | Reusable bounded authority | One account for this authority |
+| Income authority | Unique ID, quantity one issued once | Reusable collection authority | One account for this authority |
+| One position with ten remaining operations | Unique ID, whole position transfers together | Module counts remaining uses | One account for the complete position |
+| One hundred equal mint allowances | Quantity ID, independently transferable balances | One unit consumed per mint | One account for the series |
+| Limited artwork operations under equal terms | Quantity ID when rights have equal priority and conditions | Consume the exercised quantity | One account for the series |
+| Shared execution licenses | Quantity ID held by several users | Balance grants access; use need not consume it | One account for the licensed operation, or an explicitly specified additional execution arrangement |
+| One reserved asset or personalized appointment | Unique ID | Individual completion and recovery terms | One isolated account |
+
+Fungibility means equivalent entitlements, not identical outputs. Random mint allowances can be interchangeable. Artwork modification permissions can be interchangeable even when the resulting image depends on execution order. Different deadlines, priority, reserved outputs, refund claims or remaining use counts can make permissions distinct. A license with nine remaining uses and one with two cannot silently share one homogeneous balance.
+
+Several units of a shared license do not automatically convey governance votes, a larger withdrawal allowance or a fraction of revenue. Those are additional economic products. The two fee authorities should remain exclusive supply one positions under ERC1155.
+
+## 2. Why one ERC1155 ownership system
+
+| Architecture | Advantages | Costs and limits | Assessment |
+| --- | --- | --- | --- |
+| ERC721 for all native rights | Direct owner lookup, standard per token approval, simple whole position lifecycle | Independent quantities need many individually identified positions or another ledger and market | Appropriate for a deliberately indivisible position product; too narrow as an assumed boundary here |
+| ERC1155 with immutable ownership modes | One ownership collection and transfer convention for exclusive rights and quantities; native partial trading can share a common interface | Requires quantity aware settlement, lifecycle and discovery; unique owner lookup is an extension | Recommended for the broad protocol |
+| Separate ERC721 and ERC1155 ownership families | Standard ERC721 compatibility and distinct operator approval domains; smaller invariants per ledger | Two ownership and integration surfaces; duplicated or routed market operations | Strong alternative if approval separation or actual ERC721 integrations outweigh unified transport |
+| Ownership neutral accounts with arbitrary policy ledgers | Maximum extensibility to future entitlement schemes | More ownership and recovery guarantees move into arbitrary policies; markets still need typed semantics | Broader abstraction than the concrete requirements justify |
+
+ERC1155 can preserve each existing singular right. Its unique mode must permanently prohibit issuing a second authority unit, including reissuance after terminal closure, and must not convert into quantity mode later. Its quantity mode must commit issuance, consumption and recovery rules at creation. Merely using ERC1155 with supply one everywhere would leave the substantive quantity decision unresolved.
+
+One ledger does not require one oversized account implementation. Unique and series accounts can use different fixed implementations behind a shared descriptor and trading interface. Ordinary offers can retain their separate maker and recipient model without a live ownership token. The aim is coherent public behavior, not forcing distinct authority models into identical internal code.
+
+The strongest counterargument is approval scope. ERC1155's standard approval is operator wide; ERC721 additionally offers individual token approval. An external operator approved for cheap credits in a shared ledger can also transfer a valuable exclusive permission held in that ledger. Native listing and purchase should require no blanket operator approval. Narrow custom authorization would need explicit integration and would not automatically be used by ordinary ERC1155 clients. This tradeoff remains visible; choosing ERC1155 does not eliminate it. [S1, S2]
+
+Receiver callback behavior also changes. Standard ERC1155 transfers require receiver handling. Its implementation specific transfer rules have qualified exceptions for contracts that are not receivers, but support does not permit ignoring a valid receiver's rejection. Native purchase and immediate exercise therefore need deliberate callback ordering and phase protection. This is implementation work, not an argument that ERC1155 cannot compose. [S2]
+
+No gas benchmark was run. A series can share its executor and committed terms across many units, while today's one account per position model repeats those records. Quantity orders, holder balances, backing and receipts still cost storage and execution. Numerical savings require a comparable implementation.
+
+## 3. Concrete native quantity semantics
+
+### Identity and immutable terms
+
+Each unique action or quantity series has one stable account address. Its descriptor identifies the ownership contract, ID, account kind, fixed module, terms commitment, issuance policy, usage policy, deadline and claim policy. Unique IDs expose an exclusive owner read. Series expose balances and supply; they must not pretend to have one owner.
+
+Each fungible unit does not get its own execution address. The target normally sees the series account as caller. The holder whose units are used, the execution actor and the output beneficiary must be explicit and can differ. ModuleControlled execution can permit a counterparty to fulfill a holder's committed operation; a bare balance check on msg.sender would lose that behavior. The bound account must authenticate both the selected balance and authority to consume it. Targets that authorize one address per reservation, apply account specific limits or bind a particular asset may require unique positions or an appropriate target adapter.
+
+The current reservation helper permits one reservation per executor ever and consumes it on performance. It cannot back a repeated mint or artwork series unchanged. A series target must commit aggregate capacity or another durable authorization. Permission to call an open mint does not by itself reserve inventory. [C4]
+
+### Issuance and use
+
+A finite coupon series commits a maximum issuance and one permission unit per successful operation. Unit consumption and target execution occur atomically; failure leaves the entitlement unconsumed. One holder using a unit does not close the series while other live obligations remain.
+
+A reusable license series commits its issuance rules and checks access without automatically burning units. A unique position can still allow limited or unlimited repeated use. Ownership mode and consumption policy are independent.
+
+Any authority to issue additional units must be explicit and bounded by the creation commitment. The issuer must not gain an unadvertised ability to dilute scarcity, revise existing terms, withdraw committed backing or revoke everyone else's units. A deliberately revocable product would need to advertise that condition; it must not inherit accidental discretionary revocation from a generic administrator.
+
+### Onchain trading
+
+Native orders identify the action or series, seller, order revision, quantity, price terms, expiry and buyer/seller limits. A unique position is the quantity one case. A series supports partial fills, with explicit minimum fill and remaining amount. Quotes read current onchain orders and balances.
+
+Transfers and consumption must invalidate or limit the affected holder's listings. One holder's balance change should not indiscriminately cancel every other holder's order. Module state that affects the quoted entitlement still needs checking at purchase. Stale quotes, capacity changes and partial fills must fail or settle according to the buyer's explicit limits.
+
+Purchase, later exercise and atomic purchase plus exercise remain separate public operations. The kernel must preserve the actual actor and separate acquisition money, exercise value, existing capital and protected proceeds. A forwarding router cannot silently substitute its caller identity for the holder. These are requirements for the proposed public ABI; the exact signatures remain implementation specification work.
+
+### Capital and terminal claims
+
+A pay at exercise coupon need not hold a refundable execution reserve. Its secondary sale price is owed to the seller and creates no automatic refund claim against the issuer.
+
+For a prepaid series, let R be the committed reserve per unused unit. A minimal fixed reserve product requires liabilities for unused units and already allocated refunds to remain covered. Selling a unit transfers its unused claim; already allocated seller proceeds and refund credits stay with their recorded beneficiaries. More complex backing belongs to an explicit immutable module policy.
+
+Expired units can lose execution eligibility while retaining refund rights. Claims must remain possible after the exercise window closes. The present account's one closing holder and one ETH residual beneficiary cannot stand in for a population of claimants. A series needs protected claim accounting and a claim path independent of active execution. It may place those liabilities in the series account, an immutable claims contract or a dedicated module. A separately deployed vault is not mandatory.
+
+Pooling occurs within a series only where its terms explicitly provide shared backing. Separate series must not become one general custody pool. Products requiring individual collateral isolation remain unique positions.
+
+### Completion and receipts
+
+A unique position can preserve its original supply one token as a completed receipt. A quantity series cannot mark its entire live ID completed when one holder consumes a unit. Consumed units must be distinguished from the balances still executable.
+
+To preserve collectible completion, the proposed collection can issue a distinct supply one receipt for a completed exercise, identifying the originating series and quantity consumed. That receipt grants no old execution or refund authority. A repeated license invocation need not create a completion receipt, just as today's continuing fee authority does not complete on each use. Receipt identity, metadata and account resolution need explicit implementation treatment; token ID equaling executor address cannot represent every receipt.
+
+### Acceptance examples before an immutable release
+
+The quantity implementation should demonstrate issuance of 100 permissions backed by 100 target reserved mint slots and a separately accounted fixed refundable exercise reserve per unused unit; purchase of 10; resale of 4; successful use of 3; failed use preserving balances and funds; independent orders from multiple holders; expired unused claims; and receipt ownership separated from old claims. Reserved capacity and refundable money are separate obligations. A reusable license case should demonstrate repeated use and transfer of access. The unique Rate and Income cases should demonstrate that quantity support grants no extra mint, cancellation or policy authority.
+
+These are acceptance scenarios for a changed implementation. They were not run during this design research.
+
+## 4. Why a later wrapper is insufficient as the default answer
+
+A concrete extension is possible on the current kernel. An immutable module can hold a noncancelable ModuleControlled parent position, issue ERC1155 units, authenticate their holders, consume units and call the target through that account. It can settle its own quantity purchases using the account's protected credit functions. This is a genuine extension seam. [C1, C2]
+
+It also has to supply its own per holder asks, quotes, partial fills, transfer revisions, backing, refunds and receipts. The parent's native buy still sells the parent ERC721; its controller is the holding contract; completion produces one parent receipt; and terminal ETH release names one beneficiary. A generic current Market client does not acquire the unit product through the parent's native quote or buy interface.
+
+That construction establishes feasibility, not delivered native quantity support. It is an acceptable application architecture when deliberately chosen. It is a weak substitute for resolving quantities inside the canonical market when those are part of the intended primitive.
+
+Changing to ERC1155 therefore requires production changes before release: ownership and factory creation; unique and series account interfaces; order and quote types; transfer and consumption accounting; terminal claims; receipt issuance and resolution; metadata; module callbacks; and client/consumer integration. Existing tests and reviews do not validate that new source. The first party NFT asset modules also need a separate decision about trading ERC1155 assets; representing permissions as ERC1155 does not automatically implement delivery of arbitrary ERC1155 collections.
+
+## 5. ERC7513: actual requirements and choices
+
+The official proposal remains Draft. Its declared execution interface takes bytes and returns bool. Execution must validate permission; registration initially marks a capability UNVERIFIED; accessibility considers ownership and successful verification; status is queryable. ERC1155 inheritance is SHOULD. The document does not mandate a global administrator, discretionary human verifier, revocation or delegatecall. [S3]
+
+The reference manager implements owner managed validators and requires VERIFIED status plus a positive caller balance. It deploys one implementation per registered token type and mints the requested quantity. Its base execution does not consume units. Its owner controlled proxy delegates code into the user's proxy context. Those are concrete reference choices rather than universal requirements. [R1, R2, R3]
+
+### What does and does not fit
+
+| Topic | Specific Market implication | Assessment |
 | --- | --- | --- |
-| ERC721 and metadata | `Market` inherits the pinned OpenZeppelin ERC721 ledger. A right has one token whose ID is the account address as an integer. | Ownership identifies the holder; the account and module define execution policy and lifecycle. Ordinary offers have no live ownership token. |
-| ERC165 | Core, account and module surfaces advertise their supported interfaces. | An interface answer does not certify correct semantics or an external dependency. Canonical provenance and accepted module selection remain necessary. |
-| ERC2981 | Market advertises module royalties; NFT trading modules query supported underlying collection royalties. | Advertisement and native settlement are separate. Outside venues decide whether to pay an advertised royalty. The complete native payout policy also handles module fees and seller limits. |
-| ERC4906 | The ledger advertises the interface and emits metadata update events for ownership and completion transitions. Anyone may request a batch refresh. | The refresh function changes no renderer or permission. Time dependent expiry can change a read without an autonomous transaction; clients must read current lifecycle state. |
-| ERC1155 receiving | Both account kinds accept standard single and batch ERC1155 asset transfers through passive hooks. | This is asset receipt, not an ERC1155 ownership ledger, quantity permission product, or guarantee that the selected module can recover arbitrary assets. |
-| ERC7513 | Not implemented and not claimed. | A future integration needs an explicit semantic mapping and a useful consumer, rather than a compliance label based on conceptual similarity. |
-| Market module and account interfaces | Published Solidity interfaces describe native asks, execution, offers, conditions, provenance and claims. | These are protocol interfaces. Existing ERC ownership interfaces do not standardize all these operations. |
+| Quantity ownership | ERC1155 can represent both unique rights and shared units | Good fit; available independently of ERC7513 |
+| Separate verification status | A capability must satisfy a verification model in addition to its ownership/execution conditions | An additional protocol commitment to justify |
+| Owner versus executor | Some Market modules allow a counterparty to execute a holder's committed operation | The reference caller balance rule does not express that policy |
+| Stable action address | Market wants the permission's account to remain the target's caller as ownership changes | Compatible with ordinary calls; the reference delegate proxy has different identity |
+| Execution results | Market currently returns arbitrary bytes and tracks completion separately | Current ABI differs; a prelaunch redesign can provide bool and a separate rich result method |
+| Native asks, purchases, expiry, credits and receipts | Market needs these semantics whether or not it adopts ERC7513 | Absent from the proposal, but allowed as extensions |
+| Interoperability | A real demo exists; broad independent execution support was not established | Benefit must be assessed against the profile applications would actually consume |
 
-Source: [Market](../../contracts/Market.sol), [ActionAccount](../../contracts/ActionAccount.sol), [OfferAccount](../../contracts/OfferAccount.sol), [public interfaces](../../contracts/interfaces/), [NFTTradeEconomics](../../contracts/nft/NFTTradeEconomics.sol).
+### Verification is the substantive product question
 
-## Why ERC721 fits the current rights
+A verification authority that can deny a previously usable action would add a way to prevent exercise. The reference's validator list creates that authority. Market should not inherit that power merely to adopt its interfaces.
 
-Each right identifies one account with its own configuration, backing, deadline, execution policy, credits and recovery rules. One current holder controls the ownership side of that position. For an OwnerOnly action, that holder also controls exercise. A public execution policy may permit a counterparty to perform a committed operation without owning the position; ownership and permitted execution actors remain separate concepts.
+However, an immutable verifier can be permissionless to invoke and nonrevocable. A registration can start UNVERIFIED, then a fixed check can recognize canonical deployment, code binding and specified structural properties before setting VERIFIED. Those are meaningful verifiable properties. The normative text does not prescribe a comprehensive audit procedure; existing canonical creation and activation checks could supply part of this verification policy.
 
-The Income and Rate permissions illustrate why repeated use does not require multiple token units. Each is one continuing authority with a current owner. The Income holder can collect repeatedly; the Rate holder can select future defaults repeatedly. Both operations return incomplete execution, so their original NFTs stay active. The module defines repeatability. ERC721 defines the singular ownership record.
+The remaining issue is meaning. Recognizing the fixed account kernel does not establish the safety of arbitrary third party module logic or external targets. Market already distinguishes canonical provenance from the economic quality of a module. A verified label would need an exact, narrow scope. Automatically approving every module while implying a comprehensive security review would misstate the guarantee.
 
-The same model can describe a limited position with several remaining operations. A hypothetical permission allowing its holder ten operations can remain one indivisible position whose remaining capacity falls from ten to nine. Selling it transfers the remaining position as a whole. The standard does not require one execution per NFT.
+My recommendation is to keep provenance and executable conditions in the native protocol, and let independent attestations be optional selection inputs. A particular product can require an immutable verification policy through its own committed module. The broad core does not need to make that admission model universal.
 
-The optional funded bid position is similar: one holder controls the future acquisition destination and, under its policy, terminal capital. Ordinary bids take the separate offer path because their fixed maker and recipient do not need a tradable ownership position.
+### Ownership does not always identify the executor
 
-These choices match [ERC721's distinct token ownership interface](https://eips.ethereum.org/EIPS/eip-721). They do not imply ERC1155 is unable to represent a unique token. ERC1155 can represent a supply of one too. Selecting that representation here would still require Market to define a unique controller and every existing lifecycle rule, while gaining no quantity semantics for the products currently supplied.
+Consider a transferable funded bid. Alice owns the position and will receive the purchased asset. Bob owns an acceptable NFT and fills the bid. Bob must be able to perform the committed exchange without first acquiring Alice's position. The present NFTBidAction uses ModuleControlled execution for that reason. The reference ERC7513 manager's positive caller balance test would reject that arrangement as written. [C3, R1]
 
-## When ERC1155 would add a meaningful capability
+The specification's wording leaves some policy freedom. A custom manager could express delegated or module controlled actors, or a proxy could hold units and authenticate the real caller. The conformance of a broad nonholder policy is an interpretation of underspecified text, not an expressly standardized delegation facility. Market could also expose a separate native counterparty method alongside a strictly holder gated ERC7513 execution method. These are viable design choices. A vanilla license balance check is insufficient to describe Market's full actor model.
 
-[ERC1155](https://eips.ethereum.org/EIPS/eip-1155) supports balances and amounts per token type, along with batch operations. A useful Market extension might issue interchangeable permissions for the same operation under the same terms, with several holders each owning a quantity. Another possibility is a reusable access license shared by multiple holders. Consumable credits and reusable access are different products even if both use ERC1155.
+### Stable execution identity is compatible with a different proxy
 
-Before implementing such a product, its design must answer:
+The reference proxy uses delegatecall, so selected code operates using the proxy's address, storage and balance. A permission moving between users does not by itself carry one dedicated execution identity through that path. [R3, S5]
 
-1. What makes units equivalent, including target, price, deadline and backing?
-2. Does use consume a unit, reduce another allowance, or leave an access license unchanged?
-3. How much collateral or execution capacity backs the outstanding supply?
-4. Who can issue more units, and how does that affect existing holders?
-5. Who may cancel, and how are partial consumption and refunds handled?
-6. Does a unit grant exclusive access, or can other holders use the same target concurrently?
-7. How do quantities relate to account addresses, native asks and receipts?
+Market's useful property is that a target can authorize the action account once and ownership can subsequently change. A call based ERC7513 dispatcher could preserve that address. It would then need to own the entitlement or use an explicit authorization design because an ordinary call changes the caller seen by the account. ERC7513 does not prohibit solving this. It also does not supply Market's chosen solution.
 
-Changing the token interface answers none of those economic questions. A quantity layer can be designed around additional modules, targets and a separate token contract where the current account model supports its authority. The existing Market ownership collection itself will remain ERC721 forever. Replacing that ledger would require a different core and collection with voluntary adoption. Passive ERC1155 receivers alone do not provide an extension or prove one correct.
+### The ABI mismatch is real and solvable
 
-## Where ERC7513 landed
+Current Market declares execute(bytes) returning bytes. ERC7513 declares the same input signature returning bool. Return types do not distinguish Solidity selectors or overloads, so the current function is not a conforming substitute. A facade also cannot acquire holder authority just by forwarding a call. [C2, S3, S4]
 
-[ERC7513](https://eips.ethereum.org/EIPS/eip-7513) describes executable NFTs using Smart NFT, Smart Manager and Intent Proxy interfaces. Its manager checks both token ownership and verification status, with a role for trusted verifiers. It recommends ERC1155 for a model in which holding a unit can grant access to reusable functionality. The proposal was marked Draft when checked on December 9, 2026. Its status was not the reason for the current selection.
+Before deployment, Market could use the bool method and add executeWithResult, or provide another native signature with explicit quantity. Both could share internal logic. This is an API tradeoff and implementation cost. It is not a fundamental reason ERC7513 could never fit.
 
-Market shares the broad idea of tradable executable permissions, but its supplied semantics differ. It binds a particular commitment and isolated account to an owned position, supplies native onchain asks, separates acquisition and execution, distinguishes ordinary offers, and gives no global verifier permission to admit or disable modules. An account being canonical proves its origin and fixed kernel rules, not the quality of its module.
+### Demonstrated adoption
 
-Adoption would require deciding how verification status, execution access, ownership, quantities and batching map to these actual rights. An optional adapter could be considered for a concrete consumer; that is a separate design and review task. Merely exposing an execute method, or switching to ERC1155, would not establish compliance.
+The author's ModuFlow application is a real example: its client constructs action arrays and invokes executeIntent, using custom smartNFTTokenIdOf discovery. The inspected README describes a demo combining swaps and lending. It gives contract addresses but leaves transaction hash sections blank. The inspected main head is dated December 8, 2023. This establishes concrete implementation and client source; it does not establish successful execution in this review, current production usage or volume. [R4, R5]
 
-The current recommendation is to preserve the permissionless core and test any standards integration against a real interoperability requirement. This recommendation and the complete design remain subject to the owner's requested confirmation in [INTERNAL-REVIEW.md](INTERNAL-REVIEW.md).
+Bounded web and GitHub searches found the reference, ModuFlow and standard listings. They did not establish an independent wallet, marketplace execution client or SDK that Market would immediately interoperate with merely by claiming ERC7513. Search coverage cannot prove absence. Ordinary NFT transfer compatibility comes from ERC1155 itself; execution compatibility additionally needs the discovery, actor, value and lifecycle profile.
 
-## Transfer, execution and receipt distinctions
+### Adoption decision
 
-An ERC721 approval authorizes transfer. It does not directly authorize account execution, cancellation or ask changes. An approved operator can nevertheless transfer the token to itself and become the holder, with the authority that ownership entails. Applications must not describe approval as harmless or economically separate from control.
+Recommend native ERC1155 ownership and a documented Market capability interface, without ERC7513 core conformance. Publish exact discovery, authorization, quantity, purchase, execution result, completion and claim semantics. Keep optional review attestations separate from universal admission authority.
 
-Completion and ownership are also separate. A completed right keeps its original NFT as a transferable historical receipt. An ordinary offer mints one receipt to its maker only when it completes. Neither receipt conveys old execution authority, previously allocated credits or frozen recovery claims. Canceled and finalized expired rights burn; ordinary offers have no token to burn.
+Full ERC7513 adoption remains technically possible. Choosing it would commit Market to a verification policy and compatibility surface that currently provide limited demonstrated benefit beyond the ownership standard we already recommend. This is the affirmative decision from this review, not a statement that ERC7513 lacks permission to implement a marketplace or must be centralized.
 
-Perpetual rights are possible when the deadline is zero, including both fee permissions. Other rights can have explicit deadlines or target conditions. Neither ERC721 nor ERC1155 guarantees that an arbitrary external target will remain usable indefinitely.
+## 6. Existing standards and transition consequences
 
-## Primary specifications checked
+| Surface | Current ERC721 candidate | Proposed ERC1155 candidate |
+| --- | --- | --- |
+| Ownership | ERC721 plus metadata | ERC1155 plus metadata, immutable unique/series modes, explicit unique owner lookup |
+| Introspection | ERC165 and native interfaces | Keep ERC165; define and advertise the actual revised native interfaces |
+| Royalties | ERC2981 advertisement plus separate native economics | Retain where applicable; ERC2981 supports either ownership standard |
+| Metadata updates | ERC4906 for the ERC721 collection | Use the appropriate ERC1155 URI/update behavior; do not claim ERC4906 unchanged as though it were ownership neutral |
+| Asset receipt | Passive ERC721 and ERC1155 account receivers | Preserve required receivers with deliberately reviewed callback phases |
+| ERC7513 | Not implemented or claimed | Do not claim conformance in the recommended native profile |
+| Ordinary offers | Fixed maker and recipient, completion receipt only | Preserve the authority distinction; adapt receipt transport and discovery |
 
-The assessment uses the official [ERC721](https://eips.ethereum.org/EIPS/eip-721), [ERC1155](https://eips.ethereum.org/EIPS/eip-1155), [ERC7513](https://eips.ethereum.org/EIPS/eip-7513), [ERC165](https://eips.ethereum.org/EIPS/eip-165), [ERC2981](https://eips.ethereum.org/EIPS/eip-2981), and [ERC4906](https://eips.ethereum.org/EIPS/eip-4906) texts. This source comparison is not a blanket conformance certification, wallet integration test, or standards submission.
+ERC2981 applies to either ERC721 or ERC1155. ERC4906 explicitly extends ERC721. Those facts require a standards transition review rather than copying existing interface advertisements unchanged. [S6, S7]
+
+## 7. Relation to the posted tweet
+
+The unique position case continues to have one account address and one ownership token, readable terms and asks, separate acquisition and exercise, and permissionless module development.
+
+A quantity series adds precise distinctions: one series account has multiple independently held permission units, and several holders can post different asks simultaneously. The units share an execution address. Each holder controls the units they own; shared licenses need not confer exclusive authority over the whole target. Public explanation should preserve those distinctions instead of implying a dedicated executor for every fungible unit or one canonical asking price for the entire series.
+
+The broad account, ownership and onchain market idea remains intact. ERC7513 is relevant prior work in executable permissions. Market's contribution is the concrete combination of commitments, native readable acquisition, actor policies, isolated accounts and lifecycle economics. No novelty claim is needed to justify those design choices.
+
+## Sources and review limits
+
+Official specifications and primary implementations were read, together with the actual candidate source. This is a design and static interface comparison. No quantity implementation, gas comparison, new execution test, conformance certification or deployment occurred.
+
+### Specifications
+
+S1. [ERC721](https://eips.ethereum.org/EIPS/eip-721).
+
+S2. [ERC1155](https://eips.ethereum.org/EIPS/eip-1155), including implementation specific transfer rules.
+
+S3. [ERC7513](https://eips.ethereum.org/EIPS/eip-7513) and its [author discussion](https://ethereum-magicians.org/t/erc-7513-smart-nft-a-component-for-intent-centric/15696).
+
+S4. [Solidity ABI and function selectors](https://docs.soliditylang.org/en/latest/abi-spec.html#function-selector).
+
+S5. [Solidity delegatecall semantics](https://docs.soliditylang.org/en/latest/introduction-to-smart-contracts.html#delegatecall-and-libraries).
+
+S6. [ERC2981](https://eips.ethereum.org/EIPS/eip-2981).
+
+S7. [ERC4906](https://eips.ethereum.org/EIPS/eip-4906).
+
+### ERC7513 reference and client
+
+R1. [BaseSmartManager at inspected commit](https://github.com/TsengMJ/EIP-7513_Example/blob/6e02e785aa3c5757511efd68e75db8a5d5707ce7/src/SmartManager/BaseSmartManager.sol).
+
+R2. [BaseSmartNFT at inspected commit](https://github.com/TsengMJ/EIP-7513_Example/blob/6e02e785aa3c5757511efd68e75db8a5d5707ce7/src/SmartNFT/BaseSmartNFT.sol).
+
+R3. [BaseIntentProxy at inspected commit](https://github.com/TsengMJ/EIP-7513_Example/blob/6e02e785aa3c5757511efd68e75db8a5d5707ce7/src/IntentProxy/BaseIntentProxy.sol).
+
+R4. [ModuFlow README at inspected commit](https://github.com/TsengMJ/ModuFlow/blob/338b14c73893a8dbed51ba3ede34406b106f5d8b/README.md) and [main history endpoint](https://api.github.com/repos/TsengMJ/ModuFlow/commits?per_page=1).
+
+R5. [ModuFlow execution client at inspected commit](https://github.com/TsengMJ/ModuFlow/blob/338b14c73893a8dbed51ba3ede34406b106f5d8b/web/components/app/CombinationRunDialog.vue).
+
+### Market implementation
+
+C1. [Market factory and ledger](https://github.com/ripe0x/market/blob/cd285bd99e5b248246a61783df9bbe0ff0d9ec08/contracts/Market.sol).
+
+C2. [ActionAccount](https://github.com/ripe0x/market/blob/cd285bd99e5b248246a61783df9bbe0ff0d9ec08/contracts/ActionAccount.sol) and [public account interface](https://github.com/ripe0x/market/blob/cd285bd99e5b248246a61783df9bbe0ff0d9ec08/contracts/interfaces/IActionAccount.sol).
+
+C3. [NFTBidAction](https://github.com/ripe0x/market/blob/cd285bd99e5b248246a61783df9bbe0ff0d9ec08/contracts/actions/NFTBidAction.sol).
+
+C4. [ReservedActionTarget](https://github.com/ripe0x/market/blob/cd285bd99e5b248246a61783df9bbe0ff0d9ec08/contracts/reservations/ReservedActionTarget.sol).
+
+C5. [NFTFeeRights](https://github.com/ripe0x/market/blob/cd285bd99e5b248246a61783df9bbe0ff0d9ec08/contracts/actions/NFTFeeRights.sol).

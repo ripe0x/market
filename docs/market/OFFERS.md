@@ -101,10 +101,10 @@ Canonical provenance proves the immutable account rules. It does not approve an 
 
 The first canonical collection uses ERC721 for unique rights and completed receipts. A repeatable action can remain one unique permission with several permitted invocations. That does not by itself make its invocations interchangeable units.
 
-ERC1155 can be appropriate for quantities of equivalent permissions. A quantity extension needs explicit issuance, backing, partial consumption, expiry and refund semantics. Those semantics are not introduced merely by changing the ownership interface.
+The subsequent standards reassessment recommends a canonical ERC1155 ownership system with immutable unique position and quantity series modes. This is a proposal for design confirmation, not the implementation described in this document. It includes native quantity asks, partial fills, consumption and terminal claims; the current ERC721 source does not provide those behaviors.
 
-ERC7513 adoption is a separate interoperability decision. This implementation does not claim ERC7513 compliance. Its draft status is not a reason for or against adoption. A future profile must define how its permission and verification semantics map to the actual rights being offered, and demonstrate a useful consumer path.
+This implementation does not claim ERC7513 compliance. The detailed reassessment finds that adoption is technically possible, including with immutable verification and ordinary calls. It recommends a native Market profile because the additional verification and execution conventions do not currently supply enough demonstrated interoperability value. Missing marketplace features and the reference implementation's administrative choices are not inherent incompatibilities.
 
 No new token standard, global resource index, verification authority, upgrade pointer or protocol fee is introduced by the rights and offers separation.
 
-[STANDARDS.md](STANDARDS.md) records the complete standards decision, including why repeatable ownership remains ERC721, what an ERC1155 quantity product would need, and why ERC7513 is a separate interoperability question.
+[STANDARDS.md](STANDARDS.md) records the complete comparison, the proposed ERC1155 architecture, its implementation requirements, and the precise ERC7513 assessment. Existing source and validation remain attributed to the ERC721 candidate.
