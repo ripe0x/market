@@ -22,8 +22,13 @@ jobs:
           version: v1.10.1
 
       - run: python3 script/market/kernel_hashes.py --check
-      - run: forge build --sizes --no-dynamic-test-linking
-      - run: forge test --no-match-path "test/fork/*" --no-dynamic-test-linking
+      - run: forge build contracts examples/market periphery/RepriseRenderer.sol scores/ScoreRenderer.sol --sizes --skip test --skip script --no-dynamic-test-linking
+      - run: |
+          MARKET_SOLC_PATH="$(forge compiler resolve --path)"
+          python3 script/market/test_batches.py --forge forge --use "$MARKET_SOLC_PATH" --offline --artifact-dir . --record-dir validation/nonfork
+      - run: forge script script/market/LocalLifecycle.s.sol:LocalLifecycle --skip test --no-dynamic-test-linking
+      - run: forge script script/market/Measure.s.sol:Measure --skip test --no-dynamic-test-linking
+      - run: forge script script/market/Deploy.s.sol:Deploy --sig 'run(address,address,string)' 0x0000000000000000000000000000000000000FEE 0x0000000000000000000000000000000000000BEE "$(git rev-parse HEAD)" --gas-estimate-multiplier 110 --skip test --no-dynamic-test-linking
 
   # Mainnet fork tests against real collections, pinned to one block, through a public RPC.
   fork:

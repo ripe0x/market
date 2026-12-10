@@ -40,10 +40,15 @@ COMPONENTS = {
     "ScoreRenderer": ("scores/ScoreRenderer.sol", 0),
     "ReservedSwitchboard": ("examples/market/ReservedSwitchboard.sol", 0),
 }
+SCRIPT_COMPONENTS = {
+    "Deploy": "script/market/Deploy.s.sol",
+    "LocalLifecycle": "script/market/LocalLifecycle.s.sol",
+    "Measure": "script/market/Measure.s.sol",
+}
 FACTORY = "0x4e59b44847b379578588920ca78fbf26c0b4956c"
 SALT_TEXT = "market.actions.1.0.0"
 ARCHIVE_NAME = "compiler-input.json.gz"
-FORGE_ARCHIVE_NAME = "forge-input.json.gz"
+INVOCATION_ARCHIVE_NAME = "invocation-input.json.gz"
 BUILD_NAME = "release-build.json"
 RUNTIME_NAME = "runtime-comparison.json"
 
@@ -119,10 +124,16 @@ def frozen_content(root, path, files, submodules):
     raise ValueError(f"compiler source is not tracked by the frozen tree: {path}")
 
 
-def source_inventory(root, compiler_input, compiler_output, source_edits, files, submodules):
+def source_inventory(root, compiler_input, compiler_output, source_edits, files, submodules, scope):
     sources = compiler_input["sources"]
-    required = {p for p in files if p.endswith(".sol") and p.split("/", 1)[0] in {"contracts", "test", "script"}}
-    require(required <= set(sources), "incomplete project build; missing: " + ", ".join(sorted(required - set(sources))))
+    if scope == "complete-project":
+        required = {p for p in files if p.endswith(".sol") and p.split("/", 1)[0] in {"contracts", "test", "script"}}
+    else:
+        required = {p for p in files if p.endswith(".sol")
+                    and (p.startswith("contracts/") or p.startswith("examples/market/"))}
+        required.update({"periphery/RepriseRenderer.sol", "scores/ScoreRenderer.sol"})
+    require(required <= set(sources), "incomplete " + scope + " compilation; missing: "
+            + ", ".join(sorted(required - set(sources))))
     inventory = {}
     for path, entry in sorted(sources.items()):
         relative_source(path)
@@ -190,6 +201,86 @@ def artifacts(compiler_output):
         }
         selected[name] = artifact
     return fingerprints, selected
+
+
+def metadata_binding(root, cast, compiler_input, compiler_output, version, scope):
+    """Bind every release/script artifact's metadata to the exact compiler input."""
+    settings = compiler_input["settings"]
+    source_hashes = {}
+    bindings = {}
+
+    def source_keccak(path):
+        require(path in compiler_input["sources"], f"metadata references an absent input source: {path}")
+        if path not in source_hashes:
+            content = compiler_input["sources"][path]["content"].encode("utf-8")
+            # Hexadecimal input avoids newline trimming and keeps arbitrarily large source
+            # bytes out of argv. The cached result is shared by all artifact dependencies.
+            result = subprocess.check_output(
+                [str(cast), "keccak"], input=b"0x" + content.hex().encode("ascii"), cwd=root
+            ).decode().strip().lower()
+            require(re.fullmatch(r"0x[0-9a-f]{64}", result) is not None,
+                    f"cast did not return Ethereum Keccak-256 for source: {path}")
+            source_hashes[path] = result
+        return source_hashes[path]
+
+    targets = {name: source for name, (source, _) in COMPONENTS.items()}
+    if scope == "complete-project":
+        targets.update(SCRIPT_COMPONENTS)
+    for name, source in sorted(targets.items()):
+        label = f"{source}:{name}"
+        artifact = compiler_output["contracts"][source][name]
+        metadata = artifact.get("metadata")
+        if isinstance(metadata, str):
+            metadata = json.loads(metadata)
+        require(isinstance(metadata, dict), f"missing compiler metadata: {label}")
+        require(metadata.get("language") == compiler_input["language"], f"metadata language mismatch: {label}")
+        compiler = metadata.get("compiler")
+        require(isinstance(compiler, dict) and compiler.get("version") == version,
+                f"metadata compiler version mismatch: {label}")
+        compiled_settings = metadata.get("settings")
+        require(isinstance(compiled_settings, dict), f"missing metadata settings: {label}")
+        require(compiled_settings.get("compilationTarget") == {source: name},
+                f"metadata compilation target mismatch: {label}")
+        require(compiled_settings.get("optimizer") == settings.get("optimizer"),
+                f"metadata optimizer mismatch: {label}")
+        require(compiled_settings.get("viaIR", False) == settings.get("viaIR", False),
+                f"metadata via IR mismatch: {label}")
+        require(compiled_settings.get("evmVersion") == settings.get("evmVersion"),
+                f"metadata EVM version mismatch: {label}")
+        remappings = compiled_settings.get("remappings", [])
+        input_remappings = settings.get("remappings", [])
+        require(isinstance(remappings, list) and isinstance(input_remappings, list)
+                and all(isinstance(item, str) for item in remappings + input_remappings),
+                f"invalid metadata remappings: {label}")
+        # Native Solidity renders an empty source context explicitly as ':prefix=target'.
+        # Forge's standard JSON accepts the equivalent 'prefix=target' spelling.
+        normalize = lambda entries: sorted(item.removeprefix(":") for item in entries)
+        require(normalize(remappings) == normalize(input_remappings), f"metadata remappings mismatch: {label}")
+        dependencies = metadata.get("sources")
+        require(isinstance(dependencies, dict) and source in dependencies,
+                f"metadata source inventory omits its compilation target: {label}")
+        for path, entry in sorted(dependencies.items()):
+            require(isinstance(entry, dict), f"invalid metadata source entry: {label}/{path}")
+            require(entry.get("keccak256") == source_keccak(path),
+                    f"metadata source hash mismatch: {label}/{path}")
+            if "content" in entry:
+                require(entry["content"] == compiler_input["sources"][path]["content"],
+                        f"metadata literal source content mismatch: {label}/{path}")
+        bindings[name] = {
+            "source": source,
+            "metadataCanonicalSha256": sha256(canonical(metadata)),
+            "dependencySourceCount": len(dependencies),
+            "matched": True,
+        }
+    return {
+        "method": "Bind compiler identity, exact compilation target, optimizer, via IR, EVM, remappings and dependency source Keccak-256 hashes to the archived standard JSON input.",
+        "compilerVersion": version,
+        "artifactCount": len(bindings),
+        "dependencySourceCount": len(source_hashes),
+        "matched": True,
+        "artifacts": bindings,
+        "sourceKeccak256": dict(sorted(source_hashes.items())),
+    }
 
 
 def kernel_opcode_check(artifact, settings):
@@ -472,12 +563,16 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
 
 def build_bundle(args, compiler_build):
     root = args.root.resolve()
-    forge_input = compiler_build["input"]
-    compiler_input = {key: forge_input[key] for key in ("language", "sources", "settings")}
+    invocation_input = compiler_build["input"]
+    compiler_input = {key: invocation_input[key] for key in ("language", "sources", "settings")}
     compiler_output = compiler_build["output"]
     require(compiler_input["language"] == "Solidity", "unexpected compiler language")
     errors = [item for item in compiler_output.get("errors", []) if item.get("severity") == "error"]
     require(not errors, "compiler output contains errors")
+    require(set(compiler_output["sources"]) == set(compiler_input["sources"]),
+            "compiler input and output source paths differ")
+    require(all("ast" in entry for entry in compiler_output["sources"].values()),
+            "compiler output must contain the AST for every input source")
     binary_version = command([args.solc, "--version"], root).decode().strip()
     version = compiler_version(binary_version)
     recorded_version = compiler_build.get("solcLongVersion", compiler_build.get("solcVersion", version))
@@ -485,8 +580,27 @@ def build_bundle(args, compiler_build):
     require(version == "0.8.30+commit.73712a01", "unexpected release compiler")
     tree, files, submodules = tracked_revision(root, args.source_revision)
     source_edits = compiler_build.get("source_edits", {})
-    inventory = source_inventory(root, compiler_input, compiler_output, source_edits, files, submodules)
+    inventory = source_inventory(root, compiler_input, compiler_output, source_edits, files, submodules,
+                                 args.compilation_scope)
     fingerprints, selected = artifacts(compiler_output)
+    script_fingerprints = {}
+    script_targets = SCRIPT_COMPONENTS if args.compilation_scope == "complete-project" else {}
+    for name, source in script_targets.items():
+        artifact = compiler_output["contracts"][source][name]
+        creation = bytecode(artifact["evm"]["bytecode"]["object"])
+        runtime = bytecode(artifact["evm"]["deployedBytecode"]["object"])
+        require(creation and runtime, f"missing local script bytecode: {source}:{name}")
+        script_fingerprints[name] = {
+            "source": source,
+            "creationBytes": len(creation),
+            "runtimeTemplateBytes": len(runtime),
+            "creationBytecodeSha256": sha256(creation),
+            "runtimeTemplateSha256": sha256(runtime),
+            "abiSha256": sha256(canonical(sorted(artifact["abi"], key=canonical))),
+            "deploymentTarget": False,
+        }
+    metadata_check = metadata_binding(root, args.cast, compiler_input, compiler_output, version,
+                                     args.compilation_scope)
     envelope = portable_envelope(version, compiler_input)
     input_bytes = canonical(compiler_input)
     portable_digest = sha256(canonical(envelope))
@@ -497,8 +611,13 @@ def build_bundle(args, compiler_build):
     require(settings["evmVersion"] == "prague" and settings.get("viaIR") is True, "unexpected compiler execution settings")
     require(settings["optimizer"] == {"enabled": True, "runs": 200}, "unexpected compiler optimizer settings")
     build = {
-        "schemaVersion": 1,
-        "kind": "complete local release build",
+        "schemaVersion": 2,
+        "kind": (("native release graph compilation" if args.compilation_scope == "release-graph"
+                  else "native release artifact compilation with complete source inventory")
+                 if compiler_build.get("producer") == "native-solc" else "local " + args.compilation_scope + " build"),
+        "compilationScope": args.compilation_scope,
+        "compilationProducer": compiler_build.get("producer", "forge"),
+        "codeGenerationScope": settings["outputSelection"],
         "releaseVersion": "1.0.0",
         "sourceRevision": args.source_revision,
         "sourceTree": tree,
@@ -508,7 +627,7 @@ def build_bundle(args, compiler_build):
         "compilerSettings": settings,
         "dependencyPins": submodules,
         "inputArchive": ARCHIVE_NAME,
-        "forgeInputArchive": FORGE_ARCHIVE_NAME,
+        "invocationInputArchive": INVOCATION_ARCHIVE_NAME,
         "portableCompilerInputSha256": portable_digest,
         "portableHashFormat": "market-compiler-input-1",
         "repositorySourceCount": sum(not item.get("generatedByFoundry", False) for item in inventory.values()),
@@ -517,20 +636,22 @@ def build_bundle(args, compiler_build):
         "sourceEdits": source_edits,
         "abiHashFormat": "market-abi-entries-1",
         "contracts": fingerprints,
+        "localScriptArtifacts": script_fingerprints,
+        "artifactMetadataBinding": metadata_check,
         "kernelOpcodeCheck": kernel_opcode_check(selected["ActionAccount"], settings),
         "offerKernelOpcodeCheck": kernel_opcode_check(selected["OfferAccount"], settings),
         "seriesKernelOpcodeCheck": kernel_opcode_check(selected["SeriesAccount"], settings),
         "exactRun": {
             "buildId": compiler_build.get("id"),
             "compilerInputSha256": sha256(input_bytes),
-            "forgeInputSha256": sha256(canonical(forge_input)),
+            "invocationInputSha256": sha256(canonical(invocation_input)),
             "compilerBinaryVersion": binary_version,
             "compilerBinarySha256": sha256(Path(args.solc).read_bytes()),
             "foundryVersionOutput": forge_version,
         },
     }
     runtime = runtime_comparison(root, args.cast, manifest, selected, compiler_output, args.source_revision, portable_digest)
-    return build, runtime, input_bytes, canonical(forge_input)
+    return build, runtime, input_bytes, canonical(invocation_input)
 
 
 def compressed_input(input_bytes):
@@ -551,6 +672,10 @@ def main():
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--build-info", type=Path, help="full Forge build-info with standard JSON input and output")
     inputs.add_argument("--compiler-output", type=Path, help="verify a solc replay of the archived compiler input")
+    inputs.add_argument("--native-input", type=Path, help="exact standard JSON input for a native release artifact compilation")
+    parser.add_argument("--native-output", type=Path, help="actual solc standard JSON output paired with --native-input")
+    parser.add_argument("--compilation-scope", choices=["complete-project", "release-graph"],
+                        default="complete-project", help="required source roots; release-graph does not require test or script compilation")
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--manifest", type=Path, required=True, help="local-deployment.json or its manifest object")
     parser.add_argument("--evidence-dir", type=Path, default=Path("docs/market/verification"))
@@ -559,24 +684,39 @@ def main():
     parser.add_argument("--cast", type=Path, required=True)
     parser.add_argument("--exact-run", action="store_true", help="also require identical local build ID, input hash and binary identity")
     args = parser.parse_args()
+    require(args.native_input is not None or args.native_output is None,
+            "--native-output is only valid with --native-input")
     evidence = args.evidence_dir
     if not evidence.is_absolute():
         evidence = args.root / evidence
-    if args.compiler_output:
+    if args.native_input:
+        require(args.native_output is not None, "--native-input requires --native-output")
+        native_input = read_json(args.native_input)
+        compiler_build = {
+            "input": native_input,
+            "output": read_json(args.native_output),
+            "source_edits": {},
+            "producer": "native-solc",
+            "id": "native-" + sha256(canonical(native_input)),
+        }
+    elif args.compiler_output:
         require(args.mode == "verify" and not args.exact_run, "compiler replay supports portable verification only")
         recorded = read_json(evidence / BUILD_NAME)
+        args.compilation_scope = recorded["compilationScope"]
         compiler_build = {
             "input": json.loads(gzip.decompress((evidence / ARCHIVE_NAME).read_bytes())),
             "output": read_json(args.compiler_output),
             "source_edits": recorded["sourceEdits"],
+            "producer": recorded["compilationProducer"],
         }
     else:
         compiler_build = read_json(args.build_info)
-    build, runtime, input_bytes, forge_input_bytes = build_bundle(args, compiler_build)
+    require(args.compilation_scope in {"complete-project", "release-graph"}, "invalid recorded compilation scope")
+    build, runtime, input_bytes, invocation_input_bytes = build_bundle(args, compiler_build)
     if args.mode == "generate":
         evidence.mkdir(parents=True, exist_ok=True)
         (evidence / ARCHIVE_NAME).write_bytes(compressed_input(input_bytes))
-        (evidence / FORGE_ARCHIVE_NAME).write_bytes(compressed_input(forge_input_bytes))
+        (evidence / INVOCATION_ARCHIVE_NAME).write_bytes(compressed_input(invocation_input_bytes))
         for filename, value in [(BUILD_NAME, build), (RUNTIME_NAME, runtime)]:
             (evidence / filename).write_text(json.dumps(value, indent=2, ensure_ascii=True, allow_nan=False) + "\n")
     else:
@@ -585,11 +725,11 @@ def main():
         archived_input = json.loads(archived)
         same(canonical(archived_input), archived, "archived canonical compiler input")
         same(sha256(archived), expected["exactRun"]["compilerInputSha256"], "archived compiler input hash")
-        archived_forge = gzip.decompress((evidence / FORGE_ARCHIVE_NAME).read_bytes())
-        archived_forge_input = json.loads(archived_forge)
-        same(canonical(archived_forge_input), archived_forge, "archived canonical Forge input")
-        same(sha256(archived_forge), expected["exactRun"]["forgeInputSha256"], "archived Forge input hash")
-        same({key: archived_forge_input[key] for key in ("language", "sources", "settings")}, archived_input, "Forge and standard JSON input agreement")
+        archived_invocation = gzip.decompress((evidence / INVOCATION_ARCHIVE_NAME).read_bytes())
+        archived_invocation_input = json.loads(archived_invocation)
+        same(canonical(archived_invocation_input), archived_invocation, "archived canonical invocation input")
+        same(sha256(archived_invocation), expected["exactRun"]["invocationInputSha256"], "archived invocation input hash")
+        same({key: archived_invocation_input[key] for key in ("language", "sources", "settings")}, archived_input, "invocation and standard JSON input agreement")
         same(sha256(canonical(portable_envelope(expected["compilerVersion"], archived_input))), expected["portableCompilerInputSha256"], "archived portable compiler input hash")
         if not args.exact_run:
             expected = {key: value for key, value in expected.items() if key != "exactRun"}

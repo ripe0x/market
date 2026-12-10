@@ -22,27 +22,53 @@ Matching CREATE2 component addresses on Ethereum and Base requires identical fac
 
 ## Reproducible local verification
 
-Use the toolchain and compiler settings recorded in [STATUS.md](STATUS.md). Initialize pinned submodules. From the clean candidate commit, force a complete project build before collecting release evidence:
+Use Foundry 1.10.1, exact native Solidity `0.8.30+commit.73712a01` and the unchanged compiler settings recorded in [STATUS.md](STATUS.md). Initialize the pinned submodules and retain the frozen Solidity source at `767e573896cd13cc3c125768126e58ff5791c345`. Later evidence or documentation commits do not change that compiled source identity.
+
+Verification uses separate scopes. An independent full 239-source semantic pass completed with AST output and no compiler errors; that result does not establish bytecode correctness. The strict native release graph contains 92 sources and selects 26 release artifacts. Complete nonfork tests run in sequential exact-path batches, and the three canonical scripts are compiled and executed separately. [REPRODUCIBILITY.md](REPRODUCIBILITY.md) defines the native input, schema 2 evidence and all artifact checks. STATUS records the completed native compilation, tests and script runs; a running or partial step is not a successful complete build.
+
+Set the exact local binary paths. Check the generated kernel and metadata hashes, then run the complete test inventory through the checked-in batch runner:
 
 ```bash
-forge build --force --build-info --sizes --no-dynamic-test-linking
-forge test --match-path 'test/market/*.t.sol'
-CANDIDATE_RUN=1 forge test --no-match-path 'test/fork/*' --no-dynamic-test-linking
-forge script script/market/LocalLifecycle.s.sol:LocalLifecycle
-forge script script/market/Measure.s.sol:Measure
+MARKET_SOLC=/absolute/path/to/solc-0.8.30
+MARKET_FORGE=/absolute/path/to/foundry-1.10.1/forge
+MARKET_CAST=/absolute/path/to/cast
+MARKET_SOURCE_REVISION=767e573896cd13cc3c125768126e58ff5791c345
+
+python3 script/market/kernel_hashes.py --check \
+  --forge "$MARKET_FORGE" --cast "$MARKET_CAST" --use "$MARKET_SOLC" --offline
+
+python3 script/market/test_batches.py \
+  --source-revision "$MARKET_SOURCE_REVISION" \
+  --forge "$MARKET_FORGE" --use "$MARKET_SOLC" --offline \
+  --record-dir /absolute/path/to/market-test-records \
+  --artifact-dir /absolute/path/to/market-test-artifacts
+```
+
+`--artifact-dir` is optional. The runner records the complete frozen nonfork source inventory, separately lists and executes each batch, and requires those test identities to match with no failures or skips. It keeps the repository's assertions and test settings, disables dynamic test linking and sets `CANDIDATE_RUN=1` itself. Remove ambient `FOUNDRY_*` and `DAPP_*` overrides before running. Only its completed aggregate summary establishes complete nonfork coverage; individual successful batches do not.
+
+Compile and execute the local lifecycle and measurement scripts as separate commands, preserving their logs. The canonical deployment simulation follows below:
+
+```bash
+"$MARKET_FORGE" script script/market/LocalLifecycle.s.sol:LocalLifecycle \
+  --use "$MARKET_SOLC" --offline --skip test
+"$MARKET_FORGE" script script/market/Measure.s.sol:Measure \
+  --use "$MARKET_SOLC" --offline --skip test
 ```
 
 `Measure` runs locally and has no broadcast path. It reports operation execution gas with cold accesses, including required royalty queries and a full bounded bid page. Measurements exclude transaction intrinsic/calldata gas and refunds. They are not wallet transaction cost quotes.
 
-Keep source and compiler inputs unchanged between that build, the tests, the measurements and deployment simulation. Do not combine runtime sizes or address predictions from unrelated incremental compilation sessions. The compiler input inventory and artifact digests in the verification record describe the complete release build; build caches are not release provenance. The checked-in [evidence generator and verifier](../../script/market/release_evidence.py) archives the complete compiler standard JSON input and defines the exact JSON serialization and portable fingerprint. Follow [REPRODUCIBILITY.md](REPRODUCIBILITY.md) to generate or independently check the bundle. The recorded build ID and exact input hash identify one build invocation; the portable fingerprint and artifact comparisons are the cross-environment checks.
+Keep the frozen source, compiler and code generation settings unchanged across native artifact compilation, tests, measurements and deployment simulation. Each scope has its own explicit input and output selection. Do not combine runtime sizes or address predictions from unrelated incremental compilations. The checked-in [evidence generator and verifier](../../script/market/release_evidence.py) records `compilationScope: release-graph`, archives its complete standard JSON input and generic `invocation-input.json.gz`, and verifies the 26 artifacts against the frozen Git source, metadata, settings, size, opcode, address and runtime requirements. Its `localScriptArtifacts` is empty in this scope; script execution evidence is separate. Build caches do not establish source provenance. The archived native input can be replayed with the exact compiler and independently verified using the recorded scope.
 
 The deployment script accepts `MARKET_INCOME_OWNER`, `MARKET_RATE_OWNER` and `MARKET_SOURCE_REVISION` from the environment, or explicit `run(address,address,string)` arguments in that order. The two owners may be the same reviewed address. The fee recipient is derived from the initialized income account. The source revision must be the full lowercase 40 character SHA of the actual clean candidate. It is an input claim, so the operator must verify it against the checkout; validating its format does not prove source provenance.
 
 ```bash
-export MARKET_SOURCE_REVISION="$(git rev-parse HEAD)"
+export MARKET_SOURCE_REVISION=767e573896cd13cc3c125768126e58ff5791c345
 # Set MARKET_INCOME_OWNER and MARKET_RATE_OWNER to the reviewed initial holders.
-forge script script/market/Deploy.s.sol:Deploy
+"$MARKET_FORGE" script script/market/Deploy.s.sol:Deploy \
+  --use "$MARKET_SOLC" --offline --skip test --gas-estimate-multiplier 110
 ```
+
+The locally measured core deployment estimates 14,169,034 gas with this frozen graph. A 110% multiplier rounds up to 15,585,938, below the EIP7825 limit of 16,777,216. Foundry's default 130% multiplier would exceed that limit even though actual execution fits. Recheck the estimate and declared transaction limits for the actual chain and unchanged candidate before any authorized broadcast; do not raise the protocol cap or disable its enforcement.
 
 Without `--broadcast`, Foundry simulates. A local simulation may need the standard CREATE2 factory supplied by the script environment. A public RPC dry run must also use the approved chain and signer, without broadcasting, and must read back every binding. Local simulated addresses and emitted manifests are not public deployment evidence.
 

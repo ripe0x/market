@@ -1,0 +1,478 @@
+{
+  "sourceRevision": "767e573896cd13cc3c125768126e58ff5791c345",
+  "sourceTree": "cfb8c6c895449514b5f8c567e98be9c7ceaca399",
+  "reports": [
+    {
+      "report": "architecture-review.md",
+      "reviewedEntries": 27,
+      "allCheckoutMatchesFrozen": true,
+      "matches": 25,
+      "differences": [
+        {
+          "path": "contracts/Market.sol",
+          "reportedSha256": "651d457093caceeac03a85b96f59d4a26537ac4ae742393bafb32980b2e2b35c",
+          "frozenSha256": "cf590c751bf9406a2feeea233d485e96ba739b83cc686652192f1bae7d83ef0a",
+          "reviewMatchesFrozen": false,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "examples/market/ProfiledOperationTarget.sol",
+          "reportedSha256": "4092d2bcfd92e34445ff80aad15b3319ebf4893eeb1238d0da5ee2604b866ff3",
+          "frozenSha256": "1324d8caa30273e87ac2bf0b7d1e7fc3df8b55a5d8571a6bc0cf2017650d2cb3",
+          "reviewMatchesFrozen": false,
+          "checkoutMatchesFrozen": true
+        }
+      ],
+      "files": [
+        {
+          "path": "contracts/ActionAccount.sol",
+          "reportedSha256": "74b88e9d6a482c6dde3760118697ef876ea7bc431980ef36d775166b26489a88",
+          "frozenSha256": "74b88e9d6a482c6dde3760118697ef876ea7bc431980ef36d775166b26489a88",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/ISeriesMarket.sol",
+          "reportedSha256": "026a0f49a144f5d0e4ed6692d7a0d5c441bf96df218d39297471d10aa625e99f",
+          "frozenSha256": "026a0f49a144f5d0e4ed6692d7a0d5c441bf96df218d39297471d10aa625e99f",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/ISeriesModule.sol",
+          "reportedSha256": "addb6d70199e2b7a8109c3884e0e912bb2e608a5ecf6327028442c34a6a133c9",
+          "frozenSha256": "addb6d70199e2b7a8109c3884e0e912bb2e608a5ecf6327028442c34a6a133c9",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/Market.sol",
+          "reportedSha256": "651d457093caceeac03a85b96f59d4a26537ac4ae742393bafb32980b2e2b35c",
+          "frozenSha256": "cf590c751bf9406a2feeea233d485e96ba739b83cc686652192f1bae7d83ef0a",
+          "reviewMatchesFrozen": false,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/OfferAccount.sol",
+          "reportedSha256": "3869bebf119df570be2ade5fb721ec07b9f799fe88649cd0df8b6fdd45235d9c",
+          "frozenSha256": "3869bebf119df570be2ade5fb721ec07b9f799fe88649cd0df8b6fdd45235d9c",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/SeriesAccount.sol",
+          "reportedSha256": "60f911b05e260bef76e8a4220bd52c450d9697eefff5df3f84d2adcecef5fd87",
+          "frozenSha256": "60f911b05e260bef76e8a4220bd52c450d9697eefff5df3f84d2adcecef5fd87",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/SeriesTypes.sol",
+          "reportedSha256": "7f9bd8af1b2b5a78cf40a8f2fee69047262a4b18d3ae8ca1067cb114991bf35e",
+          "frozenSha256": "7f9bd8af1b2b5a78cf40a8f2fee69047262a4b18d3ae8ca1067cb114991bf35e",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/TokenTypes.sol",
+          "reportedSha256": "c71bf332b810e31b1c83c61fcc6fbc3161394faad6d60b44d622f990f019c06f",
+          "frozenSha256": "c71bf332b810e31b1c83c61fcc6fbc3161394faad6d60b44d622f990f019c06f",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/actions/NFTDeliveryAction.sol",
+          "reportedSha256": "2137f8dfb427209e30cabc4ee0b10626f7599521d4746878a7d2651c200fef34",
+          "frozenSha256": "2137f8dfb427209e30cabc4ee0b10626f7599521d4746878a7d2651c200fef34",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/actions/NFTFeeRights.sol",
+          "reportedSha256": "ce251bb08d1c3a8d9beaf59543fbb3643a3a01850185d04a8408420edd4595ae",
+          "frozenSha256": "ce251bb08d1c3a8d9beaf59543fbb3643a3a01850185d04a8408420edd4595ae",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/actions/SeriesBase.sol",
+          "reportedSha256": "70198721f6520a01b72149609dde167801e160cb7d4ceb01a5d48ce41744eb7e",
+          "frozenSha256": "70198721f6520a01b72149609dde167801e160cb7d4ceb01a5d48ce41744eb7e",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/deployment/ActionKernelDeployer.sol",
+          "reportedSha256": "4348259d1a85444552b981394685a3528263f180d30341b6597a470820701cfd",
+          "frozenSha256": "4348259d1a85444552b981394685a3528263f180d30341b6597a470820701cfd",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/deployment/OfferKernelDeployer.sol",
+          "reportedSha256": "0eb218dab250358ffc69c4b9e0fdd69b7385af02b094b9431bd38258e46d14be",
+          "frozenSha256": "0eb218dab250358ffc69c4b9e0fdd69b7385af02b094b9431bd38258e46d14be",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/deployment/SeriesKernelDeployer.sol",
+          "reportedSha256": "c2ddc5b9a0b0229c99d98d54369358ea9458fc10b060bbda6be82dfeae8cd6e0",
+          "frozenSha256": "c2ddc5b9a0b0229c99d98d54369358ea9458fc10b060bbda6be82dfeae8cd6e0",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/execution/ExecutionProfileTypes.sol",
+          "reportedSha256": "ae5514eb77ce57683eb791e2a969d987607bd9767b863dce8c9bd5721eeffeee",
+          "frozenSha256": "ae5514eb77ce57683eb791e2a969d987607bd9767b863dce8c9bd5721eeffeee",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/execution/IProfiledOperation.sol",
+          "reportedSha256": "ee81ed2ab4a96ef72618d81fce982c1a772b6c48e65b502cee0d470e988fbd44",
+          "frozenSha256": "ee81ed2ab4a96ef72618d81fce982c1a772b6c48e65b502cee0d470e988fbd44",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/execution/ProfiledAction.sol",
+          "reportedSha256": "4cb6cf143d905b3a99b99a1cab4424cd7f162cdf0baea5487c01d98a32fa062e",
+          "frozenSha256": "4cb6cf143d905b3a99b99a1cab4424cd7f162cdf0baea5487c01d98a32fa062e",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/execution/SharedActionExecutor.sol",
+          "reportedSha256": "6f96fbc0ab3e92db53336b990818bb50686b45bce006f968e1071fa1569d8108",
+          "frozenSha256": "6f96fbc0ab3e92db53336b990818bb50686b45bce006f968e1071fa1569d8108",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/interfaces/INativeMarketAccount.sol",
+          "reportedSha256": "ac08a008598e161577ba4a7962fdbbd1263eabd76019ebd3e27cc845114c6208",
+          "frozenSha256": "ac08a008598e161577ba4a7962fdbbd1263eabd76019ebd3e27cc845114c6208",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/metadata/ActionsRenderer.sol",
+          "reportedSha256": "2c52571edfd1a74aabe791ef0c5cd70dd04c4138e5a9d05b055dbf7a9ad5e6e6",
+          "frozenSha256": "2c52571edfd1a74aabe791ef0c5cd70dd04c4138e5a9d05b055dbf7a9ad5e6e6",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/metadata/StructuralMetadata.sol",
+          "reportedSha256": "c31183d080b9cfe609f109c5244d638266d60f0592e5173531eb8ee2e27ee915",
+          "frozenSha256": "c31183d080b9cfe609f109c5244d638266d60f0592e5173531eb8ee2e27ee915",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/series/ReservedMintSeries.sol",
+          "reportedSha256": "f9bcc4f723aa43db7dc13dc59ffc1ae5c9ad39c3fcda99d08e1d7361c8b44fc8",
+          "frozenSha256": "f9bcc4f723aa43db7dc13dc59ffc1ae5c9ad39c3fcda99d08e1d7361c8b44fc8",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/series/ReusableLicenseSeries.sol",
+          "reportedSha256": "cee3cd2b9330936f6ae8e295d14eba1686a59f26cb05d39448d6ba1e1f05d53f",
+          "frozenSha256": "cee3cd2b9330936f6ae8e295d14eba1686a59f26cb05d39448d6ba1e1f05d53f",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "examples/market/LicensedArtworkTarget.sol",
+          "reportedSha256": "47c2f6f49032289640f7801be516d589f65602ab2c39fb96d90a7988e65a7e4f",
+          "frozenSha256": "47c2f6f49032289640f7801be516d589f65602ab2c39fb96d90a7988e65a7e4f",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "examples/market/ProfiledOperationTarget.sol",
+          "reportedSha256": "4092d2bcfd92e34445ff80aad15b3319ebf4893eeb1238d0da5ee2604b866ff3",
+          "frozenSha256": "1324d8caa30273e87ac2bf0b7d1e7fc3df8b55a5d8571a6bc0cf2017650d2cb3",
+          "reviewMatchesFrozen": false,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "examples/market/ReservedMintTarget.sol",
+          "reportedSha256": "9145a3460bde218c0b6ac99e64a7ea418b02c30f275075879fdfe85cd328d194",
+          "frozenSha256": "9145a3460bde218c0b6ac99e64a7ea418b02c30f275075879fdfe85cd328d194",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "examples/market/ScopedActionWallet.sol",
+          "reportedSha256": "8e193d8ba0563f90cef7fead663c2339d30e0edeea60791902f009619d546406",
+          "frozenSha256": "8e193d8ba0563f90cef7fead663c2339d30e0edeea60791902f009619d546406",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        }
+      ]
+    },
+    {
+      "report": "correctness-review.md",
+      "reviewedEntries": 35,
+      "allCheckoutMatchesFrozen": true,
+      "matches": 35,
+      "differences": [],
+      "files": [
+        {
+          "path": "contracts/Market.sol",
+          "reportedSha256": "cf590c751bf9406a2feeea233d485e96ba739b83cc686652192f1bae7d83ef0a",
+          "frozenSha256": "cf590c751bf9406a2feeea233d485e96ba739b83cc686652192f1bae7d83ef0a",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/ActionAccount.sol",
+          "reportedSha256": "74b88e9d6a482c6dde3760118697ef876ea7bc431980ef36d775166b26489a88",
+          "frozenSha256": "74b88e9d6a482c6dde3760118697ef876ea7bc431980ef36d775166b26489a88",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/SeriesAccount.sol",
+          "reportedSha256": "60f911b05e260bef76e8a4220bd52c450d9697eefff5df3f84d2adcecef5fd87",
+          "frozenSha256": "60f911b05e260bef76e8a4220bd52c450d9697eefff5df3f84d2adcecef5fd87",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/TokenTypes.sol",
+          "reportedSha256": "c71bf332b810e31b1c83c61fcc6fbc3161394faad6d60b44d622f990f019c06f",
+          "frozenSha256": "c71bf332b810e31b1c83c61fcc6fbc3161394faad6d60b44d622f990f019c06f",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/SeriesTypes.sol",
+          "reportedSha256": "7f9bd8af1b2b5a78cf40a8f2fee69047262a4b18d3ae8ca1067cb114991bf35e",
+          "frozenSha256": "7f9bd8af1b2b5a78cf40a8f2fee69047262a4b18d3ae8ca1067cb114991bf35e",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/ISeriesMarket.sol",
+          "reportedSha256": "026a0f49a144f5d0e4ed6692d7a0d5c441bf96df218d39297471d10aa625e99f",
+          "frozenSha256": "026a0f49a144f5d0e4ed6692d7a0d5c441bf96df218d39297471d10aa625e99f",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/ISeriesModule.sol",
+          "reportedSha256": "addb6d70199e2b7a8109c3884e0e912bb2e608a5ecf6327028442c34a6a133c9",
+          "frozenSha256": "addb6d70199e2b7a8109c3884e0e912bb2e608a5ecf6327028442c34a6a133c9",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/interfaces/IMarketPublic.sol",
+          "reportedSha256": "10f2fceb761c08088e5ca757de4fda53ad3fb8dfff7dede5418e7f4371fa586e",
+          "frozenSha256": "10f2fceb761c08088e5ca757de4fda53ad3fb8dfff7dede5418e7f4371fa586e",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/interfaces/IActionAccount.sol",
+          "reportedSha256": "5a6d62c181dd32e0949b3b810ed9bff18affbb08782261411d20b8646efd109b",
+          "frozenSha256": "5a6d62c181dd32e0949b3b810ed9bff18affbb08782261411d20b8646efd109b",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/interfaces/ISeriesAccount.sol",
+          "reportedSha256": "48e9a2b7c3038b4c36ad2d35962983202b8312cd6e852eaa4afd8e9912f10e15",
+          "frozenSha256": "48e9a2b7c3038b4c36ad2d35962983202b8312cd6e852eaa4afd8e9912f10e15",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/interfaces/INativeMarketAccount.sol",
+          "reportedSha256": "ac08a008598e161577ba4a7962fdbbd1263eabd76019ebd3e27cc845114c6208",
+          "frozenSha256": "ac08a008598e161577ba4a7962fdbbd1263eabd76019ebd3e27cc845114c6208",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/metadata/StructuralMetadata.sol",
+          "reportedSha256": "c31183d080b9cfe609f109c5244d638266d60f0592e5173531eb8ee2e27ee915",
+          "frozenSha256": "c31183d080b9cfe609f109c5244d638266d60f0592e5173531eb8ee2e27ee915",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/metadata/ActionsRenderer.sol",
+          "reportedSha256": "2c52571edfd1a74aabe791ef0c5cd70dd04c4138e5a9d05b055dbf7a9ad5e6e6",
+          "frozenSha256": "2c52571edfd1a74aabe791ef0c5cd70dd04c4138e5a9d05b055dbf7a9ad5e6e6",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/BoundedCall.sol",
+          "reportedSha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+          "frozenSha256": "b4d31c563e01ea75a94f007016207a7b82f61b439d3fbf6aadee1339239507d5",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/actions/NFTFeeRights.sol",
+          "reportedSha256": "ce251bb08d1c3a8d9beaf59543fbb3643a3a01850185d04a8408420edd4595ae",
+          "frozenSha256": "ce251bb08d1c3a8d9beaf59543fbb3643a3a01850185d04a8408420edd4595ae",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/actions/NFTDeliveryAction.sol",
+          "reportedSha256": "2137f8dfb427209e30cabc4ee0b10626f7599521d4746878a7d2651c200fef34",
+          "frozenSha256": "2137f8dfb427209e30cabc4ee0b10626f7599521d4746878a7d2651c200fef34",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/actions/SeriesBase.sol",
+          "reportedSha256": "70198721f6520a01b72149609dde167801e160cb7d4ceb01a5d48ce41744eb7e",
+          "frozenSha256": "70198721f6520a01b72149609dde167801e160cb7d4ceb01a5d48ce41744eb7e",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/deployment/ActionKernelDeployer.sol",
+          "reportedSha256": "4348259d1a85444552b981394685a3528263f180d30341b6597a470820701cfd",
+          "frozenSha256": "4348259d1a85444552b981394685a3528263f180d30341b6597a470820701cfd",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/deployment/OfferKernelDeployer.sol",
+          "reportedSha256": "0eb218dab250358ffc69c4b9e0fdd69b7385af02b094b9431bd38258e46d14be",
+          "frozenSha256": "0eb218dab250358ffc69c4b9e0fdd69b7385af02b094b9431bd38258e46d14be",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/deployment/SeriesKernelDeployer.sol",
+          "reportedSha256": "c2ddc5b9a0b0229c99d98d54369358ea9458fc10b060bbda6be82dfeae8cd6e0",
+          "frozenSha256": "c2ddc5b9a0b0229c99d98d54369358ea9458fc10b060bbda6be82dfeae8cd6e0",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/deployment/KernelCodehashes.sol",
+          "reportedSha256": "0cb33c50a47d477d7c6cc68c807c8a96a0393b65babc494c9be5b41cca0ac3e5",
+          "frozenSha256": "0cb33c50a47d477d7c6cc68c807c8a96a0393b65babc494c9be5b41cca0ac3e5",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/execution/ProfiledAction.sol",
+          "reportedSha256": "4cb6cf143d905b3a99b99a1cab4424cd7f162cdf0baea5487c01d98a32fa062e",
+          "frozenSha256": "4cb6cf143d905b3a99b99a1cab4424cd7f162cdf0baea5487c01d98a32fa062e",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/execution/SharedActionExecutor.sol",
+          "reportedSha256": "6f96fbc0ab3e92db53336b990818bb50686b45bce006f968e1071fa1569d8108",
+          "frozenSha256": "6f96fbc0ab3e92db53336b990818bb50686b45bce006f968e1071fa1569d8108",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/series/ReservedMintSeries.sol",
+          "reportedSha256": "f9bcc4f723aa43db7dc13dc59ffc1ae5c9ad39c3fcda99d08e1d7361c8b44fc8",
+          "frozenSha256": "f9bcc4f723aa43db7dc13dc59ffc1ae5c9ad39c3fcda99d08e1d7361c8b44fc8",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "contracts/series/ReusableLicenseSeries.sol",
+          "reportedSha256": "cee3cd2b9330936f6ae8e295d14eba1686a59f26cb05d39448d6ba1e1f05d53f",
+          "frozenSha256": "cee3cd2b9330936f6ae8e295d14eba1686a59f26cb05d39448d6ba1e1f05d53f",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "examples/market/ScopedActionWallet.sol",
+          "reportedSha256": "8e193d8ba0563f90cef7fead663c2339d30e0edeea60791902f009619d546406",
+          "frozenSha256": "8e193d8ba0563f90cef7fead663c2339d30e0edeea60791902f009619d546406",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "examples/market/ProfiledOperationTarget.sol",
+          "reportedSha256": "1324d8caa30273e87ac2bf0b7d1e7fc3df8b55a5d8571a6bc0cf2017650d2cb3",
+          "frozenSha256": "1324d8caa30273e87ac2bf0b7d1e7fc3df8b55a5d8571a6bc0cf2017650d2cb3",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "examples/market/ReservedMintTarget.sol",
+          "reportedSha256": "9145a3460bde218c0b6ac99e64a7ea418b02c30f275075879fdfe85cd328d194",
+          "frozenSha256": "9145a3460bde218c0b6ac99e64a7ea418b02c30f275075879fdfe85cd328d194",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "examples/market/LicensedArtworkTarget.sol",
+          "reportedSha256": "47c2f6f49032289640f7801be516d589f65602ab2c39fb96d90a7988e65a7e4f",
+          "frozenSha256": "47c2f6f49032289640f7801be516d589f65602ab2c39fb96d90a7988e65a7e4f",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "script/market/kernel_hashes.py",
+          "reportedSha256": "72870665c6d3f11c8354c9f941d37fbaed3ec04befcc711e5cfbecce7d54080b",
+          "frozenSha256": "72870665c6d3f11c8354c9f941d37fbaed3ec04befcc711e5cfbecce7d54080b",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "test/market/ERC1155Batch.t.sol",
+          "reportedSha256": "eb3f1b0b6bd8f457b78b35fe3443ddeaef7cb620c053bf2a16abaab5bea200d9",
+          "frozenSha256": "eb3f1b0b6bd8f457b78b35fe3443ddeaef7cb620c053bf2a16abaab5bea200d9",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "test/market/ExecutionProfiles.t.sol",
+          "reportedSha256": "fe60a87a2eaefefa61cfe0657d216407860b386773ce01f110e3406c9d745904",
+          "frozenSha256": "fe60a87a2eaefefa61cfe0657d216407860b386773ce01f110e3406c9d745904",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "test/market/FeeRights.t.sol",
+          "reportedSha256": "6e12b8fb6ef2ef54da24c6664e58db7923d1095e682768f2b9134bf90da4b2d7",
+          "frozenSha256": "6e12b8fb6ef2ef54da24c6664e58db7923d1095e682768f2b9134bf90da4b2d7",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "test/market/helpers/MarketDeploy.sol",
+          "reportedSha256": "9d4c1a70ea9ba621d3d88b97a02ad26f0aa9f8583eed86aa8f0d424d1e837afe",
+          "frozenSha256": "9d4c1a70ea9ba621d3d88b97a02ad26f0aa9f8583eed86aa8f0d424d1e837afe",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        },
+        {
+          "path": "test/market/Deployment.t.sol",
+          "reportedSha256": "4a36c408403f1fa1d7c21172d4b9064a6884dc1c325d8380cfc11c559e986340",
+          "frozenSha256": "4a36c408403f1fa1d7c21172d4b9064a6884dc1c325d8380cfc11c559e986340",
+          "reviewMatchesFrozen": true,
+          "checkoutMatchesFrozen": true
+        }
+      ]
+    }
+  ],
+  "followupCoverage": {
+    "contracts/Market.sol": "Separately deployed, exact-codehash-bound metadata helper reviewed in final correctness report and Deployment tests; remaining ledger logic unchanged.",
+    "examples/market/ProfiledOperationTarget.sol": "Resource controller earned-revenue payout reviewed in final correctness report and ExecutionProfiles tests; grants and capacity unchanged."
+  },
+  "testFixtureFollowup": "Source-qualified compiled creation artifacts and ordinary CREATE preserve actual constructors, caller, nonce and revert data. Nine production components match the prior construction build byte for byte. Production source is unchanged from 8375bbb6723ed99058da12f068fad133ab262106."
+}

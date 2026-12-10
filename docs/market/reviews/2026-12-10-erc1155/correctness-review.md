@@ -2,11 +2,15 @@
 
 ## Review identity and result
 
-Reviewed on December 10, 2026. Source fingerprint captured at `2026-12-10T12:41:10+00:00`.
+Reviewed on December 10, 2026. Final source binding verified at `2026-12-10T13:12:29+00:00`.
 
-The repository HEAD at review time was `78e09e37614b734d47234ef803b6541ff4a0dc6e`. The implementation under review contained uncommitted production changes. That HEAD is a context reference, not a claim that the reviewed implementation is contained in that commit. The file fingerprints below identify this provisional source snapshot. The final publication must bind the report and all validation evidence to the implementation commit and check any subsequent source changes.
+Final reviewed implementation and test fixture commit: **`767e573896cd13cc3c125768126e58ff5791c345`**.
 
-**No additional defect in the core ledger, authority boundary or ETH accounting was confirmed by this pass.** The review closed a meaningful batch callback coverage gap with six passing local regression tests and added two passing Series income collection cases. It also identified and closed an example target revenue recovery omission, recorded below.
+Complete source tree: **`cfb8c6c895449514b5f8c567e98be9c7ceaca399`**.
+
+All 35 focal file fingerprints below were checked against both the working files and their exact contents in that commit. Production source and compiler settings are unchanged from `8375bbb6723ed99058da12f068fad133ab262106`; the latest revision changes the test deployment helper. The initial review began on a working tree headed by documentation commit `78e09e37614b734d47234ef803b6541ff4a0dc6e`, followed by implementation checkpoint `e43fd6d328f737092e004c7a2030cdc4af901b36` and the separate StructuralMetadata deployment correction in `8375bbb6723ed99058da12f068fad133ab262106`. The earlier Foundry 1.7.1 executions, later Foundry 1.10.1 construction execution and artifact helper fidelity check are distinguished below. Any production source change after the final reviewed commit requires a review of that change and corresponding updated validation.
+
+**No additional defect in the core ledger, authority boundary or ETH accounting was confirmed by this pass.** The review closed a meaningful batch callback coverage gap with six passing local regression tests and added two passing Series income collection cases. It also identified and closed an example target revenue recovery omission, then checked the final construction correction with four passing deployment tests, as recorded below.
 
 This is an internal defensive source and correctness review. It is not an external audit or a certification of arbitrary modules, targets or wallets. No network targets were exercised and no public deployment was performed.
 
@@ -16,7 +20,7 @@ Read the repository guidance, owner requirement R40, the new ERC1155 factory and
 
 The central questions were whether a standard transfer can desynchronize ownership or supply; whether a receiver sees partially updated state; whether quantity use can spend another holder's reserve; whether native purchases and execution remain atomic; whether the new deployment graph adds mutable authority; and whether the standards claims match the callable interfaces.
 
-This reviewer wrote `test/market/ERC1155Batch.t.sol`, added two cases and their fixture to `test/market/FeeRights.t.sol`, and wrote this report. Production source was not changed by this reviewer.
+This reviewer wrote `test/market/ERC1155Batch.t.sol` and `test/market/Deployment.t.sol`, added two cases and their fixture to `test/market/FeeRights.t.sol`, and wrote this report. Production source was not changed by this reviewer.
 
 ## Results by boundary
 
@@ -35,8 +39,8 @@ This reviewer wrote `test/market/ERC1155Batch.t.sol`, added two cases and their 
 | Receipt separation | Series use receipts have a separate ID range above the account address range and immutable holder, actor, beneficiary, quantity and ordinal snapshots. Their transfer does not move remaining units, refund claims, allocated credits or execution authority. Each receipt is minted once after a successful consumable invocation. |
 | Rate and Income rights | `NFTFeeRights` retains its once only issuance to fixed initial owners, perpetual reusable unique rights, current holder execution and 100 basis point maximum. Existing accepted fee terms are unchanged. The new Series source branch permits collection only of credit already assigned to the fixed Income account. It does not grant authority over a Series reserve or another beneficiary's credit. |
 | Native receipt delivery | `NFTDeliveryAction` now uses ERC1155 safe transport for the current Market's completed receipts, while retaining ERC721 transport for external ERC721 assets. Live unique rights and Series units cannot become the module's native receipt backing. The post transfer owner checks remain. |
-| Deployment authority | Market verifies all three deployer runtime hashes before construction calls. Each fixed deployer creates only its corresponding kernel, using a CREATE2 salt and constructor arguments bound to the actual caller and relay. The resulting kernel addresses, relay and renderer are immutable. The deployers receive no future administrative authority. |
-| Hash generation | `kernel_hashes.py` compiles current deployer source in a separate output/cache, checks the exact compiler and settings, rejects unresolved references and deployer immutables, enforces the deployer runtime size limit, and derives runtime hashes. `--check` fails rather than rewriting stale constants. The separate release evidence process must still bind final deployment bytecode and compiler output to the published implementation commit. |
+| Deployment authority | Market verifies all three deployer runtime hashes and the separate StructuralMetadata runtime hash before construction calls. Each fixed deployer creates only its corresponding kernel, using a CREATE2 salt and constructor arguments bound to the actual caller and relay. The resulting kernel addresses, relay, metadata helper and renderer are immutable. The fixed helper is stateless, and the deployers receive no future administrative authority. |
+| Hash generation | `kernel_hashes.py` compiles the current three deployer sources and StructuralMetadata in a separate output/cache, checks the exact compiler and settings, rejects unresolved references and component immutables, enforces each fixed runtime size limit, and derives runtime hashes. `--check` fails rather than rewriting stale constants. The separate release evidence process must still bind final deployment bytecode and compiler output to the published implementation commit. |
 | Metadata isolation | `BoundedCall` checks return size before copying. `StructuralMetadata.render` caps optional renderer gas and bytes and retains a fallback allowance. Its fallback reads fixed kernel fields and the config hash, rather than copying arbitrary activation terms. A malformed or unavailable royalty response remains an explicit failure instead of becoming an invented zero royalty. |
 | Concrete quantity limits | The generic Series kernel bounds use by the holder's current balance and the immutable total supply. `ReservedMintTarget` additionally caps each mint batch at 128 and reserves aggregate capacity before issuance succeeds. `ReusableLicenseSeries` requires quantity one for an individual update. Target policy remains separate from protocol admission. |
 
@@ -61,7 +65,7 @@ Added `test/market/ERC1155Batch.t.sol` with six cases:
 5. A zero unique transfer emits the standard single event and calls the receiver while preserving ownership and the ask.
 6. A duplicate positive unique ID overdraw fails in the inherited ledger before the receiver and restores the original state.
 
-Executed locally with:
+Executed locally with Foundry 1.7.1 and exact Solc 0.8.30, against the earlier construction design before StructuralMetadata was deployed separately:
 
 ```sh
 FOUNDRY_TEST=test/market/ERC1155Batch.t.sol \
@@ -73,7 +77,7 @@ FOUNDRY_CACHE_PATH=cache/erc1155-batch-review \
   --use /workspace/scratch/74396c375a31/market-tools/bin/solc-0.8.30 -vv
 ```
 
-Result: **6 passed, 0 failed, 0 skipped.** Compilation used Solc 0.8.30 and completed successfully. Each test fixture also successfully constructed Market with the current fixed deployers and hash constants.
+Result: **6 passed, 0 failed, 0 skipped.** Compilation used Solc 0.8.30 and completed successfully. Each test fixture also successfully constructed Market with the fixed deployers and hash constants applicable to that earlier source. This reviewer did not rerun this suite after the construction correction; final candidate reruns belong to the coordinating validation evidence.
 
 ### Series income collection followup
 
@@ -81,7 +85,7 @@ Added two cases to `test/market/FeeRights.t.sol` for the new canonical Series in
 
 The functional case collects exactly that 0.05 ETH allocation and preserves the full reserve, other beneficiaries' credits, holder balances and claimed unit attribution. A repeated collection returns zero, and the Income owner can withdraw its new credit. The negative case lists a valid Series first and its noncanonical module address second. The exact `InvalidSource` failure rolls back the preceding Series collection and leaves all balances and claims unchanged.
 
-Executed the complete focused FeeRights suite locally with:
+Executed the complete focused FeeRights suite locally with Foundry 1.7.1 and exact Solc 0.8.30, against the earlier construction design before StructuralMetadata was deployed separately:
 
 ```sh
 FOUNDRY_TEST=test/market/FeeRights.t.sol \
@@ -93,7 +97,51 @@ FOUNDRY_CACHE_PATH=cache/fee-series-review \
   --use /workspace/scratch/74396c375a31/market-tools/bin/solc-0.8.30 -vv
 ```
 
-Result: **20 passed, 0 failed, 0 skipped**, including both new cases. Compilation used Solc 0.8.30 and completed successfully. No production changes were needed.
+Result: **20 passed, 0 failed, 0 skipped**, including both new cases. Compilation used Solc 0.8.30 and completed successfully. No production changes were needed. This reviewer did not rerun this suite after the construction correction; final candidate reruns belong to the coordinating validation evidence.
+
+### Final construction correction
+
+The implementation coordinator moved the stateless StructuralMetadata helper into a separate deployment transaction to increase the Market creation transaction's gas margin. The constructor now takes `(renderer, structuralMetadata, actionDeployer, offerDeployer, seriesDeployer)`. It accepts the helper only when its runtime code hash equals the generated `KernelCodehashes.METADATA` constant and stores that address immutably. The helper exposes read operations and has no persistent mutable state or administrative role. The separate deployment therefore does not add authority over Market or its accounts.
+
+The hash generator now validates all four fixed components under the same exact compiler, optimizer, EVM and metadata settings. The helper remains unchanged at the source level. Market itself creates only the payout relay during construction; the relay is at its CREATE nonce 1, and its first subsequent cloned account is at nonce 2. The three kernel implementations continue to use the bound CREATE2 formulas in their fixed deployers.
+
+Added `test/market/Deployment.t.sol` with four cases:
+
+1. Construct Market with the actual generated helper and deployers, verify their runtime hashes, the immutable helper address, all three kernels' Market, relay and self implementation bindings, and the complete CREATE/CREATE2 address graph. Create a genuine active unique position at the new expected nonce and verify its metadata through the actual helper.
+2. Reject zero, no code and wrong runtime metadata addresses with `InvalidStructuralMetadata`.
+3. Reject missing and wrong factory code in each of the three factory slots with `InvalidKernelDeployer`.
+4. Use each public factory for an earlier caller, then construct Market and verify its exact kernel address derivation and bindings remain independent of that factory history. Existing products retain their original binding.
+
+Executed locally with Foundry 1.10.1 and exact Solc 0.8.30 on the construction source subsequently published in `8375bbb6723ed99058da12f068fad133ab262106`, unchanged in the final reviewed revision:
+
+```sh
+FOUNDRY_TEST=test/market/Deployment.t.sol \
+FOUNDRY_OUT=out/deployment-review \
+FOUNDRY_CACHE_PATH=cache/deployment-review \
+/workspace/scratch/74396c375a31/market-tools/foundry-v1.10.1/forge test \
+  --match-path test/market/Deployment.t.sol \
+  --skip script \
+  --use /workspace/scratch/74396c375a31/market-tools/bin/solc-0.8.30 -vv
+```
+
+Result: **4 passed, 0 failed, 0 skipped**. No production or test correction was needed after this run. These tests establish functional construction behavior; the gas of an entire unit test, which can create several contracts, is not the gas of the standalone Market creation transaction. The coordinating toolchain workflow measures that transaction separately.
+
+### Test deployment helper fidelity
+
+After complete builds were terminated by resource limits, the implementation workflow changed only `test/market/helpers/MarketDeploy.sol` to load compiled creation bytes rather than embed each dependency's creation code in every caller. This correction is published in `767e573896cd13cc3c125768126e58ff5791c345`. Production source and `foundry.toml` have no differences from `8375bbb6723ed99058da12f068fad133ab262106`.
+
+The reviewer independently read the helper and confirmed these properties:
+
+1. Every artifact is identified by its exact source path and contract name. StructuralMetadata and the three deployers take no constructor arguments. Market receives the exact five address ABI encoding in constructor order.
+2. All helper functions remain internal or private library functions. The assembly CREATE therefore executes in the original caller's frame, with zero value, the original creator address and ordinary creation nonce behavior. There is no external deployment proxy, code injection or skipped constructor.
+3. The helper appends constructor arguments to creation code and performs ordinary CREATE. A failed CREATE copies and bubbles its entire return data, including empty failure data, rather than replacing the error or continuing with a zero address.
+4. `vm.getCode` is a cheatcode read before the actual creation. Foundry documents that intervening cheatcodes are ignored by `expectRevert`, so the relevant expected failure remains the constructor. The explicit failed CREATE branch also avoids silently accepting a failed low level creation. The review used the [official getCode documentation](https://www.getfoundry.sh/reference/cheatcodes/get-code/) and [expectRevert documentation](https://www.getfoundry.sh/reference/cheatcodes/expect-revert/).
+
+A read only artifact comparison then checked the new focused helper build against this reviewer's previously verified construction build. The compared components were **Market, StructuralMetadata, ActionKernelDeployer, OfferKernelDeployer, SeriesKernelDeployer, ActionAccount, OfferAccount, SeriesAccount and PayoutRelay**. For all nine, the creation bytecode and runtime template were byte for byte identical. The compiler metadata, compiler settings and complete source dependency metadata were also identical. This establishes that the new helper deploys the same production contract code for the reviewed zero value constructors.
+
+Comparison inputs were `/workspace/scratch/74396c375a31/market-tools/helper-focused/out` and `/workspace/scratch/74396c375a31/market-implementation/out/deployment-review`. Helper SHA256 is `9d4c1a70ea9ba621d3d88b97a02ad26f0aa9f8583eed86aa8f0d424d1e837afe`.
+
+The toolchain reviewer separately reported **Deployment 4/4, Core 41/41 and the MarketLedger renderer constructor rejection check passing** with the revised helper and dynamic test linking disabled. Those repeat tests were performed by the toolchain reviewer; this reviewer performed the source and byte identity checks, without rerunning tests. No fidelity issue was found. The final complete linked build and suite remain separate coordinating validation evidence.
 
 The remaining broader suites and final deployment evidence were being run by the coordinating implementation workflow. Their outcomes are not represented as independently executed tests in this report.
 
@@ -119,12 +167,12 @@ A requested beneficiary in the unique kernel is authenticated context. An older 
 
 The local regression suite is finite, and the independent Series model uses a defined scenario family. Passing results support the tested properties; they do not prove arbitrary module correctness or replace final source freezing and release verification.
 
-## Provisional source fingerprints
+## Final candidate source fingerprints
 
-SHA256 of the exact manifest text below, with one trailing newline per entry: `8faff6ca7ff53ba7b51914ec207115d76025b01a63b1ac7083eafcb25d43eb96`. These fingerprints cover the focal reviewed files, not every dependency in the repository; final candidate evidence must identify the complete source tree.
+SHA256 of the exact manifest text below, with one trailing newline per entry: `c7fa648bd736ff46f0e399dc7e5da27f0247c201b9f7ef471d20bd8a2b7477d2`. These fingerprints cover the focal reviewed files. The complete source tree is `cfb8c6c895449514b5f8c567e98be9c7ceaca399` at implementation and fixture commit `767e573896cd13cc3c125768126e58ff5791c345`, including the repository dependency commitments.
 
 ```text
-651d457093caceeac03a85b96f59d4a26537ac4ae742393bafb32980b2e2b35c  contracts/Market.sol
+cf590c751bf9406a2feeea233d485e96ba739b83cc686652192f1bae7d83ef0a  contracts/Market.sol
 74b88e9d6a482c6dde3760118697ef876ea7bc431980ef36d775166b26489a88  contracts/ActionAccount.sol
 60f911b05e260bef76e8a4220bd52c450d9697eefff5df3f84d2adcecef5fd87  contracts/SeriesAccount.sol
 c71bf332b810e31b1c83c61fcc6fbc3161394faad6d60b44d622f990f019c06f  contracts/TokenTypes.sol
@@ -144,7 +192,7 @@ ce251bb08d1c3a8d9beaf59543fbb3643a3a01850185d04a8408420edd4595ae  contracts/acti
 4348259d1a85444552b981394685a3528263f180d30341b6597a470820701cfd  contracts/deployment/ActionKernelDeployer.sol
 0eb218dab250358ffc69c4b9e0fdd69b7385af02b094b9431bd38258e46d14be  contracts/deployment/OfferKernelDeployer.sol
 c2ddc5b9a0b0229c99d98d54369358ea9458fc10b060bbda6be82dfeae8cd6e0  contracts/deployment/SeriesKernelDeployer.sol
-bee4c69f23a3469a1d3e66e40f8ae4f8a7aebfe4e9a3426f18bb2b158df28190  contracts/deployment/KernelCodehashes.sol
+0cb33c50a47d477d7c6cc68c807c8a96a0393b65babc494c9be5b41cca0ac3e5  contracts/deployment/KernelCodehashes.sol
 4cb6cf143d905b3a99b99a1cab4424cd7f162cdf0baea5487c01d98a32fa062e  contracts/execution/ProfiledAction.sol
 6f96fbc0ab3e92db53336b990818bb50686b45bce006f968e1071fa1569d8108  contracts/execution/SharedActionExecutor.sol
 f9bcc4f723aa43db7dc13dc59ffc1ae5c9ad39c3fcda99d08e1d7361c8b44fc8  contracts/series/ReservedMintSeries.sol
@@ -153,8 +201,10 @@ cee3cd2b9330936f6ae8e295d14eba1686a59f26cb05d39448d6ba1e1f05d53f  contracts/seri
 1324d8caa30273e87ac2bf0b7d1e7fc3df8b55a5d8571a6bc0cf2017650d2cb3  examples/market/ProfiledOperationTarget.sol
 9145a3460bde218c0b6ac99e64a7ea418b02c30f275075879fdfe85cd328d194  examples/market/ReservedMintTarget.sol
 47c2f6f49032289640f7801be516d589f65602ab2c39fb96d90a7988e65a7e4f  examples/market/LicensedArtworkTarget.sol
-f3909d573841d16a45ce5ca1e10c7d168413506733a76e27e90d0781f5df6708  script/market/kernel_hashes.py
+72870665c6d3f11c8354c9f941d37fbaed3ec04befcc711e5cfbecce7d54080b  script/market/kernel_hashes.py
 eb3f1b0b6bd8f457b78b35fe3443ddeaef7cb620c053bf2a16abaab5bea200d9  test/market/ERC1155Batch.t.sol
 fe60a87a2eaefefa61cfe0657d216407860b386773ce01f110e3406c9d745904  test/market/ExecutionProfiles.t.sol
 6e12b8fb6ef2ef54da24c6664e58db7923d1095e682768f2b9134bf90da4b2d7  test/market/FeeRights.t.sol
+9d4c1a70ea9ba621d3d88b97a02ad26f0aa9f8583eed86aa8f0d424d1e837afe  test/market/helpers/MarketDeploy.sol
+4a36c408403f1fa1d7c21172d4b9064a6884dc1c325d8380cfc11c559e986340  test/market/Deployment.t.sol
 ```
