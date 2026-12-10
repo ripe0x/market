@@ -133,6 +133,82 @@ contract SeriesCoreTest is Test {
         market.createSeries{value: 100 * RESERVE}(s, issuer);
     }
 
+    function testFundedSeriesRequiresAnExitInBothFactories() public {
+        SeriesSpec memory s = _spec(_config(0));
+        s.deadline = 0;
+        s.holderMayCancel = false;
+        SeriesAskParams memory ask = SeriesAskParams(100, 0.1 ether, 0, 1, 0, "");
+        uint256 issuerBalance = issuer.balance;
+        uint64 marketNonce = vm.getNonce(address(market));
+
+        for (uint256 i; i < 2; ++i) {
+            s.usageMode = i == 0 ? UsageMode.Consumable : UsageMode.Reusable;
+            vm.expectRevert(Market.InvalidRecoveryPolicy.selector);
+            vm.prank(issuer);
+            market.createSeries{value: 10 ether}(s, issuer);
+            vm.expectRevert(Market.InvalidRecoveryPolicy.selector);
+            vm.prank(issuer);
+            market.createSeriesAndList{value: 10 ether}(s, issuer, ask);
+        }
+
+        assertEq(issuer.balance, issuerBalance);
+        assertEq(vm.getNonce(address(market)), marketNonce);
+    }
+
+    function testFundedSeriesCanExitAfterRefusedExercise() public {
+        SeriesSpec memory s = _spec(_config(0));
+        s.deadline = 0;
+        s.usageMode = UsageMode.Reusable;
+        vm.prank(issuer);
+        SeriesAccount perpetual = market.createSeries{value: 10 ether}(s, issuer);
+
+        s.deadline = END;
+        s.usageMode = UsageMode.Consumable;
+        s.holderMayCancel = false;
+        vm.prank(issuer);
+        SeriesAccount expiring = market.createSeries{value: 10 ether}(s, issuer);
+
+        _transfer(perpetual, issuer, alice, 40);
+        _transfer(expiring, issuer, alice, 40);
+        target.setRejecting(true);
+        vm.expectRevert(SeriesCounter.ResourceUnavailable.selector);
+        vm.prank(alice);
+        perpetual.execute(alice, 40, alice, "");
+        vm.expectRevert(SeriesCounter.ResourceUnavailable.selector);
+        vm.prank(alice);
+        expiring.execute(alice, 40, alice, "");
+
+        assertEq(perpetual.refundLiability(), 10 ether);
+        assertEq(expiring.refundLiability(), 10 ether);
+        assertEq(perpetual.balanceOf(alice), 40);
+        assertEq(expiring.balanceOf(alice), 40);
+        uint256 before = alice.balance;
+        vm.startPrank(alice);
+        perpetual.cancel(40);
+        vm.expectRevert(SeriesAccount.CancellationDisabled.selector);
+        expiring.cancel(40);
+        vm.warp(END);
+        expiring.claim(40);
+        assertEq(perpetual.creditOf(alice), 4 ether);
+        assertEq(expiring.creditOf(alice), 4 ether);
+        perpetual.withdrawCredit(alice);
+        expiring.withdrawCredit(alice);
+        vm.stopPrank();
+
+        assertEq(alice.balance - before, 8 ether);
+        assertEq(address(perpetual).balance, 6 ether);
+        assertEq(address(expiring).balance, 6 ether);
+        assertEq(perpetual.refundLiability(), 6 ether);
+        assertEq(expiring.refundLiability(), 6 ether);
+        assertEq(perpetual.balanceOf(issuer), 60);
+        assertEq(expiring.balanceOf(issuer), 60);
+        assertEq(perpetual.balanceOf(alice), 0);
+        assertEq(expiring.balanceOf(alice), 0);
+        assertEq(perpetual.claimedUnitsOf(alice), 40);
+        assertEq(expiring.claimedUnitsOf(alice), 40);
+        assertEq(target.calls(), 0);
+    }
+
     function testPartialFillsRequireNewRevisionAndKeepOtherOrders() public {
         SeriesAccount a = _create(RESERVE);
         _transfer(a, issuer, alice, 20);

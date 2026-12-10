@@ -204,9 +204,10 @@ contract Market is ERC1155, IERC2981, IMarket, ISeriesMarket {
         if (spec.supply == 0 || (spec.refundPerUnit != 0 && spec.supply > type(uint256).max / spec.refundPerUnit)) {
             revert InvalidSupply();
         }
-        if (spec.residualBeneficiary == address(0) || spec.residualBeneficiary == address(payoutRelay)) {
-            revert InvalidRecoveryPolicy();
-        }
+        if (
+            spec.residualBeneficiary == address(0) || spec.residualBeneficiary == address(payoutRelay)
+                || (spec.refundPerUnit != 0 && spec.deadline == 0 && !spec.holderMayCancel)
+        ) revert InvalidRecoveryPolicy();
         owner = _initialOwner(owner);
         series = SeriesAccount(
             payable(Clones.cloneWithImmutableArgs(

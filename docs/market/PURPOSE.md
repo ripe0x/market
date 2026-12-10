@@ -2,6 +2,21 @@
 
 Market gives contracts a way to find, buy and exercise an authorized capability on Ethereum. The benchmark comes from Permanent Collection. Given a Punk ID, its contract could check the traits it needed, read the Punk's current ask, apply its own price limit and buy directly. Market extends that interaction to a future state change. An application can acquire an escrowed NFT, a slot in a reserved mint, an artwork modification or a permission granted to a particular account. It can use the right immediately or hold and transfer it according to the commitment. [Public framing and design alignment](INTERNAL-REVIEW.md#alignment-with-the-posted-tweet)
 
+## Proposed v1 launch surface
+
+The launch test is a contract starting with a subject, checking live terms and obtaining the expected result in one transaction. Each first-party flow below has a distinct reason to ship.
+
+| First-party flow | Why ship it | Contract entry point and outcome |
+| --- | --- | --- |
+| Reserved operation | Proves a tradable action can change a resource other than an NFT. | Start with the target and resource key. The target identifies the reserved account. An independent buyer validates the scope, grant and ask, buys and executes, then checks the new target state. |
+| Escrowed NFT delivery | Gives a familiar use of the same commitment and exercise model. | Start with the collection and token ID, authenticate the current custodian as a Market right, and buy and execute with a delivery check. |
+| Ordinary funded NFT bid | Proves a funded commitment can settle from the counterparty side. | Start with the NFT, query bounded bids, check eligibility and proceeds, and settle delivery to the maker's fixed recipient. The maker's historical receipt is a separate claim. |
+| Income and Rate | Makes protocol authority explicit and transferable under the same ownership model. | Read the two accounts from the fee policy. Income collects its assigned credits. Rate changes the fee offered to new commitments. |
+
+Native quantity balances, partial fills and protected claims belong in the immutable core because a later application cannot add them to the same ledger. The default deployment graph stays intact under R40 and R41 for qualification. The reserved mint, artwork license and profiled execution implementations remain reference integrations for v1. Publish their known-account and known-seller requirements, and demonstrate atomic use or refunds before promoting a first-party product that depends on them. The transferable bid remains an optional module.
+
+Product launch can defer secondary seller discovery, broader wallet support and a refundable reusable product. When a partner needs onchain quantity discovery, start with one primary listing from its trusted target and verify price, backing and exercise. Secondary enumeration only earns its storage and write costs if a real integration needs it. The general discovery criterion still applies to any module promoted as starting from a subject. [Discovery specification](SPEC.md#12-onchain-discovery) · [Independent consumer](../../examples/market/ReservedSwitchConsumer.sol)
+
 ## What an integrating contract should be able to do
 
 Start with the subject the application cares about, such as a collection and token ID, a resource key, or an operation on a trusted target. Find the relevant record and current offer from contract state. Verify the Market generation, account kind, supported module, scope and backing. Read the purchase price, exercise terms, deadlines and limits. Acquire or fill under those bounds, then verify the application-level outcome before the transaction succeeds. The reference switchboard consumer performs this journey from a resource key and checks the target change atomically. D11 requires useful discovery and typed reads for each shipped module. D12 leaves universal search and best-price routing outside the core. [Independent consumer](../../examples/market/ReservedSwitchConsumer.sol) · [R27](../../OWNER-REQUIREMENTS.md#v2-implementation-direction-2026-12-08) · [Discovery and release scope](SPEC.md#12-onchain-discovery)

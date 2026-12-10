@@ -400,7 +400,7 @@ contract SeriesModulesTest is Test {
             deadline: 0,
             executionAccess: ExecutionAccess.OwnerOnly,
             usageMode: UsageMode.Reusable,
-            holderMayCancel: true,
+            holderMayCancel: false,
             supply: supply,
             refundPerUnit: 0,
             residualBeneficiary: issuer,

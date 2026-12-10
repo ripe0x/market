@@ -555,7 +555,7 @@ contract Deploy is Script {
         );
         a.artwork = _loadArtifact(
             "periphery/RepriseRenderer.sol:RepriseRenderer",
-            0x0c6f898e5e1aa4dca3bb5fe4737db765ac00da919f8511da4b2e72a633b6b72d
+            0x9e7f57fdf40ae4c807299c523f59cff0a2583677f6a958a0de4beda5c0bcdb87
         );
         a.renderer = _loadArtifact(
             "contracts/metadata/ActionsRenderer.sol:ActionsRenderer",
@@ -574,7 +574,7 @@ contract Deploy is Script {
             0x896bd2a5400170007d781a8a57d576b3dad1f3058cd8fe559ffa417e97cd86d4
         );
         a.market = _loadArtifact(
-            "contracts/Market.sol:Market", 0x0b013ebd4d3c61a941e6eb0b32ba65983f5e197babf4fc461cd34793d75fec87
+            "contracts/Market.sol:Market", 0x923780ba844cfc763afa8ff5fef74a97b222d5f68fca019c70eb5b76575e4ca6
         );
         a.feeRights = _loadArtifact(
             "contracts/actions/NFTFeeRights.sol:NFTFeeRights",
