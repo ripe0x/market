@@ -2,6 +2,8 @@
 
 Market `1.0.0` is the first canonical release of the immutable market for authorized actions. The implementation is under `contracts/`; [historical records](HISTORY.md) describe earlier experiments. The [design specification](SPEC.md) records the intended semantics. This document describes the actual contract surface and the decisions an integrator must make. [STATUS.md](STATUS.md) records verification evidence and remaining limits.
 
+See [Market’s purpose](PURPOSE.md) for the goals and decisions behind these interfaces, and the [deployment readiness review](reviews/2026-12-10-erc1155/release-readiness.md) for current gaps.
+
 ## A minimal contract system
 
 `Market` combines the factories and ERC1155 ledger. Its constructor checks the exact code hashes of three stateless kernel deployers and a predeployed structural metadata helper, obtains fixed ActionAccount, OfferAccount and SeriesAccount implementations through caller bound CREATE2, deploys a stateless PayoutRelay, and commits an optional renderer address. Right creation deploys an OpenZeppelin immutable argument clone, registers canonical membership, runs authenticated module activation, mints through the standard ERC1155 receiver check, and finishes activation atomically. Ordinary offer creation follows its separate authenticated activation path without minting an ownership token. There is no public mint endpoint. Callbacks can inspect membership and the current setup phase, but no unfinished issuance persists between successful transactions. Membership during activation does not imply an active, owned or tradable position.

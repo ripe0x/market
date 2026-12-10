@@ -22,6 +22,8 @@ The test and local script jobs ran at `eca56ebb88b4dfbf9599742341791723a4456ad7`
 
 ## Owner review and deployment boundary
 
+The [deployment readiness review](reviews/2026-12-10-erc1155/release-readiness.md) compares current behavior with [Market’s purpose](PURPOSE.md) and records the remaining design and release gates. Its scope is the frozen ERC1155 implementation above.
+
 The main design gap is onchain lookup for some shipped quantity and profiled actions. Owner review also covers fixed-maker receipt compatibility, permanently committed series ETH and the narrow deployment margin. The current evidence covers local fixtures and nonfork tests, including three canonical invariant campaigns. Public-chain rehearsal, production permission owners and signer selection, external review and broadcast approvals remain ahead of launch. [Owner review](reviews/2026-12-10-erc1155/owner-review.md), [deployment steps](DEPLOYMENT.md)
 
 ## Historical verification

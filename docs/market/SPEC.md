@@ -42,8 +42,8 @@ The evolution policy is equally important: existing actions retain their origina
 | ID | Decision |
 | --- | --- |
 | D01 | Keep an isolated account for each action and an ERC1155 unique unit or quantity balance representing its ownership. The underlying operation does not have to concern an NFT. |
-| D02 | The factory, canonical membership registry and ERC1155 ledger share one immutable `Market` contract. The account implementation is separate and fixed. Current sizes and local gas measurements are recorded in [MEASUREMENTS.md](MEASUREMENTS.md). |
-| D03 | Put one fixed ETH ownership ask on every live action account. Remove ownership trading from individual action execution callbacks. |
+| D02 | The factory, canonical membership registry and ERC1155 ledger share one immutable `Market` contract. The unique, ordinary offer and series account implementations are separate and fixed. Current sizes and local gas measurements are recorded in [MEASUREMENTS.md](MEASUREMENTS.md). |
+| D03 | Keep fixed-price ETH ownership asks in the account kernels. A unique account has one ask and a series has one per seller. An ordinary offer has committed fill conditions. |
 | D04 | Provide native purchase and native purchase plus execution. Both acquire ownership for the authenticated caller. |
 | D05 | Commit execution access, holder cancellation, and ETH recovery policies at creation. Require the module to validate those policies during activation. |
 | D06 | Protect seller payments, module payouts, and buyer refunds as credits. Reserve incoming purchase funds before external policy evaluation. |
@@ -54,7 +54,7 @@ The evolution policy is equally important: existing actions retain their origina
 | D11 | Require useful typed reads and discovery for every shipped module. Reuse authoritative custody or reservation pointers where possible. |
 | D12 | Provide bounded bid candidate queries where multiple bids share a subject. Do not maintain a universal best bid or global action search engine. |
 | D13 | Preserve full caller identity through acquisition, execution, refunds, and module authorization. Routers do not receive implicit authority to impersonate another issuer or buyer. |
-| D14 | Preserve a completed ownership token as the historical receipt. Freeze recovery entitlements independently of later receipt ownership. Cancel and expiry burn the token. |
+| D14 | A completed unique right keeps its token as a historical receipt. Canceling or finalizing expiry burns it. Ordinary offers and consumable series issue separate receipts under their own rules. Freeze recovery entitlements independently of receipt ownership. |
 | D15 | Keep artwork outside authority and accounting. Remove mutable metadata indirection from the default deployment where a stateless renderer solves the dependency cycle. |
 | D16 | Keep the core free of protocol fees, administrators, upgrade pointers, global execution locks, and shared custody. |
 | D17 | Ship module changes as new addresses. Ship common core changes as a new Market, account implementation, and collection. |

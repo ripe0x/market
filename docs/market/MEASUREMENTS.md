@@ -1,5 +1,26 @@
 # Market local measurements
 
+## Current ERC1155 candidate
+
+The frozen release source is `767e573896cd13cc3c125768126e58ff5791c345`. The local artifacts use native Solidity 0.8.30, Prague, via IR, optimizer 200 and Foundry 1.10.1. Market has 24,021 runtime bytes and 555 bytes of EIP-170 headroom. Its 25,628-byte creation code is 25,788 bytes with the five constructor addresses. [Release build](verification/erc1155/release-build.json), [current status](STATUS.md)
+
+The 105% plan on local Anvil with Osaka rules budgets 16,484,346 gas for Market creation. The EIP-7825 per-transaction limit leaves 292,870 gas of headroom. These are proposed limits for an unsigned transaction plan. [Gas plan](verification/erc1155/gas-plan.json)
+
+The current cold operation log uses a fixture fee policy set to 100 bps and a 500 bps collection royalty.
+
+| Operation | Local execution gas |
+| --- | ---: |
+| Create NFT delivery | 529,363 |
+| Find delivery through custody | 31,277 |
+| Buy a delivery right with royalty | 312,649 |
+| Buy and execute a delivery right with royalty | 455,986 |
+| Partial ordinary NFT bid fill with royalty | 250,051 |
+| Withdraw a protected credit | 59,742 |
+
+The [measurement log](verification/erc1155/Measure.log) excludes intrinsic gas, calldata and refunds. The separate [lifecycle log](verification/erc1155/LocalLifecycle.log) exercises the actual fee permissions. Comparable quantity workflows, selected wallet execution and public transaction gas are still evidence gaps.
+
+## Historical ERC721 checkpoint
+
 These figures describe the first canonical Market release candidate, `1.0.0`, at source `1ea401ff58dfb1fa558adeac7a24e1bf470f9fab`. They were recorded on December 9, 2026 with Solidity 0.8.30, Prague EVM, optimizer 200, via IR and Foundry 1.10.1. Artifacts and new local simulations use the same complete build with dynamic test linking disabled. [STATUS.md](STATUS.md) records the verification scope.
 
 Published implementation `cd285bd99e5b248246a61783df9bbe0ff0d9ec08` has the exact same complete Git tree as the original source named above. The [publication record](verification/native-fee-rights/PUBLICATION.md) preserves this equivalence without presenting the original operation measurements as another run.

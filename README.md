@@ -6,6 +6,8 @@ An action can deliver an NFT, exercise a permission reserved by another contract
 
 **This is the first canonical Market release candidate, `1.0.0`.** The candidate includes native ERC1155 unique positions and quantity series, partial trading and unit claims, explicit execution profiles, native NFT fee rights and accepted activation fee terms. Earlier reports retain their named snapshots and do not establish review coverage for these changes. Current verification and remaining deployment boundaries are recorded in [STATUS.md](docs/market/STATUS.md); the [architecture reference](docs/market/README.md), [specification](docs/market/SPEC.md), [offer semantics](docs/market/OFFERS.md) and [fee rights reference](docs/market/FEE_RIGHTS.md) describe the system. The canonical release has not been publicly deployed. Earlier experiments and their deployment records remain [historical](docs/market/HISTORY.md).
 
+Start with [Market’s purpose](docs/market/PURPOSE.md) and the [deployment readiness review](docs/market/reviews/2026-12-10-erc1155/release-readiness.md) for the current design and release gates.
+
 ## What this version provides
 
 1. **Readable commitments.** Every account exposes its issuer, module and code hash, complete configuration, activation terms and deadline. Rights additionally expose execution, cancellation and recovery policy. Ordinary offers expose an immutable maker and recipient. Core structural reads do not call a renderer or arbitrary module.
