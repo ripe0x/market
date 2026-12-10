@@ -159,7 +159,7 @@ contract OfferCallsTest is CoreBase {
         assertEq(offer.availableCapital(), 0.2 ether);
         assertEq(offer.creditOf(buyer), 0.4 ether);
         assertEq(uint8(offer.state()), uint8(AccountState.Completed));
-        assertEq(market.ownerOf(uint256(uint160(address(offer)))), issuer);
+        assertEq(market.totalSupply(uint256(uint160(address(offer)))), 0);
         _assertIdle(offer);
     }
 
@@ -201,6 +201,7 @@ contract OfferCallsTest is CoreBase {
         assertEq(offer.availableCapital(), 0);
         assertEq(address(offer).balance, 0.8 ether);
         assertEq(uint8(offer.state()), uint8(AccountState.Completed));
+        assertEq(market.totalSupply(uint256(uint160(address(offer)))), 0);
     }
 
     function testZeroValueCleanupPreservesCreditsAndMakerRecovery() public {
@@ -229,7 +230,12 @@ contract OfferCallsTest is CoreBase {
         assertEq(offer.totalCredits(), 0.4 ether);
         offer.releaseCredit(buyer);
         assertEq(address(offer).balance, 0);
-        assertEq(market.ownerOf(uint256(uint160(address(offer)))), issuer);
+        uint256 id = uint256(uint160(address(offer)));
+        assertEq(market.totalSupply(id), 0);
+        vm.prank(issuer);
+        offer.claimReceipt(issuer);
+        assertEq(market.ownerOf(id), issuer);
+        assertEq(address(offer).balance, 0);
     }
 
     function testCleanupRejectsNonzeroCallValueWithoutChangingState() public {

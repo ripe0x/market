@@ -14,7 +14,7 @@ Market separates owning a permission from satisfying an offer. These can share d
 | Entry point | `execute` | `fill` |
 | Cancellation | The holder when committed policy allows | The immutable maker |
 | Terminal free ETH | Committed recovery policy | The immutable maker |
-| Successful completion | Original NFT remains as a receipt | One receipt is minted to the maker |
+| Successful completion | Original NFT remains as a receipt | The maker can claim one receipt to a chosen recipient |
 | Cancellation or finalized expiry | Original NFT burns | No receipt is minted |
 | Provenance | `Market.isAccount` | `Market.isOffer` |
 
@@ -81,7 +81,7 @@ Offer persistent states are None, Active, Completed, Canceled and Expired. Publi
 
 The deadline is exclusive. After it passes, filling stops immediately and anyone can finalize expiry. The maker can cancel before expiry. Cancellation and expiry do not depend on successful module cleanup. Any terminal state permits the maker's free ETH recovery while preserving credits.
 
-Only a completed offer causes Market to mint a receipt. The recipient is the fixed maker, and the token ID is the offer address encoded as an integer. Minting performs the required ERC1155 receiver callback. A fixed maker that cannot accept its completion receipt prevents that final fill; recipient compatibility must be checked by integrations. An incomplete, canceled or expired offer never has a token in this collection.
+The final fill settles and records completion. The fixed maker can then call `claimReceipt(recipient)` to mint one optional ERC1155 receipt. Its token ID is the offer address encoded as an integer. If the recipient rejects the ERC1155 mint, the claim rolls back and the maker can retry with another recipient. The completed delivery, proceeds and maker recovery remain settled. An incomplete, canceled or expired offer never has a token in this collection.
 
 The completed receipt uses the same immutable address-derived artwork as action receipts. Transfers change only receipt ownership. The maker's recovery rights and every allocated beneficiary credit remain independent of the receipt.
 

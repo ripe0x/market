@@ -8,7 +8,7 @@ This is the implemented ERC1155 design accepted in R40 and D638 through D642. Th
 | --- | --- | --- | --- |
 | Unique | One unit, issued once | The module may complete the position or keep it active | Completion retains the original unit as a receipt; cancellation or finalized expiry burns it |
 | Series | The entire committed supply is issued once | Consumable units burn on use; reusable units remain held | Unused units remain claims after expiry; no holder inherits everyone else's reserve |
-| Offer receipt | One unit minted when an ordinary offer completes | No execution authority | Transfer does not move the maker's capital or credits |
+| Offer receipt | One unit the maker can claim after an ordinary offer completes | No execution authority | Transfer does not move the maker's capital or credits |
 | Use receipt | One new unit for each successful consumable invocation | No execution or refund authority | Records its source series, original holder, actor, beneficiary, quantity and use ordinal |
 
 `kindOf(id)` is immutable. A unique ID cannot become a series or gain a second unit. A series cannot be replenished. A fresh series is a fresh commitment and address. Fixed supply is an issuance policy; usage is separately selected as Consumable or Reusable. The Income and Rate permissions remain unique, perpetual, reusable positions.
@@ -23,7 +23,7 @@ Unique, series and ordinary offer IDs encode their account address. `accountOf`,
 
 Use receipts have IDs beginning at `1 << 160`, outside the account address range. `recordOf(receiptId)` resolves their originating series. `receiptOf` returns the immutable execution record. Transferring that receipt changes no series balance, consumed quantity, frozen claim or credit.
 
-Every ERC1155 mint and transfer performs the required contract receiver check. Balances, unique owner caches, supply and fixed account hooks update before that callback. Issuance and native acquisition remain in guarded phases during the callback. A rejection rolls back the entire operation. An ordinary offer's final fill therefore requires its fixed maker to accept the completion receipt; a quantity use requires its holder to accept the use receipt. Recipient compatibility is part of whether those operations can complete.
+Every ERC1155 mint and transfer performs the required contract receiver check. Balances, unique owner caches, supply and fixed account hooks update before that callback. Issuance and native acquisition remain in guarded phases during the callback. A rejection rolls back the entire operation. A maker claims an ordinary offer receipt separately after settlement. A quantity use still requires its holder to accept the use receipt during the use transaction.
 
 ## Creation
 

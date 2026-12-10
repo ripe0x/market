@@ -67,7 +67,7 @@ The earlier Permanent Collection and CryptoPunks story is the owner's supplied b
 
 ERC1155 transfer approval covers all IDs in this collection, including unique fee permissions. An operator does not acquire direct execution authority merely by approval, but unrestricted transfer authority can move a permission to a holder it controls. Native asks and purchases do not require that blanket approval.
 
-ERC1155 receiver acceptance applies to issuance and transfer. A contract that owns consumable units must accept its use receipt for atomic execution to finish. The fixed maker of an ordinary offer must accept its completion receipt for the final fill to finish. Failed acceptance rolls the operation back. Integrators must support these paths.
+ERC1155 receiver acceptance applies to issuance and transfer. A contract that owns consumable units must accept its use receipt for atomic execution to finish. On the reviewed snapshot, the fixed maker had to accept its completion receipt for the final fill to finish. D653 supersedes that rule. Makers now claim ordinary offer receipts separately, after settlement.
 
 Historical receipt ownership conveys no prior execution authority, consumed units, protected credits or frozen terminal recovery. Native NFT delivery supports completed native receipts; it does not turn live quantity positions into the supplied ERC721 delivery product.
 

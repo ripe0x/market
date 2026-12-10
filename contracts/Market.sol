@@ -326,14 +326,14 @@ contract Market is ERC1155, IERC2981, IMarket, ISeriesMarket {
         else revert InvalidTransition();
     }
 
-    function finalizeOffer() external {
+    function mintOfferReceipt(address recipient) external {
         if (!isOffer[msg.sender]) revert NotOffer();
         OfferAccount o = OfferAccount(payable(msg.sender));
         uint256 id = uint256(uint160(msg.sender));
         if (o.phase() != AccountPhase.Finalizing || o.state() != AccountState.Completed || totalSupply[id] != 0) {
             revert InvalidTransition();
         }
-        _mint(o.maker(), id, 1, "");
+        _mint(recipient, id, 1, "");
     }
 
     function coreSeriesTransfer(address from, address to, uint256 amount) external override {
@@ -457,7 +457,7 @@ contract Market is ERC1155, IERC2981, IMarket, ISeriesMarket {
             if (from == address(0)) {
                 if (
                     msg.sender != record || totalSupply[id] != 0 || o.phase() != AccountPhase.Finalizing
-                        || o.state() != AccountState.Completed || to != o.maker()
+                        || o.state() != AccountState.Completed
                 ) revert InvalidTransition();
             } else if (
                 _uniqueOwners[id] != from || o.phase() != AccountPhase.Idle || o.state() != AccountState.Completed

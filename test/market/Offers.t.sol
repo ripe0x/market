@@ -3,6 +3,7 @@ pragma solidity ^0.8.30;
 
 import {StaticFeePolicy} from "./helpers/StaticFeePolicy.sol";
 
+import {IERC1155Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
@@ -25,6 +26,7 @@ import {OfferBase} from "../../contracts/offers/OfferBase.sol";
 import {NFTBidOffer} from "../../contracts/offers/NFTBidOffer.sol";
 import {ActionBase} from "../../contracts/actions/ActionBase.sol";
 import {NFTDeliveryAction} from "../../contracts/actions/NFTDeliveryAction.sol";
+import {NFTFeeRights} from "../../contracts/actions/NFTFeeRights.sol";
 import {
     CreateSpec,
     OfferSpec,
@@ -78,10 +80,7 @@ contract OffersTest is CoreBase {
         vm.expectRevert(Market.NotOffer.selector);
         market.offerOf(rightId);
         vm.expectRevert(Market.NotOffer.selector);
-        market.finalizeOffer();
-        vm.expectRevert(Market.InvalidTransition.selector);
-        vm.prank(address(offer));
-        market.finalizeOffer();
+        market.mintOfferReceipt(issuer);
 
         assertEq(offer.market(), address(market));
         assertEq(offer.maker(), issuer);
@@ -107,7 +106,7 @@ contract OffersTest is CoreBase {
         assertFalse(bids.supportsInterface(0xffffffff));
     }
 
-    function testTwoFillsMintOneReceiptAndKeepPayoutsIndependentOfItsOwner() public {
+    function testTwoFillsAllowOneReceiptClaimAndKeepPayoutsIndependentOfItsOwner() public {
         OfferAccount offer = _offer(2, 2.5 ether, nftRecipient, 0);
         nft.mint(buyer, 1);
         nft.mint(other, 2);
@@ -140,6 +139,10 @@ contract OffersTest is CoreBase {
         assertEq(nft.ownerOf(2), nftRecipient);
         assertEq(uint8(offer.state()), uint8(AccountState.Completed));
         assertFalse(offer.isActive());
+        _assertNoReceipt(offer);
+        vm.prank(issuer);
+        offer.claimReceipt(issuer);
+        assertEq(market.totalSupply(_id(offer)), 1);
         assertEq(market.ownerOf(_id(offer)), issuer);
         assertEq(market.balanceOf(issuer, _id(offer)), 1);
         assertEq(market.balanceOf(other, _id(offer)), 0);
@@ -207,7 +210,7 @@ contract OffersTest is CoreBase {
         vm.prank(buyer);
         offer.fill(abi.encode(uint256(3), 0.94 ether, buyer));
         assertEq(nft.ownerOf(3), issuer);
-        assertEq(market.ownerOf(_id(offer)), issuer);
+        _assertNoReceipt(offer);
     }
 
     function testMakerCancellationAfterPartialFillPreservesCreditsWithoutReceipt() public {
@@ -223,6 +226,9 @@ contract OffersTest is CoreBase {
         vm.prank(issuer);
         offer.cancel();
         assertEq(uint8(offer.state()), uint8(AccountState.Canceled));
+        vm.expectRevert(OfferAccount.WrongState.selector);
+        vm.prank(issuer);
+        offer.claimReceipt(issuer);
         _assertNoReceipt(offer);
         assertEq(offer.totalCredits(), 1 ether);
 
@@ -254,6 +260,9 @@ contract OffersTest is CoreBase {
         vm.prank(other);
         offer.finalizeExpiry();
         assertEq(uint8(offer.state()), uint8(AccountState.Expired));
+        vm.expectRevert(OfferAccount.WrongState.selector);
+        vm.prank(issuer);
+        offer.claimReceipt(issuer);
         _assertNoReceipt(offer);
         assertEq(nft.ownerOf(5), buyer);
         assertFalse(abi.decode(offer.release(""), (bool)));
@@ -402,30 +411,66 @@ contract OffersTest is CoreBase {
         assertEq(offer.totalCredits(), 0.06 ether);
         assertEq(nft.ownerOf(10), nftRecipient);
         assertEq(market.balanceOf(address(consumer), _id(offer)), 0);
-        assertEq(market.ownerOf(_id(offer)), issuer);
+        _assertNoReceipt(offer);
     }
 
-    function testContractFactoryCallerIsMakerAndReceivesCompletionReceipt() public {
+    function testMakerWithoutERC1155ReceiverSettlesThenClaimsToAnotherRecipient() public {
+        NFTFeeRights policy = new NFTFeeRights(IMarket(address(market)), 100, feeTo, other);
+        (address incomeAccount,) = policy.initialize();
+        bids = new NFTBidOffer(IOfferMarket(address(market)), policy);
         OfferConsumer makerContract = new OfferConsumer();
         IOfferAccount offer =
             makerContract.post{value: 1.25 ether}(IMarketPublic(address(market)), _spec(_config(1), nftRecipient, 0));
+        uint256 id = uint256(uint160(address(offer)));
         assertEq(offer.maker(), address(makerContract));
         assertEq(offer.issuer(), address(makerContract));
         assertEq(offer.recipient(), nftRecipient);
-        assertEq(market.balanceOf(address(makerContract), uint256(uint160(address(offer)))), 0);
+        assertEq(market.totalSupply(id), 0);
+        vm.expectRevert(OfferAccount.WrongState.selector);
+        makerContract.claim(offer, issuer);
+
         nft.mint(buyer, 11);
+        vm.prank(buyer);
+        nft.approve(address(bids), 11);
         vm.prank(buyer);
         offer.fill(abi.encode(uint256(11), 0.94 ether, buyer));
         assertEq(nft.ownerOf(11), nftRecipient);
-        assertEq(market.ownerOf(uint256(uint160(address(offer)))), address(makerContract));
-        assertEq(market.balanceOf(address(this), uint256(uint160(address(offer)))), 0);
-        makerContract.transferToken(market, issuer, uint256(uint160(address(offer))));
-        assertEq(market.ownerOf(uint256(uint160(address(offer)))), issuer);
+        assertEq(uint8(offer.state()), uint8(AccountState.Completed));
+        assertEq(uint8(offer.phase()), uint8(AccountPhase.Idle));
+        assertEq(market.totalSupply(id), 0);
+        assertEq(offer.creditOf(buyer), 0.94 ether);
+        assertEq(offer.creditOf(royaltyTo), 0.05 ether);
+        assertEq(offer.creditOf(incomeAccount), 0.01 ether);
+        assertEq(offer.availableCapital(), 0.25 ether);
+
+        vm.expectRevert(OfferAccount.Unauthorized.selector);
+        vm.prank(issuer);
+        offer.claimReceipt(issuer);
+        vm.expectRevert(abi.encodeWithSelector(IERC1155Errors.ERC1155InvalidReceiver.selector, address(makerContract)));
+        makerContract.claim(offer, address(makerContract));
+        assertEq(market.totalSupply(id), 0);
+        assertEq(uint8(offer.state()), uint8(AccountState.Completed));
+        assertEq(uint8(offer.phase()), uint8(AccountPhase.Idle));
+        assertEq(nft.ownerOf(11), nftRecipient);
+        assertEq(address(offer).balance, 1.25 ether);
+
+        makerContract.claim(offer, issuer);
+        assertEq(market.ownerOf(id), issuer);
+        assertEq(market.totalSupply(id), 1);
+        vm.expectRevert(Market.InvalidTransition.selector);
+        makerContract.claim(offer, other);
+        assertEq(market.ownerOf(id), issuer);
+        assertEq(market.totalSupply(id), 1);
         assertEq(offer.maker(), address(makerContract));
+        assertEq(offer.recipient(), nftRecipient);
+
         address recoveryTo = makeAddr("contract maker recovery");
         makerContract.recover(offer, recoveryTo);
         assertEq(recoveryTo.balance, 0.25 ether);
         assertEq(offer.totalCredits(), 1 ether);
+        assertEq(offer.creditOf(buyer), 0.94 ether);
+        assertEq(offer.creditOf(royaltyTo), 0.05 ether);
+        assertEq(offer.creditOf(incomeAccount), 0.01 ether);
     }
 
     function testSpecificTokenTermsAndMarketCollectionExclusion() public {
@@ -474,6 +519,9 @@ contract OffersTest is CoreBase {
         vm.prank(buyer);
         offer.fill(abi.encode(uint256(14), 0.94 ether, buyer));
         uint256 receiptId = _id(offer);
+        _assertNoReceipt(offer);
+        vm.prank(issuer);
+        offer.claimReceipt(issuer);
 
         NFTDeliveryAction delivery = new NFTDeliveryAction(IMarket(address(market)), new StaticFeePolicy(100, feeTo));
         vm.prank(issuer);
@@ -558,6 +606,7 @@ contract OffersTest is CoreBase {
 
     function _assertNoReceipt(OfferAccount offer) internal {
         uint256 id = _id(offer);
+        assertEq(market.totalSupply(id), 0);
         assertEq(market.tokenOwner(address(offer)), address(0));
         vm.expectRevert(Market.NotToken.selector);
         market.ownerOf(id);

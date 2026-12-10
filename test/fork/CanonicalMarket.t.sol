@@ -167,7 +167,7 @@ contract CanonicalMarketForkTest is Test {
         assertEq(address(sale).balance, 0);
     }
 
-    function testRealNoRoyaltyBidMintsOnlyAMakerReceiptAndReturnsUnusedFunds() public {
+    function testRealNoRoyaltyBidAllowsOneMakerReceiptAndReturnsUnusedFunds() public {
         assertEq(AZUKI.ownerOf(AZUKI_ID), AZUKI_OWNER);
         assertFalse(IERC165(address(AZUKI)).supportsInterface(type(IERC2981).interfaceId));
 
@@ -202,13 +202,18 @@ contract CanonicalMarketForkTest is Test {
         vm.stopPrank();
         assertEq(AZUKI.ownerOf(AZUKI_ID), recipient);
         assertEq(uint256(bid.state()), uint256(AccountState.Completed));
-        assertEq(market.balanceOf(maker, id), 1);
+        assertEq(market.totalSupply(id), 0);
+        assertEq(market.balanceOf(maker, id), 0);
         assertEq(market.balanceOf(AZUKI_OWNER, id), 0);
         assertEq(bid.creditOf(AZUKI_OWNER), 0.99 ether);
         assertEq(bid.creditOf(address(income)), 0.01 ether);
         assertEq(bid.availableCapital(), 0.1 ether);
         assertEq(bids.candidateCount(scope), 0);
 
+        vm.prank(maker);
+        bid.claimReceipt(maker);
+        assertEq(market.totalSupply(id), 1);
+        assertEq(market.balanceOf(maker, id), 1);
         vm.prank(maker);
         market.safeTransferFrom(maker, collector, id, 1, "");
         assertEq(market.balanceOf(collector, id), 1);

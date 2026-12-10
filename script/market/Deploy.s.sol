@@ -542,24 +542,24 @@ contract Deploy is Script {
 
     /// @dev Keep production imports so focused builds emit all selected artifacts.
     /// Creation-code Keccak-256 pins come from the authoritative 92-source native
-    /// output for source 767e573896cd13cc3c125768126e58ff5791c345, exact Solc
-    /// 0.8.30+commit.73712a01, Prague, via IR and optimizer 200. Native output SHA-256:
-    /// a7a7d1a0ea6dd0fe434b9c9cd0373ca3d1d7c8df7e637553ed0eb2b06aecb44f
+    /// output with exact Solc 0.8.30+commit.73712a01, Prague, via IR and optimizer 200.
+    /// The release evidence records its frozen source. Native output SHA-256:
+    /// 99fe7a5c0934f6d74ded629baec3fdb3c9da1153bfdc9c42b31a477b15cddba5
     /// This script is excluded from that production graph, avoiding a hash cycle.
     /// Capture and validate once before any broadcast. The release runner also
     /// checks complete artifacts against native output before and after execution.
     function _loadArtifacts() private view returns (Artifacts memory a) {
         a.structuralMetadata = _loadArtifact(
             "contracts/metadata/StructuralMetadata.sol:StructuralMetadata",
-            0xf8dbb49ee7341037dcc02c7715fa6aafae0f0a402a6b0e8085ad44987ec4c422
+            0x9bf151edbd6fe36ee8f26b193581149447fcaf14f59539f0ec02bf31ff90a3fd
         );
         a.artwork = _loadArtifact(
             "periphery/RepriseRenderer.sol:RepriseRenderer",
-            0x9e7f57fdf40ae4c807299c523f59cff0a2583677f6a958a0de4beda5c0bcdb87
+            0x0c6f898e5e1aa4dca3bb5fe4737db765ac00da919f8511da4b2e72a633b6b72d
         );
         a.renderer = _loadArtifact(
             "contracts/metadata/ActionsRenderer.sol:ActionsRenderer",
-            0x6bb29de74ec9119433eea436c7161b6794416c9f9dbe3104b5f3ea5eb17acf94
+            0x3c18b3e15c4c9d6a05d03049aabfe44992be6d429482613fb3c96ace9e59c864
         );
         a.actionKernelDeployer = _loadArtifact(
             "contracts/deployment/ActionKernelDeployer.sol:ActionKernelDeployer",
@@ -567,26 +567,26 @@ contract Deploy is Script {
         );
         a.offerKernelDeployer = _loadArtifact(
             "contracts/deployment/OfferKernelDeployer.sol:OfferKernelDeployer",
-            0xec3e5703cc86e6cf8193d761336b49b6954b691b56916fa9f80617be42c642f7
+            0x5f745c4a1407251520bd4a55cddbf62ebbeb462b48c9d2da0831f1775507b99e
         );
         a.seriesKernelDeployer = _loadArtifact(
             "contracts/deployment/SeriesKernelDeployer.sol:SeriesKernelDeployer",
             0x896bd2a5400170007d781a8a57d576b3dad1f3058cd8fe559ffa417e97cd86d4
         );
         a.market = _loadArtifact(
-            "contracts/Market.sol:Market", 0x281de4e51ee9010a0d70f12e92f9bf76c2e06c8ea0a8795e1b05cae9d980a188
+            "contracts/Market.sol:Market", 0x0b013ebd4d3c61a941e6eb0b32ba65983f5e197babf4fc461cd34793d75fec87
         );
         a.feeRights = _loadArtifact(
             "contracts/actions/NFTFeeRights.sol:NFTFeeRights",
-            0xaea4609b4853018865ffa1e962a8b2a4e592bba74efe6b72467e06543f416db3
+            0x5e763cc805856d82ce4e3b9f922527df0e835b90f3cfc5fe767db532f5766ca0
         );
         a.delivery = _loadArtifact(
             "contracts/actions/NFTDeliveryAction.sol:NFTDeliveryAction",
-            0x4c6bc5ffa4ff3deaea4567412990e3573fc407c0ef4c1de81a7b80f320d07ec1
+            0xea8ad6c00db248a5ec0ffd88b7204875dab96789cf2e0ea2a03421e7106bd32d
         );
         a.bids = _loadArtifact(
             "contracts/offers/NFTBidOffer.sol:NFTBidOffer",
-            0x3b8d050babf44571710f516a87890ea4f164f9275a5d1d9bbcf8e31252f11aaa
+            0x138c71d869e771bb0f8c49b06497630890161204292f9b04541231a7955dd571
         );
         a.reserved = _loadArtifact(
             "contracts/actions/ReservedAction.sol:ReservedAction",
@@ -610,7 +610,7 @@ contract Deploy is Script {
         );
         a.offerAccount = _loadArtifact(
             "contracts/OfferAccount.sol:OfferAccount",
-            0x6279f69b4540d8f3e76b4420deb5e270809978d454a7bce1f0ef6892fefe519d
+            0xf072b3008bc4e7f81b0f5b0095e50c8a697697d79495d05f977203e9ceb75c44
         );
         a.seriesAccount = _loadArtifact(
             "contracts/SeriesAccount.sol:SeriesAccount",

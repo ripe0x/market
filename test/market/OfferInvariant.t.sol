@@ -92,11 +92,7 @@ contract OfferAccountingSequence is Test, ERC1155Holder {
         modeledCredit[beneficiaries[3]] += 0.05 ether;
         modeledTotalCredits += 1 ether;
         ++modeledFills;
-        if (modeledFills == 4) {
-            modeledState = AccountState.Completed;
-            modeledReceiptOwner = address(this);
-            ++receiptMints;
-        }
+        if (modeledFills == 4) modeledState = AccountState.Completed;
         ++successfulOperations;
     }
 
@@ -143,8 +139,17 @@ contract OfferAccountingSequence is Test, ERC1155Holder {
         ++successfulOperations;
     }
 
+    function claimReceipt(uint8 seed) external {
+        if (modeledState != AccountState.Completed || receiptMints != 0) return;
+        address recipient = seed % 2 == 0 ? address(this) : beneficiaries[0];
+        account.claimReceipt(recipient);
+        modeledReceiptOwner = recipient;
+        ++receiptMints;
+        ++successfulOperations;
+    }
+
     function transferReceipt(uint8 seed) external {
-        if (modeledState != AccountState.Completed) return;
+        if (receiptMints == 0) return;
         uint256 choice = seed % 3;
         address next = choice == 0 ? address(this) : beneficiaries[choice - 1];
         vm.prank(modeledReceiptOwner);
@@ -170,13 +175,14 @@ contract OfferInvariantTest is StdInvariant, CoreBase {
         OfferNFT nft = new OfferNFT(royaltyTo);
         sequence = new OfferAccountingSequence(market, bids, nft, recipient);
         sequence.initialize{value: 4.5 ether}();
-        bytes4[] memory selectors = new bytes4[](6);
+        bytes4[] memory selectors = new bytes4[](7);
         selectors[0] = sequence.fund.selector;
         selectors[1] = sequence.fill.selector;
         selectors[2] = sequence.withdrawCredit.selector;
         selectors[3] = sequence.close.selector;
         selectors[4] = sequence.recover.selector;
-        selectors[5] = sequence.transferReceipt.selector;
+        selectors[5] = sequence.claimReceipt.selector;
+        selectors[6] = sequence.transferReceipt.selector;
         targetContract(address(sequence));
         targetSelector(FuzzSelector({addr: address(sequence), selectors: selectors}));
     }
@@ -209,18 +215,19 @@ contract OfferInvariantTest is StdInvariant, CoreBase {
         assertEq(bids.fills(address(account)), sequence.modeledFills());
         assertEq(bids.remaining(address(account)), 4 - sequence.modeledFills());
 
+        uint256 id = uint256(uint160(address(account)));
         uint256 receiptMints = sequence.receiptMints();
         assertLe(receiptMints, 1);
+        assertEq(market.totalSupply(id), receiptMints);
         assertEq(market.tokenOwner(address(account)), sequence.modeledReceiptOwner());
-        uint256 receiptBalances = market.balanceOf(address(sequence), uint256(uint160(address(account))))
-            + market.balanceOf(sequence.beneficiaries(0), uint256(uint160(address(account))))
-            + market.balanceOf(sequence.beneficiaries(1), uint256(uint160(address(account))));
+        uint256 receiptBalances = market.balanceOf(address(sequence), id)
+            + market.balanceOf(sequence.beneficiaries(0), id)
+            + market.balanceOf(sequence.beneficiaries(1), id);
         assertEq(receiptBalances, receiptMints);
-        if (sequence.modeledState() == AccountState.Completed) {
-            assertEq(receiptMints, 1);
-            assertEq(market.ownerOf(uint256(uint160(address(account)))), sequence.modeledReceiptOwner());
+        if (receiptMints == 1) {
+            assertEq(uint256(sequence.modeledState()), uint256(AccountState.Completed));
+            assertEq(market.ownerOf(id), sequence.modeledReceiptOwner());
         } else {
-            assertEq(receiptMints, 0);
             assertEq(market.tokenOwner(address(account)), address(0));
         }
         assertEq(uint256(account.phase()), uint256(AccountPhase.Idle));

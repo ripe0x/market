@@ -166,3 +166,11 @@ The owner said: “Yeah, we're scrapping the December 7th mainnet deployment and
 | ID | Acceptance outcome | Boundary |
 | --- | --- | --- |
 | R41 | Supersede the December 7 mainnet deployment as the canonical launch target. Prepare a fresh deployment of the full accepted Market graph. | Prior deployment records remain historical. The current stage is local verification and internal review. Sepolia and mainnet deployment, initial permission owners and transactions require separate owner confirmation. |
+
+## Optional ordinary offer receipts, 2026-12-10
+
+The owner approved making the ordinary offer receipt a separate claim so an ERC1155 receiver cannot block a fill.
+
+| ID | Acceptance outcome | Boundary |
+| --- | --- | --- |
+| R42 | Complete an ordinary offer independently of receipt issuance. Its fixed maker may claim one optional receipt later to a chosen recipient. | Supersedes D628's synchronous issuance rule. The NFT delivery, credits and maker recovery stay bound to the offer. Failed receipt acceptance leaves a retryable claim and preserves completed settlement. |

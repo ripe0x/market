@@ -16,7 +16,7 @@ Start with [Market’s purpose](docs/market/PURPOSE.md) and the [deployment read
 4. **Protected payments.** Settlement records credits. Modules can spend only capital remaining after credits, remaining unit refund reserves and any reserved purchase budget. Beneficiaries withdraw through an immutable payout relay, independently of later ownership.
 5. **Useful onchain discovery.** NFT delivery uses authoritative token custody. Reserved operations use the target's scope mapping. Funded bids expose bounded candidate pages. These paths need no offchain order payload or event scan.
 6. **Fixed rules with explicit new versions.** The core has no administrator, upgrade pointer, fee switch or mutable metadata source. New modules get new addresses. Changes to common rules get a new core and ownership collection.
-7. **Ordinary funded offers.** A maker can create, fund and cancel an offer without managing a live ownership NFT. Counterparties fill through the committed module. Completion mints one historical receipt to the maker; its transfer never moves capital or payment claims.
+7. **Ordinary funded offers.** A maker can create, fund and cancel an offer without managing a live ownership NFT. Counterparties fill through the committed module. After completion, the maker can claim one historical receipt to a chosen recipient. Receipt transfers leave capital and payment claims with their original beneficiaries.
 8. **Native module permissions.** The income and rate permissions of the default NFT modules are ordinary Market rights. Their holders can list, sell and exercise them through the same account APIs as other rights. The rate permission changes only the default offered to new accounts; every existing account retains its accepted fee terms.
 
 ## Contracts
@@ -73,7 +73,7 @@ The final command simulates locally. Public deployment requires a separate decis
 
 See [native quantities](docs/market/QUANTITIES.md) for issuance, balances, orders, claims and receipts, and [execution profiles](docs/market/EXECUTION-PROFILES.md) for authority and target identity. New compatible modules need no approval or type registration. ERC7513 core conformance is deliberately omitted.
 
-Completed unique rights retain their original token as a transferable receipt. Ordinary offers mint a receipt only on completion. A receipt's new owner gains no live execution authority, old credits or recovery entitlement. Consumable series use mints a distinct receipt while other units remain live. Expired unused series units remain transferable claims. Cancellation and finalized expiry burn a unique right's token; an ordinary offer has no token to burn. Both keep their commitments and withdrawals inspectable.
+Completed unique rights retain their original token as a transferable receipt. The maker of a completed ordinary offer can claim one historical receipt. A receipt's new owner gains no live execution authority, old credits or recovery entitlement. Consumable series use mints a distinct receipt while other units remain live. Expired unused series units remain transferable claims. Cancellation and finalized expiry burn a unique right's token; an ordinary offer has no token to burn. Both keep their commitments and withdrawals inspectable.
 
 ## License
 

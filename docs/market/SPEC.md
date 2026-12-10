@@ -60,7 +60,7 @@ The evolution policy is equally important: existing actions retain their origina
 | D17 | Ship module changes as new addresses. Ship common core changes as a new Market, account implementation, and collection. |
 | D18 | Treat migration as voluntary replacement under the old action's permitted exits. Do not add a universal holder controlled asset sweep or migration override. |
 | D19 | Use a separate maker-controlled offer account for ordinary funded conditions. The actual factory caller is its immutable maker; the resolved delivery recipient is fixed. |
-| D20 | Mint one collectible receipt to the maker only when an ordinary offer completes. Receipt transfers do not change capital, cancellation authority or beneficiary credits. |
+| D20 | Allow the maker of a completed ordinary offer to claim one optional collectible receipt to a chosen recipient. Receipt transfers do not change capital, cancellation authority or beneficiary credits. |
 | D21 | Deploy `NFTBidOffer` as the default funded NFT bid module. Keep `NFTBidAction` available for the explicit transferable position use case. |
 | D22 | Represent assigned NFT income and bounded future fee setting as two ordinary, perpetual `OwnerOnly` Market rights. Keep their module, canonical accounts, rate ceiling and authority rules fixed. |
 | D23 | Require exact fee consent at NFT account activation and preserve the accepted rate and recipient for the account's entire lifetime. A Rate right exercise changes only the default for future activations. |
@@ -114,7 +114,7 @@ Responsibilities:
 - Deploy three fixed account implementations through exact code hash checked stateless deployers; bind the payout relay, structural metadata helper and optional artwork renderer.
 - Create accounts with immutable commitments, forwarding the designated creation value.
 - Register disjoint right or offer membership before activation callbacks so modules can authenticate the account kind.
-- Orchestrate atomic activation, mint a right internally after activation, and mint an ordinary offer receipt only on completion.
+- Orchestrate atomic activation, mint a right internally after activation, and mint an ordinary offer receipt when the maker claims it after completion.
 - Maintain ERC1155 ownership, balances, approvals, and transfers.
 - Perform narrowly authenticated native purchase ownership changes and terminal token handling.
 - Expose canonical account lookup from token ID.
@@ -814,7 +814,7 @@ The stateless canonical renderer accepts an account and does not need the Market
 
 Retain a built-in fallback. Bound external rendering gas and return-data handling; an unrestricted high-level copy of arbitrary renderer output is not a complete failure boundary. Optional module-provided artwork must remain subordinate to canonical identity and state and must have no economic authority.
 
-Keep the completed right's original ownership token as its single receipt. An ordinary offer mints one receipt to its maker only on completion. Consumable series invocations create separate receipts without changing remaining units; series exhaustion also includes claimed or canceled units. Both normal and fallback descriptions must identify the receipt's historical status and explain that receipt ownership grants no live execution authority, previously allocated credits or recovery rights. Describe unfinalized right expiry as unavailable for execution and transfer. Exclude Scores from the required deployment and lifecycle.
+Keep the completed right's original ownership token as its single receipt. The maker of a completed ordinary offer can claim one optional receipt to a chosen recipient. Consumable series invocations create separate receipts without changing remaining units; series exhaustion also includes claimed or canceled units. Both normal and fallback descriptions must identify the receipt's historical status and explain that receipt ownership grants no live execution authority, previously allocated credits or recovery rights. Describe unfinalized right expiry as unavailable for execution and transfer. Exclude Scores from the required deployment and lifecycle.
 
 If an optional Scores archive is added later, its entitlement must be based on the completion holder or another explicitly committed art beneficiary. The historical Scores contract's residual-based archive entitlement cannot be reused with independently configurable ETH recovery. Receipt ownership and collateral recovery are different rights.
 
@@ -867,7 +867,7 @@ Contract names also exist in retained historical code. Build and inspection tool
 | I14 | General ETH payout recipients observe the relay. Intentional account-originated calls preserve account identity; direct module approval calls preserve module identity. |
 | I15 | New releases and release directories cannot rewrite existing account authority or liabilities. |
 | I16 | Ordinary offer maker and recipient never change; its free terminal ETH remains the maker's regardless of receipt ownership. |
-| I17 | Ordinary offers have no live NFT. Completion mints exactly one receipt; cancellation and expiry mint none. |
+| I17 | Ordinary offers have no live NFT. Only completion enables a maker-only receipt claim. At most one receipt can mint. |
 | I18 | Right and offer provenance are disjoint. First party callbacks authenticate the appropriate account kind and full callback context. |
 | I19 | Every NFT account's rate and recipient are fixed at activation after exact rate consent; later policy changes cannot alter its quotes, partial fills or delivery resale fees. |
 | I20 | Only the current controller of the exact canonical Rate account can change the future default, within zero through 100 bps. No role can replace policy, recipient or ceiling. |

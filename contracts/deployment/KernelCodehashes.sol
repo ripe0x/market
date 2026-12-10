@@ -6,7 +6,7 @@ pragma solidity ^0.8.30;
 // Compiler: 0.8.30+commit.73712a01; Prague; via IR; optimizer runs: 200.
 library KernelCodehashes {
     bytes32 internal constant ACTION = 0x53adc2562b6ccad0ec4fe7badc0421d339af752bffe84e3b47a1dd4dd23f6956;
-    bytes32 internal constant OFFER = 0xe9ca272e9850d4aa8f5e744ab894d99914a6d57aac33aa33f77eed86a8266cd7;
+    bytes32 internal constant OFFER = 0xe72bb8343265ef29ef2dd0c60e5974576e4032d7fa6912c30331d1265a2f5773;
     bytes32 internal constant SERIES = 0x45d6f58fcb02905557069b922abaccfccea1c785c787dafb3660ed48ed223906;
-    bytes32 internal constant METADATA = 0x3cfe7597a969212641c72a48e467e658fedf442aaef3df10cc0b1f37ade1f789;
+    bytes32 internal constant METADATA = 0x4575f6da225868d0740af7f823341f3a8bbf200d4455710f78c5300aeac33654;
 }

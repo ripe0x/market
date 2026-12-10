@@ -20,6 +20,8 @@ interface IOfferAccount is IAccountMetadata {
     function totalCredits() external view returns (uint256);
     function checkModuleCode() external view;
     function fill(bytes calldata input) external payable returns (bytes memory result);
+    /// @notice The maker can claim the completed offer's single receipt to a chosen recipient.
+    function claimReceipt(address recipient_) external;
     function cancel() external;
     function finalizeExpiry() external;
     function release(bytes calldata input) external returns (bytes memory result);

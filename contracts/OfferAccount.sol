@@ -11,8 +11,8 @@ import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {IERC1155Receiver} from "@openzeppelin/contracts/token/ERC1155/IERC1155Receiver.sol";
 
 /// @notice An immutable maker-controlled offer with isolated capital and protected credits.
-/// Its module accepts fills under committed conditions. Completion creates a historical receipt;
-/// neither that receipt nor its ownership carries cancellation, proceeds, or recovery authority.
+/// Its module accepts fills under committed conditions. The maker can claim a historical receipt
+/// after completion. Receipt ownership carries no cancellation, proceeds, or recovery authority.
 contract OfferAccount is IOfferAccount {
     uint256 private constant ARGS = 0x2d;
     uint256 private constant FIXED_ARGS = 100;
@@ -172,6 +172,16 @@ contract OfferAccount is IOfferAccount {
         emit Filled(msg.sender, msg.value, complete);
     }
 
+    function claimReceipt(address recipient_) external override {
+        _requireIdle();
+        if (msg.sender != maker()) revert Unauthorized();
+        if (state != AccountState.Completed) revert WrongState();
+        // Guard the offer until the selected recipient accepts the receipt.
+        phase = AccountPhase.Finalizing;
+        IOfferMarket(market).mintOfferReceipt(recipient_);
+        phase = AccountPhase.Idle;
+    }
+
     function cancel() external override {
         _requireIdle();
         _requireActive();
@@ -289,7 +299,6 @@ contract OfferAccount is IOfferAccount {
     function _close(AccountState terminalState) private {
         phase = AccountPhase.Finalizing;
         state = terminalState;
-        if (terminalState == AccountState.Completed) IOfferMarket(market).finalizeOffer();
         emit Closed(terminalState, maker());
     }
 
