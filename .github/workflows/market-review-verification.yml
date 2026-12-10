@@ -82,8 +82,22 @@ jobs:
             { access = "read", path = "$W/tampered" },
           ]
           TOML
-          FOUNDRY_CONFIG="$W/foundry.toml" FOUNDRY_PROFILE=release_verification forge script --root "$PWD" script/market/Deploy.s.sol:Deploy --sig 'run(address,address,string)' 0x0000000000000000000000000000000000000FEE 0x0000000000000000000000000000000000000BEE "$MARKET_FROZEN_SOURCE" --use "$MARKET_SOLC" --offline --skip test --no-dynamic-test-linking --gas-estimate-multiplier 110 2>&1 | tee "$W/deploy.log"
-          python3 - "$W" <<'PY'
+          RPC=http://127.0.0.1:18545
+          SENDER=0x0000000000000000000000000000000000000420
+          GAS_MULTIPLIER=105
+          anvil --host 127.0.0.1 --port 18545 --hardfork osaka --chain-id 31337 --accounts 0 >/dev/null 2>&1 &
+          ANVIL_PID=$!
+          trap 'kill "$ANVIL_PID" 2>/dev/null || true' EXIT
+          for _ in {1..30}; do
+            if cast chain-id --rpc-url "$RPC" >/dev/null 2>&1; then break; fi
+            sleep 0.1
+          done
+          test "$(cast chain-id --rpc-url "$RPC")" = 31337
+          cast rpc --rpc-url "$RPC" anvil_setBalance "$SENDER" 0x3635c9adc5dea00000
+          export FOUNDRY_BROADCAST="$W/broadcast"
+          FOUNDRY_CONFIG="$W/foundry.toml" FOUNDRY_PROFILE=release_verification forge script --root "$PWD" script/market/Deploy.s.sol:Deploy --sig 'run(address,address,string)' 0x0000000000000000000000000000000000000FEE 0x0000000000000000000000000000000000000BEE "$MARKET_FROZEN_SOURCE" --use "$MARKET_SOLC" --offline --skip test --no-dynamic-test-linking --gas-estimate-multiplier "$GAS_MULTIPLIER" --rpc-url "$RPC" --sender "$SENDER" 2>&1 | tee "$W/deploy.log"
+          test "$(cast block-number --rpc-url "$RPC")" = 0
+          python3 - "$W" "$GAS_MULTIPLIER" <<'PY'
           import json, pathlib, sys
           w = pathlib.Path(sys.argv[1])
           manifests = []
@@ -95,6 +109,20 @@ jobs:
                       manifests.append(value)
           assert len(manifests) == 1, "expected exactly one successful manifest"
           (w / "local-deployment.json").write_text(json.dumps(manifests[0], indent=2) + "\n")
+          plan = json.loads((w / "broadcast/Deploy.s.sol/31337/dry-run/run-latest.json").read_text())
+          assert plan["chain"] == manifests[0]["chainId"] == 31337 and not plan["receipts"]
+          gas_cap = 2**24
+          gas_plan = [
+              {"contract": tx["contractName"], "type": tx["transactionType"], "gasLimit": int(tx["transaction"]["gas"], 16)}
+              for tx in plan["transactions"]
+          ]
+          market_transactions = [tx for tx in plan["transactions"] if tx["contractName"] == "Market"]
+          assert len(market_transactions) == 1 and market_transactions[0]["transactionType"] == "CREATE2"
+          assert market_transactions[0]["contractAddress"].lower() == manifests[0]["market"].lower()
+          assert all(0 < tx["gasLimit"] <= gas_cap for tx in gas_plan), "deployment gas plan exceeds EIP-7825"
+          gas_record = {"hardfork": "osaka", "chainId": plan["chain"], "multiplierPercent": int(sys.argv[2]),
+                        "gasLimitCap": gas_cap, "transactions": gas_plan}
+          (w / "gas-plan.json").write_text(json.dumps(gas_record, indent=2) + "\n")
           PY
           python3 script/market/artifact_preflight.py --source-revision "$MARKET_FROZEN_SOURCE" --native-input "$W/native-input.json" --native-output "$W/native-output.json" --artifact-dir "$W/artifacts" --phase after --compare "$W/before.json" --record "$W/after.json"
           mkdir -p "$W/evidence"

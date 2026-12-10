@@ -1,6 +1,6 @@
 # Market deployment and release manifest
 
-The first canonical Market release, `1.0.0`, has not been publicly deployed. The repository work and local verification do not authorize public broadcasting, funded signing or real asset transactions. Existing deployment records under `docs/DEPLOYMENT.md` continue to describe the previous generation.
+The first canonical Market release, `1.0.0`, has not been publicly deployed. The repository work and local verification do not authorize public broadcasting, funded signing or real asset transactions. The owner superseded the December 7 mainnet deployment as the launch target in [R41](../../OWNER-REQUIREMENTS.md#fresh-canonical-deployment-2026-12-10). Existing records under `docs/DEPLOYMENT.md` describe that historical generation.
 
 Historical contracts share some Solidity names with this release. Select artifacts by full source and contract, such as `contracts/Market.sol:Market`, and use the source-qualified script commands below. The older `script/Deploy.s.sol` is a historical deployment entrypoint.
 
@@ -65,10 +65,10 @@ The deployment script accepts `MARKET_INCOME_OWNER`, `MARKET_RATE_OWNER` and `MA
 export MARKET_SOURCE_REVISION=767e573896cd13cc3c125768126e58ff5791c345
 # Set MARKET_INCOME_OWNER and MARKET_RATE_OWNER to the reviewed initial holders.
 "$MARKET_FORGE" script script/market/Deploy.s.sol:Deploy \
-  --use "$MARKET_SOLC" --offline --skip test --gas-estimate-multiplier 110
+  --use "$MARKET_SOLC" --offline --skip test --gas-estimate-multiplier 105
 ```
 
-The locally measured core deployment estimates 14,169,034 gas with this frozen graph. A 110% multiplier rounds up to 15,585,938, below the EIP7825 limit of 16,777,216. Foundry's default 130% multiplier would exceed that limit even though actual execution fits. Recheck the estimate and declared transaction limits for the actual chain and unchanged candidate before any authorized broadcast; do not raise the protocol cap or disable its enforcement.
+A Foundry 1.10.1 dry run on a fresh loopback Anvil chain with Osaka rules planned **16,484,346 gas** for Market creation at 105%. That leaves **292,870 gas (1.75%)** below the [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825) transaction cap. An otherwise identical dry run at 110% planned **17,269,315 gas**, above the cap. The review workflow checks every transaction's planned gas field against the cap, compares the Market address with the manifest, and checks that the local node remains at block zero. Repeat the gas-plan check on the approved chain with the chosen owner addresses and signer before any broadcast. The local gas plan is an estimate for the fixture deployment.
 
 Without `--broadcast`, Foundry simulates. A local simulation may need the standard CREATE2 factory supplied by the script environment. A public RPC dry run must also use the approved chain and signer, without broadcasting, and must read back every binding. Local simulated addresses and emitted manifests are not public deployment evidence.
 

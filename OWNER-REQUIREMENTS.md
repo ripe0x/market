@@ -158,3 +158,11 @@ The owner accepted the reassessment and instructed: "great. record those decisio
 | R40 | Implement D638 through D642: native ERC1155 unique positions and quantity series, native partial trading and unit claims, explicit execution authority and identities, permissionless compatible modules, and a concrete supported wallet execution profile. Record the decisions, review the implementation independently, validate its behavior and revise confirmed defects. | Supply one fee permissions, accepted fee terms, protected credits, fixed implementation bindings and the immutable fee free core remain. ERC7513 core conformance is deliberately omitted. R36 authorizes publication of completed commits as work proceeds; public deployment, funded transactions and merge remain separate. |
 
 The earlier ERC721 validation counts describe only their frozen source. They do not validate this redesign. New source and evidence are recorded in the canonical verification record as implementation proceeds.
+
+## Fresh canonical deployment, 2026-12-10
+
+The owner said: “Yeah, we're scrapping the December 7th mainnet deployment and we will redeploy everything when we're ready”.
+
+| ID | Acceptance outcome | Boundary |
+| --- | --- | --- |
+| R41 | Supersede the December 7 mainnet deployment as the canonical launch target. Prepare a fresh deployment of the full accepted Market graph. | Prior deployment records remain historical. The current stage is local verification and internal review. Sepolia and mainnet deployment, initial permission owners and transactions require separate owner confirmation. |
