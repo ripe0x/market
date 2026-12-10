@@ -1,0 +1,241 @@
+{
+  "sourceRevision": "767e573896cd13cc3c125768126e58ff5791c345",
+  "verificationRevision": "6a8e4a6c98fa8ed78e10c10d37765a356e56428e",
+  "forgeVersion": "forge Version: 1.10.1",
+  "chainId": 31337,
+  "hardfork": "osaka",
+  "signer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+  "incomeOwner": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+  "rateOwner": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc",
+  "market": "0x2c73b06828523cdebb2e90ae212aa5cb68f1e144",
+  "gasBudgetWei": 1000000000000000000,
+  "priorMaxCostWei": 5708942000000000,
+  "gasPaidWei": 76734010164763833,
+  "runtimeMatches": 21,
+  "confirmedBeforeResume": 9,
+  "confirmedAfterResume": 6,
+  "transactions": [
+    {
+      "action": "StructuralMetadata",
+      "transactionHash": "0x7a80261cdb9d8288fb9b861801a4c3bb24c1ee724c8b9b0f451ae5c4bf6ddc73",
+      "nonce": 0,
+      "block": 1,
+      "gasLimit": 2854471,
+      "gasUsed": 2558630,
+      "effectiveGasPriceWei": 2000000000,
+      "baseFeeWei": 1000000000,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": []
+    },
+    {
+      "action": "RepriseRenderer",
+      "transactionHash": "0x8aa4fde8a64d308c0f94f2b75437467d378df2388fbbaf32ad2ea7fdac2cca27",
+      "nonce": 1,
+      "block": 2,
+      "gasLimit": 4617445,
+      "gasUsed": 4138887,
+      "effectiveGasPriceWei": 1896321917,
+      "baseFeeWei": 896321917,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": []
+    },
+    {
+      "action": "ActionsRenderer",
+      "transactionHash": "0x81fc73e25c6462c22e0bb1569b7e9bac30a39ca814ab6313674ca534372a0332",
+      "nonce": 2,
+      "block": 3,
+      "gasLimit": 1963824,
+      "gasUsed": 1662497,
+      "effectiveGasPriceWei": 1815196471,
+      "baseFeeWei": 815196471,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": [
+        "0xf5b449b49E00661C084EbaA0902F9532030C0716"
+      ]
+    },
+    {
+      "action": "ActionKernelDeployer",
+      "transactionHash": "0xc4183c8904defad160c607880d154dc3286764b3760c10de539a9317d212c390",
+      "nonce": 3,
+      "block": 4,
+      "gasLimit": 4210948,
+      "gasUsed": 3774520,
+      "effectiveGasPriceWei": 1724590760,
+      "baseFeeWei": 724590760,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": []
+    },
+    {
+      "action": "OfferKernelDeployer",
+      "transactionHash": "0x990099239cf8910f3376ca3d2b693bf215c793aebd5c212e2f441eb47435a194",
+      "nonce": 4,
+      "block": 5,
+      "gasLimit": 2115997,
+      "gasUsed": 1791321,
+      "effectiveGasPriceWei": 1656808435,
+      "baseFeeWei": 656808435,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": []
+    },
+    {
+      "action": "SeriesKernelDeployer",
+      "transactionHash": "0x465d8c8c5468885f0ca6413ab77520cc1719e6ee5baec6c2017fb8949cff3d3f",
+      "nonce": 5,
+      "block": 6,
+      "gasLimit": 4784424,
+      "gasUsed": 4050307,
+      "effectiveGasPriceWei": 1584512004,
+      "baseFeeWei": 584512004,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": []
+    },
+    {
+      "action": "Market",
+      "transactionHash": "0x98a5e79fa463bd2f4774716058cc59e8cf5100fe7105a8bbd6c19725dbcf5a9b",
+      "nonce": 6,
+      "block": 7,
+      "gasLimit": 16484346,
+      "gasUsed": 13955003,
+      "effectiveGasPriceWei": 1531176780,
+      "baseFeeWei": 531176780,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": [
+        "0x5cb199712a455B9AA03B422e2e4F8713b9D2e2E7",
+        "0x87b6045B7bBE5b1635582A33fdE3d18E555AF30F",
+        "0xb72767E5B4611C82fCdCF1D660EBB3a4cDa1788D",
+        "0x570a1486f691F21431b900E6882e45838928a89c",
+        "0x6F1B6597b639B893694c306eE016A06558D35838"
+      ]
+    },
+    {
+      "action": "NFTFeeRights",
+      "transactionHash": "0x9bf1ddab8d2764351ed02477568bb6d5cb10f557e0e00d886b8e9efc221d3978",
+      "nonce": 7,
+      "block": 8,
+      "gasLimit": 2229739,
+      "gasUsed": 1887610,
+      "effectiveGasPriceWei": 1526551129,
+      "baseFeeWei": 526551129,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": [
+        "0x2c73b06828523cdebB2E90aE212aA5cB68F1E144",
+        "100",
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"
+      ]
+    },
+    {
+      "action": "initialize()",
+      "transactionHash": "0x5cda6b51164d695c0232ad9dc5a5a974e31055b108da9e21da7b4e78e8905123",
+      "nonce": 8,
+      "block": 9,
+      "gasLimit": 1084624,
+      "gasUsed": 918201,
+      "effectiveGasPriceWei": 1469014932,
+      "baseFeeWei": 469014932,
+      "valueWei": 0,
+      "target": "0x6afbcf6e2878629949f582f9ea3a498e561cc2a3",
+      "arguments": []
+    },
+    {
+      "action": "NFTDeliveryAction",
+      "transactionHash": "0xfa7b118d90d61c6dafcb0b0512b993c70772272273aca39d0a02c3f73013721b",
+      "nonce": 9,
+      "block": 10,
+      "gasLimit": 3317609,
+      "gasUsed": 2973768,
+      "effectiveGasPriceWei": 1413976816,
+      "baseFeeWei": 413976816,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": [
+        "0x2c73b06828523cdebB2E90aE212aA5cB68F1E144",
+        "0x6afbCf6E2878629949F582F9eA3A498E561Cc2A3"
+      ]
+    },
+    {
+      "action": "NFTBidOffer",
+      "transactionHash": "0x5e17fbc1ab27e441e8cb961e3a7788c006e8b51e0e4b289e65d5609c9035fd39",
+      "nonce": 10,
+      "block": 11,
+      "gasLimit": 3404053,
+      "gasUsed": 3051253,
+      "effectiveGasPriceWei": 1372488640,
+      "baseFeeWei": 372488640,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": [
+        "0x2c73b06828523cdebB2E90aE212aA5cB68F1E144",
+        "0x6afbCf6E2878629949F582F9eA3A498E561Cc2A3"
+      ]
+    },
+    {
+      "action": "ReservedAction",
+      "transactionHash": "0xd733dffc0a6680686a1396da6946921d5b9024c4d002477b40973435fd050014",
+      "nonce": 11,
+      "block": 12,
+      "gasLimit": 2917963,
+      "gasUsed": 2470234,
+      "effectiveGasPriceWei": 1335398870,
+      "baseFeeWei": 335398870,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": [
+        "0x2c73b06828523cdebB2E90aE212aA5cB68F1E144"
+      ]
+    },
+    {
+      "action": "ReservedMintSeries",
+      "transactionHash": "0x7bc933e3e8c71e9dc26a4666ce5d292297a002a1a5d4f8f0602cfcc3a374734a",
+      "nonce": 12,
+      "block": 13,
+      "gasLimit": 2377915,
+      "gasUsed": 2013050,
+      "effectiveGasPriceWei": 1300378293,
+      "baseFeeWei": 300378293,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": [
+        "0x2c73b06828523cdebB2E90aE212aA5cB68F1E144"
+      ]
+    },
+    {
+      "action": "ReusableLicenseSeries",
+      "transactionHash": "0x6dde6c75d05414be8472535c1340d0f617f63a726e14a6d5329691447f1fb439",
+      "nonce": 13,
+      "block": 14,
+      "gasLimit": 1881014,
+      "gasUsed": 1592393,
+      "effectiveGasPriceWei": 1267869978,
+      "baseFeeWei": 267869978,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": [
+        "0x2c73b06828523cdebB2E90aE212aA5cB68F1E144"
+      ]
+    },
+    {
+      "action": "ProfiledAction",
+      "transactionHash": "0x84c199de2b848b41e466c607ef4f24b0973312d5d61c2f761741efc71ba1ab37",
+      "nonce": 14,
+      "block": 15,
+      "gasLimit": 2795020,
+      "gasUsed": 2366155,
+      "effectiveGasPriceWei": 1237940850,
+      "baseFeeWei": 237940850,
+      "valueWei": 0,
+      "target": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+      "arguments": [
+        "0x2c73b06828523cdebB2E90aE212aA5cB68F1E144"
+      ]
+    }
+  ]
+}

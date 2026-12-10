@@ -74,6 +74,21 @@ A Foundry 1.10.1 dry run on a fresh loopback Anvil chain with Osaka rules planne
 
 Without `--broadcast`, Foundry simulates. A local simulation may need the standard CREATE2 factory supplied by the script environment. A public RPC dry run must also use the approved chain and signer, without broadcasting, and must read back every binding. Local simulated addresses and emitted manifests are not public deployment evidence.
 
+## Signed local rehearsal
+
+Use `script/market/rehearse_local.py` with the release directory containing `native-input.json`, `native-output.json` and the preflightable `artifacts/` from `recover_release.py` or the release CI archive. Supply pinned local binaries and a fresh output directory.
+
+```bash
+python3 script/market/rehearse_local.py \
+  --source-revision "$MARKET_SOURCE_REVISION" --release-dir "$MARKET_RELEASE_DIR" \
+  --record-dir "$MARKET_REHEARSAL_DIR" --solc "$MARKET_SOLC" \
+  --forge "$MARKET_FORGE" --cast "$MARKET_CAST" --anvil "$MARKET_ANVIL"
+```
+
+The runner starts a private Osaka Anvil node on loopback, chain 31337, with disposable development accounts. It prepares and authenticates the transaction plan using the existing `Deploy.s.sol` and release evidence tool. It sends each zero-value transaction, reads the signed receipt and checks the deployed runtime. After fee-right initialization it reconciles the first nine receipts and regenerates the plan from the partial deployment. The remaining six transactions must match the intended calls. The runner records selected owners, gas fields and live codehash checks. The [first complete receipt record](verification/erc1155/signed-local-rehearsal.json) shows both stages.
+
+The rehearsal uses local test EOAs. A public run needs its own production signer and owner-wallet checks, public transaction confirmations, and receipt and explorer readbacks as described below.
+
 ## Required readbacks
 
 Run python3 script/market/kernel_hashes.py --check before the build. The generated source literals must match exact stateless deployer and StructuralMetadata runtime code under the pinned compiler and settings. Regenerate them after a kernel or dependency source change, including a metadata change, then repeat the check. This is a build consistency gate, with no mutable onchain registration.

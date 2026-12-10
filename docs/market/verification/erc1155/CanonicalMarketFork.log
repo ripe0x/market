@@ -1,0 +1,16 @@
+Compiling 128 files with Solc 0.8.30
+Solc 0.8.30 finished in 8.37s
+Compiler run successful with warnings:
+Warning (2018): Function state mutability can be restricted to view
+  --> test/fork/CanonicalMarket.t.sol:34:5:
+   |
+34 |     function observe()
+   |     ^ (Relevant source part starts here and spans across multiple lines).
+
+
+Ran 2 tests for test/fork/CanonicalMarket.t.sol:CanonicalMarketForkTest
+[PASS] testRealNoRoyaltyBidMintsOnlyAMakerReceiptAndReturnsUnusedFunds() (gas: 1579621)
+[PASS] testRealRoyaltyDeliveryTradesTheRightBeforeMovingTheNFT() (gas: 2221147)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 2.83s (1.20s CPU time)
+
+Ran 1 test suite in 2.83s (2.83s CPU time): 2 tests passed, 0 failed, 0 skipped (2 total tests)

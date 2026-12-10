@@ -20,6 +20,14 @@ Foundry 1.10.1 and native Solidity `0.8.30+commit.73712a01`, Prague, via IR, opt
 
 The test and local script jobs ran at `eca56ebb88b4dfbf9599742341791723a4456ad7`. Relative to the frozen implementation, their checkouts change only the independently identified deployment script among Solidity sources. The nonfork runner skips script compilation, and neither successful local script imports Deploy. The original release job failed when Foundry refused the independent artifact directory. `c69f1fc` gave only the two validation directories read access in a CI-specific profile. `3321250` added the Osaka gas check after the documented 110% limit exceeded the cap in an otherwise successful dry run. The corrected release job ran at `3321250abf962ac8c20b110927c819c0c04374c2`. The two successful companion jobs and test suite were reused. [Verification bundle](verification/erc1155/README.md)
 
+## Canonical fork coverage and signed local rehearsal
+
+The focused Foundry 1.10.1 run of `test/fork/CanonicalMarket.t.sol` passed both cases against Ethereum mainnet state pinned at block 26,559,660 through Tenderly. It exercised live Opepen ERC2981 delivery and a live Azuki NFT bid against canonical ERC1155 Market, including absolute credits and withdrawals. Transactions ran in the test fork. [Fork results](verification/erc1155/CanonicalMarketFork.log)
+
+The exact artifact-bound deployment path produced 15 successful signed receipts on private Osaka Anvil. The runner stopped after nine confirmed transactions, reconciled the receipts and both issued roles, then generated the six remaining transactions from the same node's live state. All 21 independently derived runtime hashes matched live bytecode. Market creation used 13,955,003 gas with a 16,484,346 planned limit. The successful rehearsal spent 0.076734010164763833 simulated ETH in gas. [Signed rehearsal](verification/erc1155/signed-local-rehearsal.json) · [Artifact binding](verification/erc1155/signed-local-bindings.json)
+
+The production signer and permission wallets still require selection and verification, followed by chain-specific receipt and explorer readbacks in an authorized release.
+
 ## Owner review and deployment boundary
 
 The [deployment readiness review](reviews/2026-12-10-erc1155/release-readiness.md) compares current behavior with [Market’s purpose](PURPOSE.md) and records the remaining design and release gates. Its scope is the frozen ERC1155 implementation above.
