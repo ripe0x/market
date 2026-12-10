@@ -1,5 +1,17 @@
 # Decisions
 
+## Authority and execution reassessment, 2026-12-10
+
+R39 records the owner's explicit permissionless creation constraint. The execution and address choices below are recommendations for design confirmation, not implemented changes or additional owner approvals.
+
+| ID | Direction | Reason and boundary |
+| --- | --- | --- |
+| D640 | Omit module approval, separate type enrollment and a verification admission lifecycle from the core. Preserve automatic canonical account provenance and mechanical validity checks. | Implements the design constraint in R39. ERC7513 can be implemented without central administrators, but its additional verification model is not a universal requirement for this protocol. |
+| D641 | Separate holder, actor, payer and beneficiary. Enforce holder authority for holder controlled rights, and expose conditional public fulfillment as an explicit committed policy. | Timing and valid input choices are part of an exclusive permission. A publicly settleable position can be useful but conveys different authority; the optional bid module does not determine every right's semantics. Delegation and maintenance do not create independent discretionary authority. |
+| D642 | Retain a stable Market account per native position or series for commitments, native trading, settlement and custody; make downstream execution identity an explicit module policy. | A target may see the account, a committed shared executor or an authorized supported wallet. The account does not inherit a holder wallet's permissions. Wallet execution requires a concrete scoped authorization path and can share the same native ownership and market interfaces. No arbitrary third party delegate execution or mutable adapter registry is introduced. |
+
+[AUTHORITY-AND-EXECUTION.md](market/AUTHORITY-AND-EXECUTION.md) records the alternatives, strongest counterarguments, examples and source basis. These recommendations refine D638 and D639 without claiming new implementation or conformance.
+
 ## Proposed standards direction after quantity reassessment, 2026-12-09
 
 The owner requested a deep review of ERC1155 and ERC7513, then challenged the assumption that independently tradable quantities were outside the core product. These rows record recommendations for design confirmation, not implemented changes or owner approval. Earlier rows remain the historical record of their source versions.

@@ -1,5 +1,13 @@
 # Market standards and ownership design
 
+## December 10 authority and execution clarification
+
+The owner confirmed permissionless action type creation without centralized approval roles or registrations and requested a fresh review of ownership, execution authority and address models. [AUTHORITY-AND-EXECUTION.md](AUTHORITY-AND-EXECUTION.md) contains that review and takes precedence on those questions.
+
+The current recommendation preserves a stable native Market account per position or series for commitments, asks, settlement and custody. Its address need not be the final target caller. The bound module must make the execution arrangement explicit: dedicated account, shared executor or an authorized supported wallet. Holder controlled rights preserve holder decision authority; publicly fulfillable positions expose their separate committed conditions. The core has no module enrollment or verification admission lifecycle. Factory creation records remain automatic provenance.
+
+These are design recommendations alongside the existing ERC1155 proposal. No new execution profile or quantity implementation is claimed to have been built.
+
 ## Recommendation and implementation status
 
 Research completed December 9, 2026, America/New_York. This is a proposed architecture decision for owner confirmation. The inspected implementation is `cd285bd99e5b248246a61783df9bbe0ff0d9ec08`; the checkout before this research is `0bfb58d54c18aec7afcd13cfa7217fdc1569cc43`. No production contract was changed by this research.
@@ -57,7 +65,7 @@ No gas benchmark was run. A series can share its executor and committed terms ac
 
 Each unique action or quantity series has one stable account address. Its descriptor identifies the ownership contract, ID, account kind, fixed module, terms commitment, issuance policy, usage policy, deadline and claim policy. Unique IDs expose an exclusive owner read. Series expose balances and supply; they must not pretend to have one owner.
 
-Each fungible unit does not get its own execution address. The target normally sees the series account as caller. The holder whose units are used, the execution actor and the output beneficiary must be explicit and can differ. ModuleControlled execution can permit a counterparty to fulfill a holder's committed operation; a bare balance check on msg.sender would lose that behavior. The bound account must authenticate both the selected balance and authority to consume it. Targets that authorize one address per reservation, apply account specific limits or bind a particular asset may require unique positions or an appropriate target adapter.
+Each fungible unit does not get its own execution address. In the dedicated account profile, the target sees the series account as caller. A module can instead commit a shared executor or an explicitly authorized wallet integration while retaining the native Market account for trading and settlement. The holder whose units are used, the execution actor and the output beneficiary must be explicit and can differ. ModuleControlled execution can permit a counterparty to fulfill a holder's committed operation; a bare balance check on msg.sender would lose that behavior. The bound account must authenticate both the selected balance and authority to consume it. Targets that authorize one address per reservation, apply account specific limits or bind a particular asset may require unique positions or an appropriate target adapter.
 
 The current reservation helper permits one reservation per executor ever and consumes it on performance. It cannot back a repeated mint or artwork series unchanged. A series target must commit aggregate capacity or another durable authorization. Permission to call an open mint does not by itself reserve inventory. [C4]
 

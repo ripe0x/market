@@ -138,3 +138,13 @@ The latest permission implementation follows the owner's instruction that the pr
 | --- | --- | --- |
 | R37 | Represent assigned NFT module income and the bounded future fee default as separate, ordinary, reusable Market rights. Existing trading accounts retain their exact accepted fee terms. | Supersedes R32's immutable constructor rate for future activations only. The zero through 100 bps ceiling, fixed income account, fee free core and existing commitments remain fixed. D632 through D637 describe the implemented candidate, which remains subject to the requested renewed review. |
 | R38 | Confirm the complete design and conduct another full internal review before advancing deployment preparation. Include architecture, authority, accounting, economics, lifecycle, composition, standards and alignment with the posted tweet. | Existing local tests and narrower reviews are evidence, not a substitute for this renewed review or owner design confirmation. Retain R36's standing publication authorization. Record recommendations separately from choices the owner has confirmed. |
+
+## Permissionless action types and fresh architecture assessment, 2026-12-10
+
+The owner specified: "the idea is for anyone to be able to create their own action types permissionlessly here and build on them, so i don't want to have any centralized approval roles or registrations." The owner also asked whether ownership should be distinct from execution and instructed the review to question the existing address model against the broader goals.
+
+| ID | Acceptance outcome | Boundary |
+| --- | --- | --- |
+| R39 | New compatible action modules can be independently deployed and used through ordinary action creation without a centralized approval role, module admission list or separate module registration requirement. | Automatic factory records and mechanical creation, authorization, funding and lifecycle checks remain provenance and validity checks. This does not give an issuer authority over someone else's target resources or certify arbitrary module safety. The permissionless requirement is confirmed; the proposed ownership and execution profiles remain design recommendations for review. |
+
+The analysis is recorded in [AUTHORITY-AND-EXECUTION.md](docs/market/AUTHORITY-AND-EXECUTION.md). Existing source, test and deployment attribution remains unchanged.
