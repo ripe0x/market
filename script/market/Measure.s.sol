@@ -8,6 +8,7 @@ import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {ERC721Royalty} from "@openzeppelin/contracts/token/ERC721/extensions/ERC721Royalty.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Market} from "../../contracts/Market.sol";
+import {StructuralMetadata} from "../../contracts/metadata/StructuralMetadata.sol";
 import {ActionKernelDeployer} from "../../contracts/deployment/ActionKernelDeployer.sol";
 import {OfferKernelDeployer} from "../../contracts/deployment/OfferKernelDeployer.sol";
 import {SeriesKernelDeployer} from "../../contracts/deployment/SeriesKernelDeployer.sol";
@@ -107,10 +108,13 @@ contract Measure is Script {
     function run() external {
         vm.deal(ISSUER, 100 ether);
         vm.deal(BUYER, 100 ether);
+        StructuralMetadata metadata = new StructuralMetadata();
         ActionKernelDeployer actionDeployer = new ActionKernelDeployer();
         OfferKernelDeployer offerDeployer = new OfferKernelDeployer();
         SeriesKernelDeployer seriesDeployer = new SeriesKernelDeployer();
-        market = new Market(address(0), address(actionDeployer), address(offerDeployer), address(seriesDeployer));
+        market = new Market(
+            address(0), address(metadata), address(actionDeployer), address(offerDeployer), address(seriesDeployer)
+        );
         delivery = new NFTDeliveryAction(IMarket(address(market)), new StaticFeePolicy(100, FEE));
         bids = new NFTBidOffer(IOfferMarket(address(market)), new StaticFeePolicy(100, FEE));
         nft = new MeasurementNFT(ROYALTY);

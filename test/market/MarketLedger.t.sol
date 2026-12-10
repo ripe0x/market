@@ -527,9 +527,10 @@ contract MarketLedgerTest is Test {
     }
 
     function testRendererRejectsMissingCodeAndUsesValidPinnedResult() public {
+        address metadata = MarketDeploy.deployMetadata();
         (address actionDeployer, address offerDeployer, address seriesDeployer) = MarketDeploy.deployers();
         vm.expectRevert(Market.InvalidRenderer.selector);
-        MarketDeploy.deploy(other, actionDeployer, offerDeployer, seriesDeployer);
+        MarketDeploy.deploy(other, metadata, actionDeployer, offerDeployer, seriesDeployer);
         _useRenderer(address(new LedgerRenderer(0)));
         ActionAccount account = _create(0);
         assertEq(market.tokenURI(account.tokenId()), 'data:application/json;utf8,{"name":"fixture"}');

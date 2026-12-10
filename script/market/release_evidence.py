@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 
 
 COMPONENTS = {
-    "Market": ("contracts/Market.sol", 128),
+    "Market": ("contracts/Market.sol", 160),
     "ActionAccount": ("contracts/ActionAccount.sol", 64),
     "OfferAccount": ("contracts/OfferAccount.sol", 64),
     "SeriesAccount": ("contracts/SeriesAccount.sol", 64),
@@ -267,7 +267,7 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
     require(type(initialized) is bool, "invalid initialization flag")
     initialization_nonce = manifest["feeRightsInitializationNonce"]
     require(type(initialization_nonce) is int and 0 <= initialization_nonce < 2**64 - 1, "invalid permission creation nonce")
-    require(initialization_nonce >= 3 if initialized else initialization_nonce == 0, "inconsistent permission creation evidence")
+    require(initialization_nonce >= 2 if initialized else initialization_nonce == 0, "inconsistent permission creation evidence")
     if initialized:
         require(manifest["nftFeeBps"] == 100, "fresh initialization default differs from constructor")
         require(manifest["incomeOwner"].lower() == income_owner and manifest["rateOwner"].lower() == rate_owner,
@@ -289,12 +289,13 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
     addresses = {}
     addresses["RepriseRenderer"] = create2("RepriseRenderer")
     addresses["ActionsRenderer"] = create2("ActionsRenderer", addresses["RepriseRenderer"])
+    addresses["StructuralMetadata"] = create2("StructuralMetadata")
     for name in ("ActionKernelDeployer", "OfferKernelDeployer", "SeriesKernelDeployer"):
         addresses[name] = create2(name)
-    addresses["Market"] = create2("Market", addresses["ActionsRenderer"], addresses["ActionKernelDeployer"],
-                                  addresses["OfferKernelDeployer"], addresses["SeriesKernelDeployer"])
+    addresses["Market"] = create2("Market", addresses["ActionsRenderer"], addresses["StructuralMetadata"],
+                                  addresses["ActionKernelDeployer"], addresses["OfferKernelDeployer"],
+                                  addresses["SeriesKernelDeployer"])
     addresses["PayoutRelay"] = create(addresses["Market"], 1)
-    addresses["StructuralMetadata"] = create(addresses["Market"], 2)
     kernel_salt = keccak(word(addresses["Market"]) + word(addresses["PayoutRelay"]))
     require(manifest["collectionStandard"] == "ERC1155", "wrong ownership standard")
     require(manifest["kernelDeploymentScheme"] == "CREATE2", "wrong kernel deployment scheme")
@@ -396,8 +397,8 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
             "matched": True,
             "addressMatched": True,
             "addressDerivation": (
-                "CREATE from Market constructor at nonce " + str({"PayoutRelay": 1, "StructuralMetadata": 2}[name])
-                if name in {"PayoutRelay", "StructuralMetadata"}
+                "CREATE from Market constructor at nonce 1"
+                if name == "PayoutRelay"
                 else "CREATE2 from " + kernel_factories[name] + " with caller and relay bound salt and complete initcode"
                 if name in kernel_factories
                 else "CREATE from ProfiledAction constructor at nonce 1"

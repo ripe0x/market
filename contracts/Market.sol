@@ -75,15 +75,22 @@ contract Market is ERC1155, IERC2981, IMarket, ISeriesMarket {
     error InvalidTransfer();
     error InvalidRenderer();
     error InvalidKernelDeployer();
+    error InvalidStructuralMetadata();
     error InvalidSupply();
     error RoyaltyUnavailable();
 
-    /// @notice Deployers have exact source-bound runtimes and no mutable state. Their addresses
-    /// are construction inputs only; they gain no authority over the resulting Market.
-    constructor(address renderer_, address actionDeployer_, address offerDeployer_, address seriesDeployer_)
-        ERC1155("")
-    {
+    /// @notice Core helpers have exact source-bound runtimes and no mutable state. Their
+    /// separate deployment transactions leave room under the transaction gas limit.
+    /// None gains authority over the resulting Market.
+    constructor(
+        address renderer_,
+        address structuralMetadata_,
+        address actionDeployer_,
+        address offerDeployer_,
+        address seriesDeployer_
+    ) ERC1155("") {
         if (renderer_ != address(0) && renderer_.code.length == 0) revert InvalidRenderer();
+        if (structuralMetadata_.codehash != KernelCodehashes.METADATA) revert InvalidStructuralMetadata();
         if (
             actionDeployer_.codehash != KernelCodehashes.ACTION || offerDeployer_.codehash != KernelCodehashes.OFFER
                 || seriesDeployer_.codehash != KernelCodehashes.SERIES
@@ -94,7 +101,7 @@ contract Market is ERC1155, IERC2981, IMarket, ISeriesMarket {
         implementation = IKernelDeployer(actionDeployer_).deploy(relay);
         offerImplementation = IKernelDeployer(offerDeployer_).deploy(relay);
         seriesImplementation = IKernelDeployer(seriesDeployer_).deploy(relay);
-        structuralMetadata = new StructuralMetadata();
+        structuralMetadata = StructuralMetadata(structuralMetadata_);
     }
 
     function create(CreateSpec calldata spec, address owner) external payable returns (ActionAccount account) {

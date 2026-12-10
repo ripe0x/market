@@ -4,6 +4,7 @@ pragma solidity ^0.8.30;
 import {Script, console} from "forge-std/Script.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Market} from "../../contracts/Market.sol";
+import {StructuralMetadata} from "../../contracts/metadata/StructuralMetadata.sol";
 import {ActionKernelDeployer} from "../../contracts/deployment/ActionKernelDeployer.sol";
 import {OfferKernelDeployer} from "../../contracts/deployment/OfferKernelDeployer.sol";
 import {SeriesKernelDeployer} from "../../contracts/deployment/SeriesKernelDeployer.sol";
@@ -47,6 +48,7 @@ contract Deploy is Script {
     struct Release {
         RepriseRenderer artwork;
         ActionsRenderer renderer;
+        StructuralMetadata structuralMetadata;
         ActionKernelDeployer actionKernelDeployer;
         OfferKernelDeployer offerKernelDeployer;
         SeriesKernelDeployer seriesKernelDeployer;
@@ -84,6 +86,7 @@ contract Deploy is Script {
     /// creation nonce and are read after initialization; this view does not predict them.
     function addresses(address incomeOwner, address rateOwner) public pure returns (Release memory r) {
         require(incomeOwner != address(0) && rateOwner != address(0), "zero permission owner");
+        r.structuralMetadata = StructuralMetadata(_at(type(StructuralMetadata).creationCode));
         r.artwork = RepriseRenderer(_at(type(RepriseRenderer).creationCode));
         r.renderer =
             ActionsRenderer(_at(abi.encodePacked(type(ActionsRenderer).creationCode, abi.encode(address(r.artwork)))));
@@ -96,6 +99,7 @@ contract Deploy is Script {
                     type(Market).creationCode,
                     abi.encode(
                         address(r.renderer),
+                        address(r.structuralMetadata),
                         address(r.actionKernelDeployer),
                         address(r.offerKernelDeployer),
                         address(r.seriesKernelDeployer)
@@ -150,6 +154,7 @@ contract Deploy is Script {
         _requireRevision(sourceRevision);
         r = addresses(incomeOwner, rateOwner);
         vm.startBroadcast();
+        if (address(r.structuralMetadata).code.length == 0) new StructuralMetadata{salt: SALT}();
         if (address(r.artwork).code.length == 0) new RepriseRenderer{salt: SALT}();
         if (address(r.renderer).code.length == 0) new ActionsRenderer{salt: SALT}(address(r.artwork));
         if (address(r.actionKernelDeployer).code.length == 0) new ActionKernelDeployer{salt: SALT}();
@@ -158,6 +163,7 @@ contract Deploy is Script {
         if (address(r.market).code.length == 0) {
             new Market{salt: SALT}(
                 address(r.renderer),
+                address(r.structuralMetadata),
                 address(r.actionKernelDeployer),
                 address(r.offerKernelDeployer),
                 address(r.seriesKernelDeployer)
@@ -211,10 +217,8 @@ contract Deploy is Script {
         require(address(r.offerKernelDeployer).codehash == KernelCodehashes.OFFER, "offer deployer codehash");
         require(address(r.seriesKernelDeployer).codehash == KernelCodehashes.SERIES, "series deployer codehash");
         require(address(r.market.payoutRelay()) == vm.computeCreateAddress(address(r.market), 1), "relay derivation");
-        require(
-            address(r.market.structuralMetadata()) == vm.computeCreateAddress(address(r.market), 2),
-            "metadata derivation"
-        );
+        require(address(r.market.structuralMetadata()) == address(r.structuralMetadata), "metadata binding");
+        require(address(r.structuralMetadata).codehash == KernelCodehashes.METADATA, "metadata helper codehash");
         require(
             r.market.implementation()
                 == _kernelAt(type(ActionAccount).creationCode, address(r.actionKernelDeployer), r),

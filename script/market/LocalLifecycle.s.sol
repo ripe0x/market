@@ -5,6 +5,7 @@ import {Script, console} from "forge-std/Script.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Market} from "../../contracts/Market.sol";
+import {StructuralMetadata} from "../../contracts/metadata/StructuralMetadata.sol";
 import {ActionKernelDeployer} from "../../contracts/deployment/ActionKernelDeployer.sol";
 import {OfferKernelDeployer} from "../../contracts/deployment/OfferKernelDeployer.sol";
 import {SeriesKernelDeployer} from "../../contracts/deployment/SeriesKernelDeployer.sol";
@@ -48,10 +49,13 @@ contract LocalLifecycle is Script {
     function run() external {
         vm.deal(ISSUER, 5 ether);
         vm.deal(BUYER, 10 ether);
+        StructuralMetadata metadata = new StructuralMetadata();
         ActionKernelDeployer actionDeployer = new ActionKernelDeployer();
         OfferKernelDeployer offerDeployer = new OfferKernelDeployer();
         SeriesKernelDeployer seriesDeployer = new SeriesKernelDeployer();
-        market = new Market(address(0), address(actionDeployer), address(offerDeployer), address(seriesDeployer));
+        market = new Market(
+            address(0), address(metadata), address(actionDeployer), address(offerDeployer), address(seriesDeployer)
+        );
         policy = new NFTFeeRights(IMarket(address(market)), 100, INCOME_OWNER, RATE_OWNER);
         (address incomeAddress, address rateAddress) = policy.initialize();
         income = ActionAccount(payable(incomeAddress));
