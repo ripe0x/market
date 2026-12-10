@@ -1,5 +1,9 @@
 # Market standards and ownership design
 
+## Approved implementation, December 10
+
+The owner approved the recommended design and requested implementation, review, verification and revision. R40 and the approval entry in [DECISIONS.md](../DECISIONS.md) record that decision. The research below remains the rationale and preserves its original source limits. New implementation evidence belongs in [STATUS.md](STATUS.md); earlier ERC721 evidence does not validate this redesign.
+
 ## December 10 authority and execution clarification
 
 The owner confirmed permissionless action type creation without centralized approval roles or registrations and requested a fresh review of ownership, execution authority and address models. [AUTHORITY-AND-EXECUTION.md](AUTHORITY-AND-EXECUTION.md) contains that review and takes precedence on those questions.

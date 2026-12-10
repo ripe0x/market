@@ -148,3 +148,13 @@ The owner specified: "the idea is for anyone to be able to create their own acti
 | R39 | New compatible action modules can be independently deployed and used through ordinary action creation without a centralized approval role, module admission list or separate module registration requirement. | Automatic factory records and mechanical creation, authorization, funding and lifecycle checks remain provenance and validity checks. This does not give an issuer authority over someone else's target resources or certify arbitrary module safety. The permissionless requirement is confirmed; the proposed ownership and execution profiles remain design recommendations for review. |
 
 The analysis is recorded in [AUTHORITY-AND-EXECUTION.md](docs/market/AUTHORITY-AND-EXECUTION.md). Existing source, test and deployment attribution remains unchanged.
+
+## Approved ownership and execution redesign, 2026-12-10
+
+The owner accepted the reassessment and instructed: "great. record those decisions and implement these changes, then review, verify, validate, and make revisions until it's the best possible system here."
+
+| ID | Acceptance outcome | Boundary |
+| --- | --- | --- |
+| R40 | Implement D638 through D642: native ERC1155 unique positions and quantity series, native partial trading and unit claims, explicit execution authority and identities, permissionless compatible modules, and a concrete supported wallet execution profile. Record the decisions, review the implementation independently, validate its behavior and revise confirmed defects. | Supply one fee permissions, accepted fee terms, protected credits, fixed implementation bindings and the immutable fee free core remain. ERC7513 core conformance is deliberately omitted. R36 authorizes publication of completed commits as work proceeds; public deployment, funded transactions and merge remain separate. |
+
+The earlier ERC721 validation counts describe only their frozen source. They do not validate this redesign. New source and evidence are recorded in the canonical verification record as implementation proceeds.

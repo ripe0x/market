@@ -1,5 +1,11 @@
 # Decisions
 
+## Owner approval and implementation, 2026-12-10
+
+The owner approved D638 through D642 and requested implementation followed by iterative internal review, verification and revision (R40). These are now accepted design decisions rather than deferred proposals. The historical analyses below retain their original source and evidence limits. The canonical contracts and verification record identify the implemented scope and new validation; no earlier ERC721 test result is attributed to the redesign.
+
+The ownership model is one ERC1155 collection with immutable unique and quantity modes. Unique permissions are issued once with supply one. Quantity series commit issuance, consumption or reusable use, backing, claims and receipt rules. Holder controlled authority and explicit public fulfillment remain distinct policies. Compatible modules need no admission approval or type registration. Market commits a native account for trading and settlement while modules commit their actual execution environment. ERC7513 core conformance is deliberately omitted. A supported wallet profile requires concrete scoped authorization; purchasing a right never grants arbitrary wallet access.
+
 ## Authority and execution reassessment, 2026-12-10
 
 R39 records the owner's explicit permissionless creation constraint. The execution and address choices below are recommendations for design confirmation, not implemented changes or additional owner approvals.

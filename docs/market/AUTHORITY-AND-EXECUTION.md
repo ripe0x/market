@@ -1,5 +1,9 @@
 # Authority, permissionless creation and execution identity
 
+## Approved implementation, December 10
+
+The owner accepted these decisions and requested implementation followed by iterative review and validation. This approval supersedes the proposal status in the historical assessment below. R40 records the scope; new source and evidence are tracked in the canonical verification record.
+
 December 10, 2026. Design reassessment for owner confirmation. Source inspected: `cd285bd99e5b248246a61783df9bbe0ff0d9ec08`. Starting review branch: `1cc895cc71f7da5fc4bea7a2577877863df7c61c`. No production changes, new execution tests or gas measurements accompany this assessment.
 
 ## Recommended architecture
