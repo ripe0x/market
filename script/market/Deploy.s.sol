@@ -619,7 +619,19 @@ contract Deploy is Script {
     }
 
     function _loadArtifact(string memory artifact, bytes32 expected) private view returns (bytes memory creationCode) {
-        creationCode = vm.getCode(artifact);
+        // An independently compiled release graph can live outside Forge's
+        // script compilation cache. The explicit directory never relaxes a pin.
+        string memory directory = vm.envOr("MARKET_NATIVE_ARTIFACT_DIR", string(""));
+        if (bytes(directory).length == 0) {
+            creationCode = vm.getCode(artifact);
+        } else {
+            bytes memory relative = bytes(artifact);
+            for (uint256 i; i < relative.length; ++i) {
+                if (relative[i] == 0x3a) relative[i] = 0x2f;
+            }
+            string memory path = string.concat(directory, "/", string(relative), ".json");
+            creationCode = vm.parseJsonBytes(vm.readFile(path), ".bytecode.object");
+        }
         bytes32 actual = keccak256(creationCode);
         if (creationCode.length == 0 || actual != expected) revert ArtifactMismatch(artifact, expected, actual);
     }

@@ -1,0 +1,152 @@
+name: Market review verification recovery
+
+on:
+  push:
+    branches: [codex/market-native-fee-rights]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MARKET_FROZEN_SOURCE: 767e573896cd13cc3c125768126e58ff5791c345
+
+jobs:
+  nonfork:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1.9.1
+        with:
+          version: v1.10.1
+      - name: Verify pinned kernel bytecode and execute complete test inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p validation
+          python3 script/market/kernel_hashes.py --check 2>&1 | tee validation/kernel-hashes.log
+          SOLC="$(forge compiler resolve --path)"
+          python3 script/market/test_batches.py --source-revision "$(git rev-parse HEAD)" --forge forge --use "$SOLC" --offline --artifact-dir . --record-dir validation/nonfork
+      - name: Preserve test evidence, including failed runs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-nonfork-evidence
+          path: validation/
+          if-no-files-found: warn
+
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1.9.1
+        with:
+          version: v1.10.1
+      - name: Reconstruct and compile native release graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p validation/release
+          git rev-parse HEAD > validation/release/verification-revision.txt
+          forge --version | tee validation/release/forge-version.txt
+          python3 script/market/kernel_hashes.py --check 2>&1 | tee validation/release/kernel-hashes.log
+          SOLC="$(forge compiler resolve --path)"
+          echo "MARKET_SOLC=$SOLC" >> "$GITHUB_ENV"
+          python3 script/market/recover_release.py --source-revision "$MARKET_FROZEN_SOURCE" --solc "$SOLC" --work-dir validation/release
+      - name: Independent preflight and local deployment simulation
+        shell: bash
+        run: |
+          set -euo pipefail
+          W=validation/release
+          python3 script/market/artifact_preflight.py --source-revision "$MARKET_FROZEN_SOURCE" --native-input "$W/native-input.json" --native-output "$W/native-output.json" --artifact-dir "$W/artifacts" --record "$W/before.json"
+          export MARKET_NATIVE_ARTIFACT_DIR="$W/artifacts"
+          export FOUNDRY_FS_PERMISSIONS='[{"access":"read","path":"./validation/release/artifacts"}]'
+          forge script script/market/Deploy.s.sol:Deploy --sig 'run(address,address,string)' 0x0000000000000000000000000000000000000FEE 0x0000000000000000000000000000000000000BEE "$MARKET_FROZEN_SOURCE" --use "$MARKET_SOLC" --offline --skip test --no-dynamic-test-linking --gas-estimate-multiplier 110 2>&1 | tee "$W/deploy.log"
+          python3 - "$W" <<'PY'
+          import json, pathlib, sys
+          w = pathlib.Path(sys.argv[1])
+          manifests = []
+          for line in (w / "deploy.log").read_text().splitlines():
+              start = line.find('{"version":"1.0.0"')
+              if start >= 0:
+                  value, _ = json.JSONDecoder().raw_decode(line[start:])
+                  if value.get("bindingReadback") == "passed":
+                      manifests.append(value)
+          assert len(manifests) == 1, "expected exactly one successful manifest"
+          (w / "local-deployment.json").write_text(json.dumps(manifests[0], indent=2) + "\n")
+          PY
+          python3 script/market/artifact_preflight.py --source-revision "$MARKET_FROZEN_SOURCE" --native-input "$W/native-input.json" --native-output "$W/native-output.json" --artifact-dir "$W/artifacts" --phase after --compare "$W/before.json" --record "$W/after.json"
+          mkdir -p "$W/evidence"
+          for MODE in generate verify; do
+            python3 script/market/release_evidence.py "$MODE" --native-input "$W/native-input.json" --native-output "$W/native-output.json" --compilation-scope release-graph --source-revision "$MARKET_FROZEN_SOURCE" --manifest "$W/local-deployment.json" --evidence-dir "$W/evidence" --solc "$MARKET_SOLC" --forge "$(command -v forge)" --cast "$(command -v cast)" 2>&1 | tee "$W/$MODE.log"
+          done
+      - name: Reject tampered creation artifact before deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          W=validation/release
+          cp -R "$W/artifacts" "$W/tampered"
+          python3 - "$W/tampered/contracts/Market.sol/Market.json" <<'PY'
+          import json, pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          a = json.loads(p.read_text())
+          a["bytecode"]["object"] = "0x00"
+          p.write_text(json.dumps(a))
+          PY
+          export MARKET_NATIVE_ARTIFACT_DIR="$W/tampered"
+          export FOUNDRY_FS_PERMISSIONS='[{"access":"read","path":"./validation/release/tampered"}]'
+          set +e
+          forge script script/market/Deploy.s.sol:Deploy --sig 'run(address,address,string)' 0x0000000000000000000000000000000000000FEE 0x0000000000000000000000000000000000000BEE "$MARKET_FROZEN_SOURCE" --use "$MARKET_SOLC" --offline --skip test --no-dynamic-test-linking > "$W/negative.log" 2>&1
+          CODE=$?
+          set -e
+          cat "$W/negative.log"
+          test "$CODE" -ne 0
+          grep -q 'ArtifactMismatch' "$W/negative.log"
+          rm -rf "$W/tampered"
+      - name: Preserve native release and simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-native-release-evidence
+          path: validation/release/
+          if-no-files-found: warn
+
+  local-scripts:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [LocalLifecycle, Measure]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1.9.1
+        with:
+          version: v1.10.1
+      - name: Run local script without broadcast
+        shell: bash
+        env:
+          MARKET_SCRIPT: ${{ matrix.script }}
+        run: |
+          set -euo pipefail
+          mkdir -p validation
+          git rev-parse HEAD > validation/source-revision.txt
+          forge --version > validation/forge-version.txt
+          python3 script/market/kernel_hashes.py --check 2>&1 | tee validation/kernel-hashes.log
+          SOLC="$(forge compiler resolve --path)"
+          forge script "script/market/$MARKET_SCRIPT.s.sol:$MARKET_SCRIPT" --use "$SOLC" --offline --skip test --no-dynamic-test-linking 2>&1 | tee "validation/$MARKET_SCRIPT.log"
+      - name: Preserve local script output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-local-${{ matrix.script }}
+          path: validation/
+          if-no-files-found: warn
