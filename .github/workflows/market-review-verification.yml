@@ -4,6 +4,11 @@ on:
   push:
     branches: [codex/market-native-fee-rights]
   workflow_dispatch:
+    inputs:
+      release_only:
+        description: Recheck release evidence only
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,6 +18,7 @@ env:
 
 jobs:
   nonfork:
+    if: ${{ !inputs.release_only }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -66,8 +72,17 @@ jobs:
           W=validation/release
           python3 script/market/artifact_preflight.py --source-revision "$MARKET_FROZEN_SOURCE" --native-input "$W/native-input.json" --native-output "$W/native-output.json" --artifact-dir "$W/artifacts" --record "$W/before.json"
           export MARKET_NATIVE_ARTIFACT_DIR="$W/artifacts"
-          export FOUNDRY_FS_PERMISSIONS='[{"access":"read","path":"./validation/release/artifacts"}]'
-          forge script script/market/Deploy.s.sol:Deploy --sig 'run(address,address,string)' 0x0000000000000000000000000000000000000FEE 0x0000000000000000000000000000000000000BEE "$MARKET_FROZEN_SOURCE" --use "$MARKET_SOLC" --offline --skip test --no-dynamic-test-linking --gas-estimate-multiplier 110 2>&1 | tee "$W/deploy.log"
+          # Foundry ignores filesystem permission overrides from FOUNDRY_FS_PERMISSIONS.
+          cp foundry.toml "$W/foundry.toml"
+          cat >> "$W/foundry.toml" <<TOML
+
+          [profile.release_verification]
+          fs_permissions = [
+            { access = "read", path = "$W/artifacts" },
+            { access = "read", path = "$W/tampered" },
+          ]
+          TOML
+          FOUNDRY_CONFIG="$W/foundry.toml" FOUNDRY_PROFILE=release_verification forge script --root "$PWD" script/market/Deploy.s.sol:Deploy --sig 'run(address,address,string)' 0x0000000000000000000000000000000000000FEE 0x0000000000000000000000000000000000000BEE "$MARKET_FROZEN_SOURCE" --use "$MARKET_SOLC" --offline --skip test --no-dynamic-test-linking --gas-estimate-multiplier 110 2>&1 | tee "$W/deploy.log"
           python3 - "$W" <<'PY'
           import json, pathlib, sys
           w = pathlib.Path(sys.argv[1])
@@ -100,9 +115,8 @@ jobs:
           p.write_text(json.dumps(a))
           PY
           export MARKET_NATIVE_ARTIFACT_DIR="$W/tampered"
-          export FOUNDRY_FS_PERMISSIONS='[{"access":"read","path":"./validation/release/tampered"}]'
           set +e
-          forge script script/market/Deploy.s.sol:Deploy --sig 'run(address,address,string)' 0x0000000000000000000000000000000000000FEE 0x0000000000000000000000000000000000000BEE "$MARKET_FROZEN_SOURCE" --use "$MARKET_SOLC" --offline --skip test --no-dynamic-test-linking > "$W/negative.log" 2>&1
+          FOUNDRY_CONFIG="$W/foundry.toml" FOUNDRY_PROFILE=release_verification forge script --root "$PWD" script/market/Deploy.s.sol:Deploy --sig 'run(address,address,string)' 0x0000000000000000000000000000000000000FEE 0x0000000000000000000000000000000000000BEE "$MARKET_FROZEN_SOURCE" --use "$MARKET_SOLC" --offline --skip test --no-dynamic-test-linking > "$W/negative.log" 2>&1
           CODE=$?
           set -e
           cat "$W/negative.log"
@@ -118,6 +132,7 @@ jobs:
           if-no-files-found: warn
 
   local-scripts:
+    if: ${{ !inputs.release_only }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
