@@ -1,0 +1,31 @@
+Compiling 102 files with Solc 0.8.30
+Solc 0.8.30 finished in 16.31s
+Compiler run successful!
+Script ran successfully.
+Gas used: 70881188
+
+== Logs ==
+  Cold execution gas; excludes intrinsic/calldata gas and refunds.
+  NFT fee: 100 bps. Collection royalty: 500 bps.
+  delivery config bytes 96
+  create delivery 529363
+  set ask 211821
+  custody discovery 31277
+  ownership quote with royalty 95477
+  native buy with royalty 312649
+  execute delivery and complete 214726
+  credit withdrawal through relay 59742
+  create and list delivery 686595
+  native buy and execute with royalty 455986
+  cancel and burn 169179
+  terminal NFT cleanup 136946
+  bid config bytes 288
+  create funded bid 484272
+  bid fill quote with royalty 57998
+  partial bid fill with royalty 250051
+  bid candidate page of 64 190533
+  terminal unallocated ETH recovery 54177
+  ownership quote with eight payouts 74521
+  native buy with eight payouts 431992
+  controlled boundary config bytes 4096
+  create with 4 KiB config 1317208

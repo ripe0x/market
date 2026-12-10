@@ -2,9 +2,11 @@
 
 December 9, 2026
 
+**Historical record for the ERC721 checkpoint.** The ERC1155 implementation and fresh deployment direction supersede the architecture and remaining work below. See [current status](STATUS.md) and [owner review](reviews/2026-12-10-erc1155/owner-review.md).
+
 This record continues the conversation titled **Write Market Tweet**. The latest implementation and original worktree were recovered directly. This record captures the operative decisions, exact source and remaining work; it does not claim to reproduce every message of the original transcript.
 
-## Current source
+## December 9 source
 
 | Item | Value |
 | --- | --- |
@@ -77,7 +79,7 @@ Fresh continuation results:
 
 The [validation record](verification/native-fee-rights/validation.json), command receipts, compressed logs and compiler archives preserve those results. The [review index](reviews/2026-12-09-native-fee-rights/README.md) distinguishes source inspection from execution evidence. Neither independent AI source review found a confirmed implementation defect in its inspected scope. No public chain, real assets, signer or broadcast was used. A separate native compiler replay was not repeated.
 
-## Remaining work
+## Remaining work at that checkpoint
 
 The owner subsequently authorized pushing all commits as work proceeds. OWNER-REQUIREMENTS.md R36 records that standing permission and supersedes R20's separate push gate. Continue publishing project commits without asking again. Merge and public deployment remain separate decisions.
 

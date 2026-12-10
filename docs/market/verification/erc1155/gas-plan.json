@@ -1,0 +1,83 @@
+{
+  "hardfork": "osaka",
+  "chainId": 31337,
+  "multiplierPercent": 105,
+  "gasLimitCap": 16777216,
+  "transactions": [
+    {
+      "contract": "StructuralMetadata",
+      "type": "CREATE2",
+      "gasLimit": 2854471
+    },
+    {
+      "contract": "RepriseRenderer",
+      "type": "CREATE2",
+      "gasLimit": 4617445
+    },
+    {
+      "contract": "ActionsRenderer",
+      "type": "CREATE2",
+      "gasLimit": 1963824
+    },
+    {
+      "contract": "ActionKernelDeployer",
+      "type": "CREATE2",
+      "gasLimit": 4210948
+    },
+    {
+      "contract": "OfferKernelDeployer",
+      "type": "CREATE2",
+      "gasLimit": 2115997
+    },
+    {
+      "contract": "SeriesKernelDeployer",
+      "type": "CREATE2",
+      "gasLimit": 4784424
+    },
+    {
+      "contract": "Market",
+      "type": "CREATE2",
+      "gasLimit": 16484346
+    },
+    {
+      "contract": "NFTFeeRights",
+      "type": "CREATE2",
+      "gasLimit": 2105395
+    },
+    {
+      "contract": "NFTFeeRights",
+      "type": "CALL",
+      "gasLimit": 1084624
+    },
+    {
+      "contract": "NFTDeliveryAction",
+      "type": "CREATE2",
+      "gasLimit": 3317609
+    },
+    {
+      "contract": "NFTBidOffer",
+      "type": "CREATE2",
+      "gasLimit": 3404053
+    },
+    {
+      "contract": "ReservedAction",
+      "type": "CREATE2",
+      "gasLimit": 2917963
+    },
+    {
+      "contract": "ReservedMintSeries",
+      "type": "CREATE2",
+      "gasLimit": 2377915
+    },
+    {
+      "contract": "ReusableLicenseSeries",
+      "type": "CREATE2",
+      "gasLimit": 1881014
+    },
+    {
+      "contract": "ProfiledAction",
+      "type": "CREATE2",
+      "gasLimit": 2795020
+    }
+  ]
+}

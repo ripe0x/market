@@ -657,6 +657,9 @@ Every shipped module must expose a useful lookup for the way a consumer identifi
 
 Do not put a generic NFT asset registry into the core. The core records membership; modules and targets provide subject specific discovery.
 
+Current coverage includes subject lookups for escrowed NFT delivery, bid candidates, scoped reservations and reusable artwork licenses. Reserved minting exposes a reservation for a known series, and profiled execution exposes its arrangement for a known action account. A quantity series exposes `offer(seller)` and `quoteUnits(seller, amount, buyer)`, so a contract must supply the seller. Factory and ask events can supply these keys to an offchain index. Contract-callable lookup for the missing subjects and sellers remains open under D11. See the [owner review](reviews/2026-12-10-erc1155/owner-review.md#composability-decision).
+
+
 ### 12.2 NFT delivery lookup
 
 Provide an equivalent of `accountForToken(collection, tokenId)`.

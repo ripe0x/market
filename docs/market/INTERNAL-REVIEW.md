@@ -1,6 +1,6 @@
 # Market internal design review
 
-December 10, 2026. The owner approved the revised ownership and execution design in R40 and D638 through D642, then requested implementation, review, verification and revision. This page records the resulting design and the corrections made during that work. Final source identities and executed release checks are recorded in [STATUS.md](STATUS.md).
+December 10, 2026. The owner approved the revised ownership and execution design in R40 and D638 through D642, then requested implementation, review, verification and revision. This page records the resulting design and the corrections made during that work. Final source identities and executed release checks are recorded in [STATUS.md](STATUS.md). The subsequent [owner review](reviews/2026-12-10-erc1155/owner-review.md) adds the acceptance cross-check, economic scorecard and unresolved design choices.
 
 The earlier ERC721 review remains preserved in [its original reports](reviews/2026-12-09-full/README.md) and [the previous version of this document](https://github.com/ripe0x/market/blob/78e09e37614b734d47234ef803b6541ff4a0dc6e/docs/market/INTERNAL-REVIEW.md). Its test counts and conclusions are not evidence for this ERC1155 implementation.
 

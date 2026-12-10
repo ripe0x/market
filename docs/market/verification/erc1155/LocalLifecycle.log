@@ -1,0 +1,16 @@
+Compiling 99 files with Solc 0.8.30
+Solc 0.8.30 finished in 13.43s
+Compiler run successful!
+Script ran successfully.
+Gas used: 37916746
+
+== Logs ==
+  Market 0xcD95e0E356A5f414894Be4bAD363acdaCcAb30a9
+  NFT fee rights 0x961e384b66ae2Bb90c9bBdd3d5105397E70a7A37
+  Rate right 0xB44A7B6aDF248216cae39a74758e61c0C351fC63
+  Income right 0xe174374Ae4b47ccb13d99E2Fd8Ad4775A93DF7bB
+  Rate right purchased and exercised: new default is 50 bps; original delivery retained 100 bps.
+  Income right purchased and exercised: old claims and sale proceeds stayed protected.
+  Both NFT deliveries, income collection, and all credit withdrawals completed.
+  Original delivery receipt owner 0x000000000000000000000000000000000000cafE
+  Original delivery closing holder 0x0000000000000000000000000000000000000B0b
