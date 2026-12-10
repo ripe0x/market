@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
+
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {Test} from "forge-std/Test.sol";
 import {CoreBase, CoreProbe} from "./helpers/CoreFixtures.sol";
@@ -18,7 +20,7 @@ import {
 
 /// @dev A small independent ledger model. Every selected operation is valid by construction;
 /// its expected capital, individual credits and holder are updated separately from the kernel.
-contract AccountingSequence is Test {
+contract AccountingSequence is Test, ERC1155Holder {
     Market public immutable market;
     CoreProbe public immutable probe;
     ActionAccount public account;
@@ -119,7 +121,7 @@ contract AccountingSequence is Test {
         address next = participants[who % 4];
         address previous = modeledTokenOwner;
         vm.prank(previous);
-        market.transferFrom(previous, next, uint256(uint160(address(account))));
+        market.safeTransferFrom(previous, next, uint256(uint160(address(account))), 1, "");
         modeledTokenOwner = next;
         ++successfulOperations;
     }

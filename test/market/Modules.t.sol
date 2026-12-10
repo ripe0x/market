@@ -581,7 +581,7 @@ contract ModulesTest is CoreBase {
         underlying.execute(abi.encode(other));
         uint256 tokenId = uint256(uint160(address(underlying)));
         vm.prank(issuer);
-        market.approve(address(delivery), tokenId);
+        market.setApprovalForAll(address(delivery), true);
         CreateSpec memory s = _moduleSpec(
             address(delivery),
             ExecutionAccess.OwnerOnly,

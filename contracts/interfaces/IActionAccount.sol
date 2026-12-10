@@ -13,7 +13,7 @@ import {
 } from "../MarketTypes.sol";
 
 /// @notice Public integration surface for a unique action right and its completed receipt.
-/// @dev The Market ERC721 token carries ownership. Module callbacks and factory initialization
+/// @dev The Market ERC1155 unique token carries ownership. Module callbacks and factory initialization
 /// are separate interfaces; this interface grants no authority beyond the account's own checks.
 interface IActionAccount {
     function market() external view returns (address);
@@ -56,6 +56,11 @@ interface IActionAccount {
         returns (bytes memory);
 
     /// @notice Invoke the committed module. A successful invocation need not complete the right.
+    function holder() external view returns (address);
+    function actor() external view returns (address);
+    function payer() external view returns (address);
+    function beneficiary() external view returns (address);
+    function executeTo(address beneficiary, bytes calldata input) external payable returns (bytes memory);
     function execute(bytes calldata input) external payable returns (bytes memory);
 
     function cancel() external;

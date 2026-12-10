@@ -4,14 +4,14 @@ Market is an onchain marketplace for authorized contract actions. A transferable
 
 An action can deliver an NFT, exercise a permission reserved by another contract, collect assigned module income, or set the bounded fee offered to future NFT accounts. An ordinary NFT bid commits capital to buying matching tokens for a fixed recipient. The bound module defines the operation and its validation rules. Contracts can discover supported opportunities, read their terms, and transact directly.
 
-**This is the first canonical Market release candidate, `1.0.0`.** The candidate includes the authorized addition of native NFT fee rights and activation fee commitments. Earlier reports retain their named snapshots and do not establish review coverage for these changes. Current verification and remaining deployment boundaries are recorded in [STATUS.md](docs/market/STATUS.md); the [architecture reference](docs/market/README.md), [specification](docs/market/SPEC.md), [offer semantics](docs/market/OFFERS.md) and [fee rights reference](docs/market/FEE_RIGHTS.md) describe the system. The canonical release has not been publicly deployed. Earlier experiments and their deployment records remain [historical](docs/market/HISTORY.md).
+**This is the first canonical Market release candidate, `1.0.0`.** The candidate includes native ERC1155 unique positions and quantity series, partial trading and unit claims, explicit execution profiles, native NFT fee rights and accepted activation fee terms. Earlier reports retain their named snapshots and do not establish review coverage for these changes. Current verification and remaining deployment boundaries are recorded in [STATUS.md](docs/market/STATUS.md); the [architecture reference](docs/market/README.md), [specification](docs/market/SPEC.md), [offer semantics](docs/market/OFFERS.md) and [fee rights reference](docs/market/FEE_RIGHTS.md) describe the system. The canonical release has not been publicly deployed. Earlier experiments and their deployment records remain [historical](docs/market/HISTORY.md).
 
 ## What this version provides
 
 1. **Readable commitments.** Every account exposes its issuer, module and code hash, complete configuration, activation terms and deadline. Rights additionally expose execution, cancellation and recovery policy. Ordinary offers expose an immutable maker and recipient. Core structural reads do not call a renderer or arbitrary module.
-2. **Native ownership offers.** Every live right can have one fixed ETH ask. The account exposes its seller, price, seller constraints, expiry and versioned offer identity. Offers invalidate on ownership changes, execution and closure.
-3. **Atomic acquisition and execution.** `buy` acquires the position for its caller. `buyAndExecute` acquires it and dispatches the operation with that same actor. Acquisition price, execution value and refund credit are separate amounts.
-4. **Protected payments.** Settlement records credits. Modules can spend only capital remaining after credits and any reserved purchase budget. Beneficiaries withdraw through an immutable payout relay, independently of later ownership.
+2. **Native ownership offers.** A unique right has one current ask. Each series holder can post an independent quantity ask with partial fills, minimum fills, per unit price, seller limits and a versioned offer identity. Transfers and use invalidate the affected holder's order.
+3. **Atomic acquisition and execution.** Unique and quantity accounts share `quoteUnits`, `buyUnits` and `buyUnitsAndExecute`. Purchases acquire for the actual caller. Holder, actor, payer and requested beneficiary are distinct. Acquisition price, execution value, remaining unit reserves and credits remain separate.
+4. **Protected payments.** Settlement records credits. Modules can spend only capital remaining after credits, remaining unit refund reserves and any reserved purchase budget. Beneficiaries withdraw through an immutable payout relay, independently of later ownership.
 5. **Useful onchain discovery.** NFT delivery uses authoritative token custody. Reserved operations use the target's scope mapping. Funded bids expose bounded candidate pages. These paths need no offchain order payload or event scan.
 6. **Fixed rules with explicit new versions.** The core has no administrator, upgrade pointer, fee switch or mutable metadata source. New modules get new addresses. Changes to common rules get a new core and ownership collection.
 7. **Ordinary funded offers.** A maker can create, fund and cancel an offer without managing a live ownership NFT. Counterparties fill through the committed module. Completion mints one historical receipt to the maker; its transfer never moves capital or payment claims.
@@ -21,8 +21,9 @@ An action can deliver an NFT, exercise a permission reserved by another contract
 
 | Component | Role |
 | --- | --- |
-| `Market` | Factories, separate right and offer provenance, and ERC721 rights and receipt ledger |
+| `Market` | Factories, separate right and offer provenance, and the ERC1155 ledger for unique rights, quantity units and receipts |
 | `ActionAccount` | Fixed clone implementation; lifecycle, native asks, acquisition, execution, credits and recovery |
+| `SeriesAccount` | Fixed supply, per holder quantity orders, consumption or reusable use, protected reserves, claims and use receipts |
 | `OfferAccount` | Fixed maker and recipient; fills, cancellation, credits and maker recovery |
 | `PayoutRelay` | Forwards exactly the current withdrawal amount, with empty calldata |
 | `NFTDeliveryAction` | Escrows and delivers one issuer owned NFT; native sale policy applies NFT fees and royalties |
@@ -30,6 +31,10 @@ An action can deliver an NFT, exercise a permission reserved by another contract
 | `NFTBidAction` | Optional transferable bid position; its holder controls future deliveries and terminal capital |
 | `NFTFeeRights` | Two ordinary rights: collecting assigned income and setting the bounded default for future NFT activations |
 | `ReservedAction` | Exercises a committed operation through a target enforced reservation |
+| `ReservedMintSeries`, `ReusableLicenseSeries` | Concrete aggregate mint reservation and shared artwork access modules |
+| `ProfiledAction`, `SharedActionExecutor` | Typed operations using the account, an authenticated shared executor or a locally authorized supported wallet |
+| Kernel deployers | Fixed code hash checked, caller bound CREATE2 deployment of immutable account implementations |
+| `StructuralMetadata` | Fixed metadata fallback and bounded optional rendering and royalty reads |
 | `ActionsRenderer` | Immutable canonical metadata with address-derived artwork; the Market deployment binds Reprise |
 
 The core charges **no protocol fee**. The canonical NFT fee policy starts at **100 basis points** and gives the Rate NFT holder authority to set the default for future activations anywhere from zero through 100. A creator supplies the exact accepted rate as `expectedFeeBps`; activation records that rate and the fixed income account once. Existing accounts retain those terms for their entire lifetime, including partial fills and later ownership sales. NFT delivery charges its committed fee on native ownership purchase; an NFT bid charges it on a fill. Ownership resale of a bid position, reserved action or fee right has no module deduction. Required NFT royalties use strict bounded queries, capped by the amount remaining after the committed NFT fee.
@@ -38,14 +43,15 @@ The Income NFT holder can collect credits assigned to its fixed account and allo
 
 ## Build and test
 
-Dependencies are pinned submodules. The build configuration uses Solidity 0.8.30, Prague EVM, optimizer 200 and via IR. Use Foundry 1.10.1 for the recorded test environment.
+Dependencies are pinned submodules. The build configuration uses Solidity 0.8.30, Prague EVM, optimizer 200 and via IR. Release verification and CI use Foundry 1.10.1; the exact binary and compiler identities are recorded with the evidence. Earlier focused implementation checks used Foundry 1.7.1 with the same Solidity compiler and settings.
 
 ```bash
-git submodule update --init --recursive
-forge build --sizes --no-dynamic-test-linking
-forge test --no-dynamic-test-linking --match-path 'test/market/*.t.sol'
-CANDIDATE_RUN=1 forge test --no-dynamic-test-linking --no-match-path 'test/fork/*'
-forge script script/market/LocalLifecycle.s.sol:LocalLifecycle --no-dynamic-test-linking
+git submodule update --init
+python3 script/market/kernel_hashes.py --check
+forge build --sizes
+forge test --match-path 'test/market/*.t.sol'
+CANDIDATE_RUN=1 forge test --no-match-path 'test/fork/*'
+forge script script/market/LocalLifecycle.s.sol:LocalLifecycle
 ```
 
 The final command simulates locally. Public deployment requires a separate decision and the documented signer and readback process. See [Market deployment](docs/market/DEPLOYMENT.md). Historical fork tests remain in `test/fork`; they exercise the previous generation.
@@ -63,7 +69,9 @@ The final command simulates locally. Public deployment requires a separate decis
 | `scores/`, `docs/actions-scores-handoff/` | Existing approved artwork; the source handoff is unchanged |
 | `reprise/`, `periphery/RepriseRenderer.sol` | Neutral Reprise mapping, matching reference and previews; the original handoff is unchanged |
 
-Completed rights retain their original NFT as a transferable receipt. Ordinary offers mint a receipt only on completion. A receipt's new owner gains no live execution authority, old credits or recovery entitlement. Cancellation and finalized expiry burn a right's token; an ordinary offer has no token to burn. Both keep their commitments and withdrawals inspectable.
+See [native quantities](docs/market/QUANTITIES.md) for issuance, balances, orders, claims and receipts, and [execution profiles](docs/market/EXECUTION-PROFILES.md) for authority and target identity. New compatible modules need no approval or type registration. ERC7513 core conformance is deliberately omitted.
+
+Completed unique rights retain their original token as a transferable receipt. Ordinary offers mint a receipt only on completion. A receipt's new owner gains no live execution authority, old credits or recovery entitlement. Consumable series use mints a distinct receipt while other units remain live. Expired unused series units remain transferable claims. Cancellation and finalized expiry burn a unique right's token; an ordinary offer has no token to burn. Both keep their commitments and withdrawals inspectable.
 
 ## License
 

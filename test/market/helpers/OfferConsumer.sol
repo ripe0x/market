@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
+import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IMarketPublic} from "../../../contracts/interfaces/IMarketPublic.sol";
 import {IOfferAccount} from "../../../contracts/interfaces/IOfferAccount.sol";
@@ -9,7 +11,7 @@ import {OfferSpec} from "../../../contracts/MarketTypes.sol";
 
 /// @dev Local integration fixture. Its caller controls the fixture's NFT and proceeds.
 /// All Market interaction uses public interfaces rather than concrete implementations.
-contract OfferConsumer {
+contract OfferConsumer is ERC1155Holder {
     address public immutable operator = msg.sender;
 
     error NotOperator();
@@ -34,8 +36,8 @@ contract OfferConsumer {
         offer.withdrawUnallocatedEth(recipient, offer.availableCapital());
     }
 
-    function transferToken(IERC721 collection, address recipient, uint256 tokenId) external onlyOperator {
-        collection.transferFrom(address(this), recipient, tokenId);
+    function transferToken(IERC1155 collection, address recipient, uint256 tokenId) external onlyOperator {
+        collection.safeTransferFrom(address(this), recipient, tokenId, 1, "");
     }
 
     /// @notice Choose among one bounded page, fill from this contract, and withdraw its

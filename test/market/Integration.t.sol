@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {MarketDeploy} from "./helpers/MarketDeploy.sol";
+
 import {CoreBase} from "./helpers/CoreFixtures.sol";
 import {ReservationPostconditionTarget} from "./helpers/ReservationPostconditionFixtures.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
@@ -175,7 +177,7 @@ contract IntegrationTest is CoreBase {
     }
 
     function testConsumerRejectsModuleFromAnotherMarket() public {
-        Market anotherMarket = new Market(address(0));
+        Market anotherMarket = MarketDeploy.deploy(address(0));
         vm.expectRevert(ReservedSwitchConsumer.InvalidModuleBinding.selector);
         new ReservedSwitchConsumer(anotherMarket, reservationModule);
     }
@@ -208,7 +210,7 @@ contract IntegrationTest is CoreBase {
     }
 
     function testNewCoreGenerationRequiresExplicitConsumerAdoption() public {
-        Market nextMarket = new Market(address(0));
+        Market nextMarket = MarketDeploy.deploy(address(0));
         ReservedAction nextModule = new ReservedAction(IMarket(address(nextMarket)));
         vm.prank(issuer);
         target.setOperator(address(nextModule), true);
@@ -302,7 +304,7 @@ contract IntegrationTest is CoreBase {
         (,, bytes32 offerHash) = account.offer();
         vm.startPrank(other);
         account.buy{value: 0.1 ether}(BuyLimits(offerHash, 0.1 ether, 0));
-        market.transferFrom(other, issuer, account.tokenId());
+        market.safeTransferFrom(other, issuer, account.tokenId(), 1, "");
         vm.stopPrank();
         _list(account, 0.1 ether);
         (bool donated,) = address(account).call{value: 0.4 ether}("");

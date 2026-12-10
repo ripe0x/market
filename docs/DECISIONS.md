@@ -6,6 +6,16 @@ The owner approved D638 through D642 and requested implementation followed by it
 
 The ownership model is one ERC1155 collection with immutable unique and quantity modes. Unique permissions are issued once with supply one. Quantity series commit issuance, consumption or reusable use, backing, claims and receipt rules. Holder controlled authority and explicit public fulfillment remain distinct policies. Compatible modules need no admission approval or type registration. Market commits a native account for trading and settlement while modules commit their actual execution environment. ERC7513 core conformance is deliberately omitted. A supported wallet profile requires concrete scoped authorization; purchasing a right never grants arbitrary wallet access.
 
+## Implementation and review refinements, 2026-12-10
+
+| ID | Implemented decision | Reason and boundary |
+| --- | --- | --- |
+| D643 | Preserve immutable unique, series, offer receipt and use receipt kinds in one ERC1155 ledger. Require standard receiver hooks for mints and transfers, with account bookkeeping complete first. | Supply one authority never becomes quantity issuance. Receipt acceptance is now a concrete completion requirement for contract recipients. No ERC721 or ERC4906 conformance is advertised. |
+| D644 | Use three exact runtime hash checked stateless kernel deployers and caller plus relay bound CREATE2, with a fixed read helper for structural metadata and bounded rendering. | The old constructor had insufficient creation size headroom for another kernel. Split construction preserves fixed implementations without a mutable factory registry. Unrelated deployer use cannot change a core's kernel identity. Outer and helper gas reserves protect a maximum sized renderer response. |
+| D645 | Fixed unit reserve follows outstanding balances; claimedUnitsOf records frozen claim allocation. Terminal residual ETH can be withdrawn only from availableCapital while remaining reserves and credits stay fully covered. | Independent review removed an unnecessary requirement that every holder claim before unrelated surplus could leave. No active issuer withdrawal or last holder windfall is introduced. |
+| D646 | The typed shared and wallet example requires a target grant for the exact account, operation and actual executor. Grants are issued once and cannot be replenished or repriced. | Permissionless creation of an action recipe does not create scarce target entitlement. This corrects the initial shared address capacity design without introducing protocol admission approval. |
+| D647 | The supported example wallet has narrow owner authorized credit, residual, cancellation and module cleanup forwards. | A frozen recovery entitlement must remain usable after the receipt moves. This corrects a missing exit without adding arbitrary wallet execution or claiming universal wallet compatibility. |
+
 ## Authority and execution reassessment, 2026-12-10
 
 R39 records the owner's explicit permissionless creation constraint. The execution and address choices below are recommendations for design confirmation, not implemented changes or additional owner approvals.

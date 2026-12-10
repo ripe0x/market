@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
+
 import {StaticFeePolicy} from "./helpers/StaticFeePolicy.sol";
 
 import {StdInvariant} from "forge-std/StdInvariant.sol";
@@ -17,7 +19,7 @@ import {OfferSpec, AccountState, AccountPhase} from "../../contracts/MarketTypes
 /// @dev Bounded ordinary operations with an independent ledger and lifecycle model.
 /// The two sellers, maker and recipients are honest local fixtures. Each selected
 /// operation is valid by construction; unexpected reverts fail this campaign.
-contract OfferAccountingSequence is Test {
+contract OfferAccountingSequence is Test, ERC1155Holder {
     Market public immutable market;
     NFTBidOffer public immutable bids;
     OfferNFT public immutable nft;
@@ -146,7 +148,7 @@ contract OfferAccountingSequence is Test {
         uint256 choice = seed % 3;
         address next = choice == 0 ? address(this) : beneficiaries[choice - 1];
         vm.prank(modeledReceiptOwner);
-        market.transferFrom(modeledReceiptOwner, next, uint256(uint160(address(account))));
+        market.safeTransferFrom(modeledReceiptOwner, next, uint256(uint160(address(account))), 1, "");
         modeledReceiptOwner = next;
         ++successfulOperations;
     }
@@ -210,8 +212,9 @@ contract OfferInvariantTest is StdInvariant, CoreBase {
         uint256 receiptMints = sequence.receiptMints();
         assertLe(receiptMints, 1);
         assertEq(market.tokenOwner(address(account)), sequence.modeledReceiptOwner());
-        uint256 receiptBalances = market.balanceOf(address(sequence)) + market.balanceOf(sequence.beneficiaries(0))
-            + market.balanceOf(sequence.beneficiaries(1));
+        uint256 receiptBalances = market.balanceOf(address(sequence), uint256(uint160(address(account))))
+            + market.balanceOf(sequence.beneficiaries(0), uint256(uint160(address(account))))
+            + market.balanceOf(sequence.beneficiaries(1), uint256(uint160(address(account))));
         assertEq(receiptBalances, receiptMints);
         if (sequence.modeledState() == AccountState.Completed) {
             assertEq(receiptMints, 1);

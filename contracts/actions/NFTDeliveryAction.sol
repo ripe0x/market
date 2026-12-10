@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
+import {IMarketPublic} from "../interfaces/IMarketPublic.sol";
+import {TokenKind} from "../TokenTypes.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {ActionAccount} from "../ActionAccount.sol";
@@ -11,9 +14,9 @@ import {AccountState, ExecutionAccess, Payout, OwnershipQuote} from "../MarketTy
 import {NFTTradeBase} from "./NFTTradeBase.sol";
 import {INFTFeePolicy} from "../interfaces/INFTFeePolicy.sol";
 
-/// @notice Delivery of one escrowed ERC721. Native account resale applies its activated
-/// fee and the collection's royalty. Delivery itself is free and uses transferFrom, without
-/// a receiver callback. The controller must choose a recipient capable of managing the NFT.
+/// @notice Delivery of one escrowed ERC721 or one completed native ERC1155 receipt.
+/// Native resale applies the accepted fee and collection royalty. ERC721 delivery uses
+/// transferFrom; native receipts use ERC1155 safe transfer and its required receiver check.
 contract NFTDeliveryAction is NFTTradeBase {
     bytes32 public constant SCHEMA_ID = keccak256("market.nft-delivery.config.fee-terms.1");
 
@@ -89,7 +92,11 @@ contract NFTDeliveryAction is NFTTradeBase {
         _validateBacking(c);
         (bool known, address owner) = _ownerOf(c.nft, c.tokenId);
         if (!known || owner != a.issuer()) revert NotEscrowed();
-        c.nft.transferFrom(owner, account, c.tokenId);
+        if (address(c.nft) == address(market)) {
+            IERC1155(address(market)).safeTransferFrom(owner, account, c.tokenId, 1, "");
+        } else {
+            c.nft.transferFrom(owner, account, c.tokenId);
+        }
         (known, owner) = _ownerOf(c.nft, c.tokenId);
         if (!known || owner != account) revert NotEscrowed();
         return terms;
@@ -179,20 +186,22 @@ contract NFTDeliveryAction is NFTTradeBase {
 
     function _validateBacking(Config memory c) private view {
         if (address(c.nft) != address(market)) return;
-        if (c.tokenId > type(uint160).max) revert InvalidConfig();
-        address underlying = address(uint160(c.tokenId));
-        if (!market.isAccount(underlying) && !IOfferMarket(address(market)).isOffer(underlying)) {
-            revert InvalidConfig();
-        }
-        // A completed receipt has no execution or cleanup authority. Live capabilities use
-        // their own native asks; wrapping them would introduce additional recovery promises.
+        IMarketPublic registry = IMarketPublic(address(market));
+        TokenKind kind = registry.kindOf(c.tokenId);
+        if (kind == TokenKind.UseReceipt) return;
+        if (kind != TokenKind.Unique && kind != TokenKind.OfferReceipt) revert InvalidConfig();
+        address underlying = registry.recordOf(c.tokenId);
+        // Only completed historical evidence is eligible. Live rights retain their native asks.
         if (IAccountMetadata(underlying).state() != AccountState.Completed) revert LiveActionBacking();
     }
 
     function _deliver(ActionAccount a, Config memory c, address recipient) private {
         (bool known, address owner) = _ownerOf(c.nft, c.tokenId);
         if (!known || owner != address(a)) revert NotEscrowed();
-        a.call(address(c.nft), 0, abi.encodeCall(IERC721.transferFrom, (address(a), recipient, c.tokenId)));
+        bytes memory data = address(c.nft) == address(market)
+            ? abi.encodeCall(IERC1155.safeTransferFrom, (address(a), recipient, c.tokenId, 1, bytes("")))
+            : abi.encodeCall(IERC721.transferFrom, (address(a), recipient, c.tokenId));
+        a.call(address(c.nft), 0, data);
         (known, owner) = _ownerOf(c.nft, c.tokenId);
         if (!known || owner != recipient) revert NotEscrowed();
     }

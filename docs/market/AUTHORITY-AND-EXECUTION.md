@@ -1,12 +1,26 @@
 # Authority, permissionless creation and execution identity
 
-## Approved implementation, December 10
+## Implemented decisions, December 10
 
-The owner accepted these decisions and requested implementation followed by iterative review and validation. This approval supersedes the proposal status in the historical assessment below. R40 records the scope; new source and evidence are tracked in the canonical verification record.
+The owner accepted these decisions in R40 and requested implementation followed by review and validation. The canonical source now uses ERC1155 for unique positions, quantity series and historical receipts. Compatible action types remain permissionless to create. The factory's `isAccount`, `isSeries` and `isOffer` records authenticate provenance; they are populated automatically and introduce no module approval or enrollment step. [Market](../../contracts/Market.sol) implements this boundary.
+
+OwnerOnly enforces current holder authority in the kernel. Series execution selects the holder balance and quantity explicitly. ModuleControlled permits a counterparty only under its bound module's committed fulfillment policy. A token operator obtains transfer authority without direct exercise authority. The direct actor and payer are the native caller, including a supported wallet or router; there is no universal signature delegation or independent payer parameter.
+
+The holder, actor, payer and requested beneficiary remain distinct context fields. Existing unique modules retain their declared input-based output rules. A requested beneficiary is not proof that arbitrary module code delivered an output. The new typed profile explicitly verifies that destination and the target result. Quantity completion receipts belong to the consumed holder, independently of the output beneficiary.
+
+The native Market account remains the stable commitment and settlement address. The implemented unique `ProfiledAction` can make the target see that account, a shared executor or an explicitly authorized supported holder wallet. Its concrete wallet does not implement series execution or ERC7579. Target capacity is scoped to a fixed `(native account, operation, actual executor)` grant, and the target also validates live execution context. New wallet ownership requires that wallet's own consent and resource authorization; the old wallet's state does not move with the token.
+
+The example target's resource controller may issue new grants and withdraw its earned exercise payments. It cannot change, revoke or replenish an established grant. This is local resource authority; it grants no Market admission, ownership, credit or refund powers. The target holds no native Market credits or unit reserves.
+
+ERC7513 conformance remains deliberately omitted. The rationale does not assert that the standard inherently requires central verification or arbitrary delegatecall. Current behavior is specified in [EXECUTION-PROFILES.md](EXECUTION-PROFILES.md), [QUANTITIES.md](QUANTITIES.md) and [MODULES.md](MODULES.md). Source bound evidence and release gates belong in [STATUS.md](STATUS.md).
+
+## Historical assessment scope
+
+The original analysis below concerns the pinned ERC721 source and preserves the reasoning that preceded approval. Its proposal and implementation-limit statements describe that point in the review, not the subsequent source summarized above.
 
 December 10, 2026. Design reassessment for owner confirmation. Source inspected: `cd285bd99e5b248246a61783df9bbe0ff0d9ec08`. Starting review branch: `1cc895cc71f7da5fc4bea7a2577877863df7c61c`. No production changes, new execution tests or gas measurements accompany this assessment.
 
-## Recommended architecture
+## Architecture recommended in the historical assessment
 
 Keep permissionless creation of compatible action types, with no approval role, module enrollment requirement or verification status controlling admission. Preserve mechanical creation, authentication, ownership, funding and lifecycle checks.
 
@@ -14,7 +28,7 @@ Distinguish the holder, initiating actor, payer and beneficiary. A permission so
 
 Keep one immutable native Market account per unique position or quantity series as the common commitment, trading, settlement and custody boundary. Separate that stable market address from the address the external target sees. A committed module can use the action account, a shared executor, or an explicitly authorized holder wallet. Buying a permission must not automatically install arbitrary code in a wallet or grant it unrestricted wallet authority.
 
-These conclusions refine the proposed ERC1155 design. They do not turn the current ERC721 source into that implementation. The ERC1155 recommendation remains proposed; the owner has explicitly confirmed the permissionless creation requirement and requested this reassessment, rather than approved every architectural recommendation below.
+At that assessment stage, these conclusions refined the proposed ERC1155 design while the inspected source remained ERC721. The owner had confirmed permissionless creation and requested the reassessment; approval and implementation followed as recorded above.
 
 ## 1. Should ownership and execution be separate?
 

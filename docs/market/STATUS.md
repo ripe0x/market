@@ -1,5 +1,15 @@
 # Market verification status
 
+## Native ERC1155 redesign, December 10
+
+The owner approved the redesign in R40. The working candidate now implements unique and quantity ERC1155 ownership, partial native trading, unit claims and use receipts, fixed kernel deployment helpers, and concrete scoped execution profiles. Internal review has produced revisions to shared target entitlement, wallet recovery, terminal series surplus and metadata return gas budgeting. Final combined validation and source binding are in progress.
+
+The implementation evidence for this candidate will be recorded above the historical snapshot below. The earlier ERC721 counts and deployment graph do not validate the changed contracts. No public deployment or merge has occurred.
+
+## Historical ERC721 verification snapshot
+
+The remainder of this record is retained for its explicitly frozen source and is superseded for the current implementation by the December 10 section above.
+
 Market `1.0.0` is the first canonical release and has not been publicly deployed. The current candidate adds native Income and Rate permission NFTs and explicitly accepted activation fee terms. Its complete build, full local regression suite, lifecycle and deployment simulations, and exact invocation evidence verification are recorded for the frozen source below.
 
 The renewed full internal source review is complete, at the owner's explicit request. [INTERNAL-REVIEW.md](INTERNAL-REVIEW.md) records its recommendations, standards decision, tweet comparison and material tradeoffs. The three separate passes found no confirmed implementation defect within their declared scope. Owner design confirmation remains open and precedes deployment preparation. Earlier test counts remain supporting execution evidence and are not presented as another test run.

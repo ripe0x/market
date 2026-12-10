@@ -1,6 +1,16 @@
 # Market module schemas and discovery
 
-The core has no NFT assumption. The default modules are NFT delivery, ordinary funded NFT bids, reserved operations and the two native permissions supplied by `NFTFeeRights`. `NFTBidAction` remains an optional transferable bid position module. Right modules bind `IMarket` and advertise `IActionModule` and `IActionRoyalty`; ordinary offer modules bind `IOfferMarket` and advertise `IOfferModule`. Both authenticate their distinct canonical account kind. `SCHEMA_ID` identifies the config encoding. Interface support describes decodability; a consumer must still accept the actual implementation and external dependencies.
+The implemented ownership collection is ERC1155, with immutable unique positions, quantity series and separate receipt kinds. The core has no NFT asset assumption. First party modules cover NFT delivery and bids, reserved operations, the two native fee permissions, reserved mint quantities, reusable licenses and explicit execution profiles. `NFTBidAction` remains an optional transferable bid position module. [QUANTITIES.md](QUANTITIES.md) defines ownership and native acquisition; this page defines the module policies layered on them.
+
+| Account family | Module interface | Provenance and callback base |
+| --- | --- | --- |
+| Unique position | `IActionModule`, `IActionRoyalty` | `IMarket.isAccount`, `ActionBase` |
+| Quantity series | `ISeriesModule`, `IActionRoyalty` | `ISeriesMarket.isSeries`, `SeriesBase` |
+| Ordinary offer | `IOfferModule` | `IOfferMarket.isOffer`, `OfferBase` |
+
+Each base authenticates its own fixed Market, account kind, module binding and callback context. Factory provenance admits compatible code without a separate module approval or registration. It does not grant authority over a target's resources or certify implementation behavior.
+
+The modules in the following table expose `SCHEMA_ID` for their exact config encoding. The additional series and profile modules use the declared Solidity structs documented below; they do not expose that getter. Interface support describes a callable surface, not a review of its behavior.
 
 Each `SCHEMA_ID` is `keccak256` of the exact UTF-8 string below:
 
@@ -11,6 +21,12 @@ Each `SCHEMA_ID` is `keccak256` of the exact UTF-8 string below:
 | `NFTBidAction` | `market.nft-bid.config.fee-terms.1` |
 | `ReservedAction` | `market.reserved-operation.config.1` |
 | `NFTFeeRights` | `market.nft-fee-rights.config.1` |
+
+## Execution context
+
+Unique accounts expose transient `holder`, `actor`, `payer`, requested `beneficiary`, `suppliedValue` and `inputHash` during execution. `IActionModule.onExecute` retains its actor, value, config, terms and input arguments; modules can authenticate the additional account fields. Existing NFT, reservation and Income inputs retain their documented destination rules. `executeTo` authenticates a request, but cannot make arbitrary module code obey it. `ProfiledAction` explicitly binds its target output to that request.
+
+Series callbacks receive `SeriesExecutionContext` with holder, actor, payer, beneficiary, quantity and supplied value. OwnerOnly requires the caller to be the selected holder. ModuleControlled leaves fulfillment conditions to the committed module. The direct native actor and payer are the actual caller; these interfaces do not provide universal signatures, delegated EOA execution or an independent payer argument. A wallet or router is itself that caller. Context clears after the invocation. [EXECUTION-PROFILES.md](EXECUTION-PROFILES.md) describes the implemented limits.
 
 ## Economic outcomes
 
@@ -48,7 +64,7 @@ Required core policies: `OwnerOnly`, holder cancellation enabled, `HolderAtClose
 
 Activation terms: `abi.encode(uint16 feeBps, address feeRecipient)`, accepted once under the exact fee consent above.
 
-Execution input: `abi.encode(address recipient)`. Supplied execution value must be zero. The recipient must be nonzero and different from the delivering account. The module calls the NFT from the account using `transferFrom`, verifies `ownerOf`, and completes. A recipient contract is responsible for managing received tokens; no ERC721 receiver callback is invoked by delivery.
+Execution input: `abi.encode(address recipient)`. Supplied execution value must be zero. The recipient must be nonzero and different from the delivering account. For an external ERC721, the module calls `transferFrom` from the account, verifies `ownerOf`, and completes; that path invokes no ERC721 receiver callback. For an eligible completed receipt from the bound Market, it instead transfers one ERC1155 unit with `safeTransferFrom` and performs the required receiver check. A receiver rejection rolls back delivery.
 
 Native ownership sale terms: empty bytes means a maximum royalty of 10,000 basis points. Otherwise encode `abi.encode(uint16 maxRoyaltyBps)`, at most 10,000. Both the quote and settlement require a bounded `ownerOf` read confirming that the account still holds the configured NFT. An unavailable read or different owner fails the sale. The gross price pays the account's committed NFT fee, the capped required royalty, and seller base proceeds. The account separately enforces `minSellerProceeds`. Native ownership purchase and delivery are separate operations, so there is no second fee when the holder executes delivery. Standalone purchase confirms present custody; only `buyAndExecute` can also require delivery to succeed in that same transaction.
 
@@ -131,7 +147,7 @@ Anyone may call `initialize()` once. It creates both accounts atomically through
 
 Config is `abi.encode(NFTFeeRights.Role.Income)` or `abi.encode(NFTFeeRights.Role.Rate)`, with enum values zero and one. Activation terms are `abi.encode(Role role, uint16 maximumFeeBps)`, where the maximum is 100. Both accounts use `OwnerOnly`, deadline zero, `holderMayCancel == false`, `HolderAtClose` with a zero fixed beneficiary, and zero activation funding. Both always return `complete == false`; neither has a release operation.
 
-Income input is `abi.encode(address recipient, uint256 minimumAmount, address[] sources)`. At most 32 entries may name canonical action or offer accounts from this Market, excluding the income account itself. Each call requests only that income account's `withdrawCredit` amount to itself. The operation then allocates all `availableCapital()` to the selected beneficiary and returns `abi.encode(uint256 creditedAmount)`. It enforces the minimum and rejects zero, the income account and the canonical relay as beneficiary. Empty source lists are allowed. All source transfers and allocations revert together on failure. The operation creates a protected credit; the beneficiary withdraws separately through the usual account API.
+Income input is `abi.encode(address recipient, uint256 minimumAmount, address[] sources)`. At most 32 entries may name canonical unique action, series or offer accounts from this Market, excluding the income account itself. Each call requests only that income account's `withdrawCredit` amount to itself. The operation then allocates all `availableCapital()` to the selected beneficiary and returns `abi.encode(uint256 creditedAmount)`. It enforces the minimum and rejects zero, the income account and the canonical relay as beneficiary. Empty source lists are allowed. All source transfers and allocations revert together on failure. The operation creates a protected credit; the beneficiary withdraws separately through the usual account API.
 
 Rate input is `abi.encode(uint16 newFeeBps)`, bounded from zero through 100. The operation updates the future default and returns `abi.encode(uint16 newFeeBps)`. Both roles require zero supplied ETH and the exact role account's current controller. ERC721 approval alone confers no execution authority.
 
@@ -177,12 +193,35 @@ The grant remains valid if the resource changes controller or its old controller
 
 The consumer retains the historical receipt and records the initiating caller's residual capital entitlement. Anyone may trigger recovery to that beneficiary; only the beneficiary may redirect it. Exact acquisition plus exercise funding avoids refund credits left inside the consumer. Its postcondition checks the desired resulting setting; the setting may already have had that value before execution.
 
+## Quantity modules
+
+Both modules below derive from [SeriesBase](../../contracts/actions/SeriesBase.sol), require OwnerOnly, authenticate the complete `SeriesExecutionContext`, and use the account's bounded ordinary calls. Their native sale policy takes no deductions and their separate royalty advertisement is zero.
+
+| Module | Config | Required usage and input | Result |
+| --- | --- | --- | --- |
+| [ReservedMintSeries](../../contracts/series/ReservedMintSeries.sol) | `abi.encode(Config(target))` | Consumable; nonzero deadline; reserve per unit equals the target price; empty execution input and zero supplied ETH | Consumes the selected units and mints that quantity of NFTs to the authenticated beneficiary |
+| [ReusableLicenseSeries](../../contracts/series/ReusableLicenseSeries.sol) | `abi.encode(Config(target, artwork))` | Reusable; zero reserve; quantity one; `abi.encode(bytes32 value)` and zero supplied ETH | Updates the licensed artwork value without consuming the held unit |
+
+Reserved mint activation reserves the entire committed supply in the target and snapshots its runtime hash, unit price and reserved capacity. Execution spends only the consumed units' reserve, checks returned token ownership and reservation accounting, and returns encoded token IDs. The example target supports at most 128 mints per invocation. Terminal cleanup releases unused target capacity independently of native refund claims.
+
+Reusable license activation binds the artwork to its series and snapshots the target runtime hash. Execution verifies the new value and revision. Its target accepts one series per artwork permanently, with no artist edit override or replacement path. Cleanup has no additional asset operation.
+
+The concrete targets, funding rules, claims and acceptance scenarios are detailed in [QUANTITIES.md](QUANTITIES.md). The kernel's native ETH reserve is separate from any external asset obligation a different module introduces.
+
+## Typed execution profile
+
+[ProfiledAction](../../contracts/execution/ProfiledAction.sol) is a unique position module. Config is `abi.encode(ExecutionProfileConfig(identity, target, operation, executionValue, maxChoice, completeOnSuccess))`; input is `abi.encode(ExecutionProfileInput(choice))`. It requires OwnerOnly and the exact exercise value. Its activation terms bind the profile version and config hash. Native ownership resale has no module deduction.
+
+The immutable identity selects the action account, its fixed shared executor or an explicitly consenting supported holder wallet. The module verifies the target's returned and recorded result. This concrete wallet integration does not implement series execution, ERC7579 or universal wallet adaptation. See [EXECUTION-PROFILES.md](EXECUTION-PROFILES.md) for the exact authorization boundary.
+
+The example `ProfiledOperationTarget` requires a separate immutable grant for `(native account, operation, actual executor)`, plus a valid live execution context. Grant capacity is per combination, not a global supply cap. The resource controller can withdraw earned exercise payments with `withdrawRevenue`; that target holds no native Market credits or refund reserves. Withdrawal cannot edit or replenish a grant, and a failed payment leaves its balance unchanged.
+
 ## Bounds and dependency assumptions
 
 NFT queries use 30,000 gas per ERC165 check, 200,000 for a collection royalty and 50,000 for ownership. The core's separate module royalty advertisement allows 500,000. Delivery accepts only completed receipts from its bound Market, whose core royalty advertisement returns zero without calling a module. Reservation and scope reads use 100,000. Replies have exact bounded encodings. A failed required query is reported explicitly. A valid explicit lack of ERC2981 support means zero underlying royalty; malformed ERC165 support is not accepted as that declaration.
 
 A current fee policy read is bounded to 50,000 gas and an exact 64 byte tuple. Rates above 100 bps or an invalid positive fee recipient fail. Every activation must preserve the module's constructor recipient binding and the caller's exact rate consent. Saved activation terms receive the same fee validation. Positive execution and ownership payout quotes reject the paying account and the canonical relay as well. Zero amount entries create no liability; unrelated action accounts remain valid payees.
 
-These NFT modules require the ERC721/ERC165 interaction model they document. A different token standard or permission system, including a legacy marketplace with its own transfer API, needs an appropriate module. The generic account can support those modules without rewriting NFT semantics into the core.
+External NFT collections use the ERC721/ERC165 interaction model documented here. Delivery additionally supports completed native ERC1155 receipts from its bound Market through the explicit one unit route above. General ERC1155 asset lots and other permission systems, including a legacy marketplace with its own transfer API, need an appropriate module. The generic account can support those modules without rewriting NFT semantics into the core.
 
 Runtime hashes do not freeze external storage, proxy implementation slots, royalty policies or target administration. Consumers choose which dependencies they accept. A new version of a first party module is deployed at a new address and explicitly accepted by clients.

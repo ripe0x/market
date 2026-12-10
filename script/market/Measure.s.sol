@@ -8,6 +8,9 @@ import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {ERC721Royalty} from "@openzeppelin/contracts/token/ERC721/extensions/ERC721Royalty.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {Market} from "../../contracts/Market.sol";
+import {ActionKernelDeployer} from "../../contracts/deployment/ActionKernelDeployer.sol";
+import {OfferKernelDeployer} from "../../contracts/deployment/OfferKernelDeployer.sol";
+import {SeriesKernelDeployer} from "../../contracts/deployment/SeriesKernelDeployer.sol";
 import {IMarket} from "../../contracts/IMarket.sol";
 import {ActionAccount} from "../../contracts/ActionAccount.sol";
 import {OfferAccount} from "../../contracts/OfferAccount.sol";
@@ -75,7 +78,9 @@ contract MeasurementBoundaryModule is ActionBase {
     {
         _requireSeller(_read(account), seller);
         payouts = new Payout[](PAYOUT_COUNT);
-        for (uint256 i; i < PAYOUT_COUNT; ++i) payouts[i] = Payout(beneficiary(i), price / 100);
+        for (uint256 i; i < PAYOUT_COUNT; ++i) {
+            payouts[i] = Payout(beneficiary(i), price / 100);
+        }
     }
 
     function beneficiary(uint256 index) public pure returns (address) {
@@ -102,11 +107,16 @@ contract Measure is Script {
     function run() external {
         vm.deal(ISSUER, 100 ether);
         vm.deal(BUYER, 100 ether);
-        market = new Market(address(0));
+        ActionKernelDeployer actionDeployer = new ActionKernelDeployer();
+        OfferKernelDeployer offerDeployer = new OfferKernelDeployer();
+        SeriesKernelDeployer seriesDeployer = new SeriesKernelDeployer();
+        market = new Market(address(0), address(actionDeployer), address(offerDeployer), address(seriesDeployer));
         delivery = new NFTDeliveryAction(IMarket(address(market)), new StaticFeePolicy(100, FEE));
         bids = new NFTBidOffer(IOfferMarket(address(market)), new StaticFeePolicy(100, FEE));
         nft = new MeasurementNFT(ROYALTY);
-        for (uint256 i = 1; i <= 3; ++i) nft.mint(ISSUER, i);
+        for (uint256 i = 1; i <= 3; ++i) {
+            nft.mint(ISSUER, i);
+        }
         nft.mint(BUYER, 10);
         vm.prank(ISSUER);
         nft.setApprovalForAll(address(delivery), true);
@@ -238,7 +248,9 @@ contract Measure is Script {
 
         // Measure the actual maximum page length, including cold reads for all 64 entries.
         vm.startPrank(ISSUER);
-        for (uint256 i = 1; i < 64; ++i) market.createOffer(spec);
+        for (uint256 i = 1; i < 64; ++i) {
+            market.createOffer(spec);
+        }
         vm.stopPrank();
         bytes32 scope = bids.scopeFor(IERC721(address(nft)), true, 0);
         _cold(address(account), address(bids));
@@ -299,7 +311,9 @@ contract Measure is Script {
 
         spec.config = new bytes(4_096);
         // Fill the complete config so the measurement also checks exact immutable content.
-        for (uint256 i; i < spec.config.length; ++i) spec.config[i] = bytes1(uint8(i));
+        for (uint256 i; i < spec.config.length; ++i) {
+            spec.config[i] = bytes1(uint8(i));
+        }
         console.log("controlled boundary config bytes", spec.config.length);
         _cold(address(0), address(boundary));
         vm.prank(ISSUER);

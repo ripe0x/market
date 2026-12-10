@@ -13,9 +13,22 @@ from pathlib import Path, PurePosixPath
 
 
 COMPONENTS = {
-    "Market": ("contracts/Market.sol", 32),
+    "Market": ("contracts/Market.sol", 128),
     "ActionAccount": ("contracts/ActionAccount.sol", 64),
     "OfferAccount": ("contracts/OfferAccount.sol", 64),
+    "SeriesAccount": ("contracts/SeriesAccount.sol", 64),
+    "StructuralMetadata": ("contracts/metadata/StructuralMetadata.sol", 0),
+    "ActionKernelDeployer": ("contracts/deployment/ActionKernelDeployer.sol", 0),
+    "OfferKernelDeployer": ("contracts/deployment/OfferKernelDeployer.sol", 0),
+    "SeriesKernelDeployer": ("contracts/deployment/SeriesKernelDeployer.sol", 0),
+    "ReservedMintSeries": ("contracts/series/ReservedMintSeries.sol", 32),
+    "ReusableLicenseSeries": ("contracts/series/ReusableLicenseSeries.sol", 32),
+    "ProfiledAction": ("contracts/execution/ProfiledAction.sol", 32),
+    "SharedActionExecutor": ("contracts/execution/SharedActionExecutor.sol", 64),
+    "ReservedMintTarget": ("examples/market/ReservedMintTarget.sol", 128),
+    "LicensedArtworkTarget": ("examples/market/LicensedArtworkTarget.sol", 64),
+    "ProfiledOperationTarget": ("examples/market/ProfiledOperationTarget.sol", 64),
+    "ScopedActionWallet": ("examples/market/ScopedActionWallet.sol", 64),
     "PayoutRelay": ("contracts/PayoutRelay.sol", 0),
     "NFTFeeRights": ("contracts/actions/NFTFeeRights.sol", 128),
     "NFTDeliveryAction": ("contracts/actions/NFTDeliveryAction.sol", 64),
@@ -254,7 +267,7 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
     require(type(initialized) is bool, "invalid initialization flag")
     initialization_nonce = manifest["feeRightsInitializationNonce"]
     require(type(initialization_nonce) is int and 0 <= initialization_nonce < 2**64 - 1, "invalid permission creation nonce")
-    require(initialization_nonce >= 4 if initialized else initialization_nonce == 0, "inconsistent permission creation evidence")
+    require(initialization_nonce >= 3 if initialized else initialization_nonce == 0, "inconsistent permission creation evidence")
     if initialized:
         require(manifest["nftFeeBps"] == 100, "fresh initialization default differs from constructor")
         require(manifest["incomeOwner"].lower() == income_owner and manifest["rateOwner"].lower() == rate_owner,
@@ -276,17 +289,33 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
     addresses = {}
     addresses["RepriseRenderer"] = create2("RepriseRenderer")
     addresses["ActionsRenderer"] = create2("ActionsRenderer", addresses["RepriseRenderer"])
-    addresses["Market"] = create2("Market", addresses["ActionsRenderer"])
+    for name in ("ActionKernelDeployer", "OfferKernelDeployer", "SeriesKernelDeployer"):
+        addresses[name] = create2(name)
+    addresses["Market"] = create2("Market", addresses["ActionsRenderer"], addresses["ActionKernelDeployer"],
+                                  addresses["OfferKernelDeployer"], addresses["SeriesKernelDeployer"])
     addresses["PayoutRelay"] = create(addresses["Market"], 1)
-    addresses["ActionAccount"] = create(addresses["Market"], 2)
-    addresses["OfferAccount"] = create(addresses["Market"], 3)
+    addresses["StructuralMetadata"] = create(addresses["Market"], 2)
+    kernel_salt = keccak(word(addresses["Market"]) + word(addresses["PayoutRelay"]))
+    require(manifest["collectionStandard"] == "ERC1155", "wrong ownership standard")
+    require(manifest["kernelDeploymentScheme"] == "CREATE2", "wrong kernel deployment scheme")
+    require(manifest["kernelDeploymentSalt"].lower() == "0x" + kernel_salt.hex(), "wrong caller-bound kernel salt")
+    kernel_factories = {"ActionAccount": "ActionKernelDeployer", "OfferAccount": "OfferKernelDeployer",
+                        "SeriesAccount": "SeriesKernelDeployer"}
+    for name, factory_name in kernel_factories.items():
+        initcode = bytecode(selected[name]["evm"]["bytecode"]["object"]) + word(addresses["Market"]) + word(addresses["PayoutRelay"])
+        addresses[name] = "0x" + keccak(b"\xff" + address_bytes(addresses[factory_name]) + kernel_salt + keccak(initcode))[-20:].hex()
     addresses["NFTFeeRights"] = create2("NFTFeeRights", addresses["Market"], 100, income_owner, rate_owner)
     addresses["NFTDeliveryAction"] = create2("NFTDeliveryAction", addresses["Market"], addresses["NFTFeeRights"])
     addresses["NFTBidOffer"] = create2("NFTBidOffer", addresses["Market"], addresses["NFTFeeRights"])
     addresses["ReservedAction"] = create2("ReservedAction", addresses["Market"])
+    for name in ("ReservedMintSeries", "ReusableLicenseSeries", "ProfiledAction"):
+        addresses[name] = create2(name, addresses["Market"])
+    addresses["SharedActionExecutor"] = create(addresses["ProfiledAction"], 1)
     values = {
         ("contracts/Market.sol", "Market", "implementation"): addresses["ActionAccount"],
         ("contracts/Market.sol", "Market", "offerImplementation"): addresses["OfferAccount"],
+        ("contracts/Market.sol", "Market", "seriesImplementation"): addresses["SeriesAccount"],
+        ("contracts/Market.sol", "Market", "structuralMetadata"): addresses["StructuralMetadata"],
         ("contracts/Market.sol", "Market", "payoutRelay"): addresses["PayoutRelay"],
         ("contracts/Market.sol", "Market", "renderer"): addresses["ActionsRenderer"],
         ("contracts/ActionAccount.sol", "ActionAccount", "market"): addresses["Market"],
@@ -295,6 +324,13 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
         ("contracts/OfferAccount.sol", "OfferAccount", "market"): addresses["Market"],
         ("contracts/OfferAccount.sol", "OfferAccount", "payoutRelay"): addresses["PayoutRelay"],
         ("contracts/OfferAccount.sol", "OfferAccount", "implementation"): addresses["OfferAccount"],
+        ("contracts/SeriesAccount.sol", "SeriesAccount", "market"): addresses["Market"],
+        ("contracts/SeriesAccount.sol", "SeriesAccount", "payoutRelay"): addresses["PayoutRelay"],
+        ("contracts/SeriesAccount.sol", "SeriesAccount", "implementation"): addresses["SeriesAccount"],
+        ("contracts/actions/SeriesBase.sol", "SeriesBase", "market"): addresses["Market"],
+        ("contracts/execution/ProfiledAction.sol", "ProfiledAction", "sharedExecutor"): addresses["SharedActionExecutor"],
+        ("contracts/execution/SharedActionExecutor.sol", "SharedActionExecutor", "market"): addresses["Market"],
+        ("contracts/execution/SharedActionExecutor.sol", "SharedActionExecutor", "module"): addresses["ProfiledAction"],
         ("contracts/actions/ActionBase.sol", "ActionBase", "market"): addresses["Market"],
         ("contracts/actions/NFTFeeRights.sol", "NFTFeeRights", "initialIncomeOwner"): income_owner,
         ("contracts/actions/NFTFeeRights.sol", "NFTFeeRights", "initialRateOwner"): rate_owner,
@@ -311,6 +347,15 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
         "Market": ("market", "marketCodehash"),
         "ActionAccount": ("implementation", "implementationCodehash"),
         "OfferAccount": ("offerImplementation", "offerImplementationCodehash"),
+        "SeriesAccount": ("seriesImplementation", "seriesImplementationCodehash"),
+        "StructuralMetadata": ("structuralMetadata", "structuralMetadataCodehash"),
+        "ActionKernelDeployer": ("actionKernelDeployer", "actionKernelDeployerCodehash"),
+        "OfferKernelDeployer": ("offerKernelDeployer", "offerKernelDeployerCodehash"),
+        "SeriesKernelDeployer": ("seriesKernelDeployer", "seriesKernelDeployerCodehash"),
+        "ReservedMintSeries": ("mintSeriesModule", "mintSeriesModuleCodehash"),
+        "ReusableLicenseSeries": ("licenseSeriesModule", "licenseSeriesModuleCodehash"),
+        "ProfiledAction": ("profiledAction", "profiledActionCodehash"),
+        "SharedActionExecutor": ("sharedExecutor", "sharedExecutorCodehash"),
         "PayoutRelay": ("payoutRelay", "relayCodehash"),
         "NFTFeeRights": ("feeRights", "feeRightsCodehash"),
         "NFTDeliveryAction": ("delivery", "deliveryCodehash"),
@@ -350,10 +395,15 @@ def runtime_comparison(root, cast, manifest, selected, compiler_output, revision
             "immutableBindings": bindings,
             "matched": True,
             "addressMatched": True,
-            "addressDerivation": ("CREATE from Market constructor at nonce "
-                                  + str({"PayoutRelay": 1, "ActionAccount": 2, "OfferAccount": 3}[name]))
-            if name in {"PayoutRelay", "ActionAccount", "OfferAccount"}
-            else "CREATE2 with the pinned factory, salt and complete initcode",
+            "addressDerivation": (
+                "CREATE from Market constructor at nonce " + str({"PayoutRelay": 1, "StructuralMetadata": 2}[name])
+                if name in {"PayoutRelay", "StructuralMetadata"}
+                else "CREATE2 from " + kernel_factories[name] + " with caller and relay bound salt and complete initcode"
+                if name in kernel_factories
+                else "CREATE from ProfiledAction constructor at nonce 1"
+                if name == "SharedActionExecutor"
+                else "CREATE2 with the pinned factory, salt and complete initcode"
+            ),
             "expectedAddress": addresses[name],
         }
     # Each permission is an ordinary OpenZeppelin clone with Market's fixed packed
@@ -468,6 +518,7 @@ def build_bundle(args, compiler_build):
         "contracts": fingerprints,
         "kernelOpcodeCheck": kernel_opcode_check(selected["ActionAccount"], settings),
         "offerKernelOpcodeCheck": kernel_opcode_check(selected["OfferAccount"], settings),
+        "seriesKernelOpcodeCheck": kernel_opcode_check(selected["SeriesAccount"], settings),
         "exactRun": {
             "buildId": compiler_build.get("id"),
             "compilerInputSha256": sha256(input_bytes),

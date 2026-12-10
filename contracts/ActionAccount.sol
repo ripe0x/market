@@ -13,6 +13,8 @@ import {
     OwnershipQuote
 } from "./MarketTypes.sol";
 import {IMarket} from "./IMarket.sol";
+import {SeriesBuyLimits, SeriesQuote} from "./SeriesTypes.sol";
+import {INativeMarketAccount} from "./interfaces/INativeMarketAccount.sol";
 import {IActionModule} from "./IActionModule.sol";
 import {IActionAccount} from "./interfaces/IActionAccount.sol";
 import {IAccountMetadata} from "./interfaces/IAccountMetadata.sol";
@@ -49,6 +51,10 @@ contract ActionAccount {
     /// @notice Authenticated actor during activation, acquisition, execution and release.
     /// Withdrawal and direct cancellation or expiry finalization do not set an actor.
     address public transient actor;
+    address public transient holder;
+    address public transient payer;
+    /// @notice Requested output beneficiary. The bound module enforces its declared output policy.
+    address public transient beneficiary;
     uint256 public transient suppliedValue;
     bytes32 public transient inputHash;
     address public transient activationOwner;
@@ -198,6 +204,9 @@ contract ActionAccount {
         checkModuleCode();
         phase = AccountPhase.Activating;
         actor = issuer();
+        holder = owner_;
+        payer = issuer();
+        beneficiary = owner_;
         suppliedValue = value_;
         activationValue = value_;
         activationOwner = owner_;
@@ -278,7 +287,7 @@ contract ActionAccount {
         offerHash = terms.seller == address(0) ? bytes32(0) : _offerHash(terms);
     }
 
-    function quoteOwnershipSale(address buyer) external view returns (OwnershipQuote memory q) {
+    function quoteOwnershipSale(address buyer) public view returns (OwnershipQuote memory q) {
         Offer memory terms = _ask;
         q.seller = terms.seller;
         q.price = terms.price;
@@ -302,12 +311,59 @@ contract ActionAccount {
         // Only this designated budget becomes execution capital. All purchase money is credited.
         if (reservedBudget != executionValue) revert InsufficientPayment();
         reservedBudget = 0;
-        return _executeFor(msg.sender, executionValue, input);
+        return _executeFor(msg.sender, executionValue, msg.sender, input);
     }
 
     function execute(bytes calldata input) external payable returns (bytes memory result) {
         _requireIdle();
-        return _executeFor(msg.sender, msg.value, input);
+        return _executeFor(msg.sender, msg.value, msg.sender, input);
+    }
+
+    /// @notice Execute with a kernel-authenticated requested output beneficiary.
+    function executeTo(address beneficiary_, bytes calldata input) external payable returns (bytes memory result) {
+        _requireIdle();
+        return _executeFor(msg.sender, msg.value, beneficiary_, input);
+    }
+
+    function quoteUnits(address seller, uint256 quantity, address buyer) external view returns (SeriesQuote memory q) {
+        if (quantity != 1) return q;
+        OwnershipQuote memory original = quoteOwnershipSale(buyer);
+        q = SeriesQuote(
+            original.available && original.seller == seller,
+            original.offerHash,
+            original.seller,
+            1,
+            original.price,
+            original.sellerProceeds,
+            original.payouts
+        );
+    }
+
+    function buyUnits(address seller, uint256 quantity, SeriesBuyLimits calldata limits) external payable {
+        _requireUnitOrder(seller, quantity);
+        _acquire(BuyLimits(limits.expectedOffer, limits.maxTotalPrice, limits.validUntil), 0, bytes32(0));
+        _clearContext();
+    }
+
+    function buyUnitsAndExecute(
+        address seller,
+        uint256 quantity,
+        SeriesBuyLimits calldata limits,
+        uint256 executionValue,
+        address beneficiary_,
+        bytes calldata input
+    ) external payable returns (bytes memory result) {
+        _requireUnitOrder(seller, quantity);
+        _acquire(
+            BuyLimits(limits.expectedOffer, limits.maxTotalPrice, limits.validUntil), executionValue, keccak256(input)
+        );
+        if (reservedBudget != executionValue) revert InsufficientPayment();
+        reservedBudget = 0;
+        return _executeFor(msg.sender, executionValue, beneficiary_, input);
+    }
+
+    function _requireUnitOrder(address seller, uint256 quantity) private view {
+        if (quantity != 1 || seller == address(0) || seller != _ask.seller) revert NotForSale();
     }
 
     function cancel() external {
@@ -356,37 +412,37 @@ contract ActionAccount {
         }
     }
 
-    function credit(address beneficiary, uint256 amount) external {
+    function credit(address beneficiary_, uint256 amount) external {
         if (msg.sender != module() || phase != AccountPhase.Executing) revert Unauthorized();
         if (amount > availableCapital()) revert InsufficientCapital();
-        _recordCredit(beneficiary, amount);
+        _recordCredit(beneficiary_, amount);
     }
 
     function withdrawCredit(address recipient) external {
         _withdrawCredit(msg.sender, recipient);
     }
 
-    function releaseCredit(address beneficiary) external {
-        _withdrawCredit(beneficiary, beneficiary);
+    function releaseCredit(address beneficiary_) external {
+        _withdrawCredit(beneficiary_, beneficiary_);
     }
 
     function withdrawUnallocatedEth(address recipient, uint256 amount) external {
         _requireIdle();
         _requireTerminal();
-        address beneficiary = resolvedEthRecoveryBeneficiary;
-        if (msg.sender != beneficiary) revert Unauthorized();
+        address beneficiary_ = resolvedEthRecoveryBeneficiary;
+        if (msg.sender != beneficiary_) revert Unauthorized();
         if (amount > availableCapital()) revert InsufficientCapital();
         _pay(recipient, amount);
-        emit UnallocatedEthWithdrawn(beneficiary, recipient, amount);
+        emit UnallocatedEthWithdrawn(beneficiary_, recipient, amount);
     }
 
     function releaseUnallocatedEth() external {
         _requireIdle();
         _requireTerminal();
-        address beneficiary = resolvedEthRecoveryBeneficiary;
+        address beneficiary_ = resolvedEthRecoveryBeneficiary;
         uint256 amount = availableCapital();
-        _pay(beneficiary, amount);
-        emit UnallocatedEthWithdrawn(beneficiary, beneficiary, amount);
+        _pay(beneficiary_, amount);
+        emit UnallocatedEthWithdrawn(beneficiary_, beneficiary_, amount);
     }
 
     receive() external payable {
@@ -416,7 +472,8 @@ contract ActionAccount {
     function supportsInterface(bytes4 id) external view returns (bool) {
         _requireClone();
         return id == type(IERC165).interfaceId || id == type(IERC1155Receiver).interfaceId
-            || id == type(IActionAccount).interfaceId || id == type(IAccountMetadata).interfaceId;
+            || id == type(IActionAccount).interfaceId || id == type(INativeMarketAccount).interfaceId
+            || id == type(IAccountMetadata).interfaceId;
     }
 
     function _setAsk(address seller, AskParams calldata terms) private {
@@ -482,7 +539,7 @@ contract ActionAccount {
         if (net < terms.minSellerProceeds) revert BelowMinimumProceeds();
     }
 
-    function _acquire(BuyLimits calldata limits, uint256 executionValue, bytes32 executionInput) private {
+    function _acquire(BuyLimits memory limits, uint256 executionValue, bytes32 executionInput) private {
         _requireIdle();
         _requireActive();
         // Reserve BEFORE the first external read, including the canonical owner lookup.
@@ -499,7 +556,9 @@ contract ActionAccount {
         if (msg.value < terms.price || msg.value - terms.price < executionValue) revert InsufficientPayment();
         uint256 refund = msg.value - terms.price - executionValue;
         (Payout[] memory payouts, uint256 net) = _salePayouts(terms, msg.sender);
-        for (uint256 i; i < payouts.length; ++i) _creditReserved(payouts[i].beneficiary, payouts[i].amount);
+        for (uint256 i; i < payouts.length; ++i) {
+            _creditReserved(payouts[i].beneficiary, payouts[i].amount);
+        }
         _creditReserved(terms.seller, net);
         _creditReserved(msg.sender, refund);
         pendingFrom = terms.seller;
@@ -511,11 +570,20 @@ contract ActionAccount {
         emit Purchased(msg.sender, terms.seller, terms.price, net, refund);
     }
 
-    function _executeFor(address executor, uint256 value, bytes calldata input) private returns (bytes memory result) {
+    function _executeFor(address executor, uint256 value, address beneficiary_, bytes calldata input)
+        private
+        returns (bytes memory result)
+    {
         _requireActive();
         if (executionAccess() == ExecutionAccess.OwnerOnly && controller() != executor) revert Unauthorized();
+        if (beneficiary_ == address(0) || beneficiary_ == address(this) || beneficiary_ == address(payoutRelay)) {
+            revert InvalidBeneficiary();
+        }
         checkModuleCode();
         phase = AccountPhase.Executing;
+        holder = tokenOwner();
+        payer = executor;
+        beneficiary = beneficiary_;
         actor = executor;
         suppliedValue = value;
         inputHash = keccak256(input);
@@ -528,43 +596,43 @@ contract ActionAccount {
     }
 
     function _close(AccountState terminalState) private {
-        address holder = tokenOwner();
-        if (holder == address(0)) revert WrongState();
+        address closingOwner = tokenOwner();
+        if (closingOwner == address(0)) revert WrongState();
         phase = AccountPhase.Finalizing;
-        closingHolder = holder;
-        pendingFrom = holder;
+        closingHolder = closingOwner;
+        pendingFrom = closingOwner;
         pendingTo = address(0);
         resolvedEthRecoveryBeneficiary =
-            ethRecoveryMode() == EthRecoveryMode.HolderAtClose ? holder : fixedEthRecoveryBeneficiary();
+            ethRecoveryMode() == EthRecoveryMode.HolderAtClose ? closingOwner : fixedEthRecoveryBeneficiary();
         state = terminalState;
         _invalidateOffer();
         IMarket(market).finalizeAccount();
-        emit Closed(terminalState, holder, resolvedEthRecoveryBeneficiary);
+        emit Closed(terminalState, closingOwner, resolvedEthRecoveryBeneficiary);
     }
 
-    function _creditReserved(address beneficiary, uint256 amount) private {
+    function _creditReserved(address beneficiary_, uint256 amount) private {
         if (amount > reservedBudget) revert InsufficientPayment();
         reservedBudget -= amount;
-        _recordCredit(beneficiary, amount);
+        _recordCredit(beneficiary_, amount);
     }
 
-    function _recordCredit(address beneficiary, uint256 amount) private {
+    function _recordCredit(address beneficiary_, uint256 amount) private {
         if (amount == 0) return;
-        _validBeneficiary(beneficiary);
-        creditOf[beneficiary] += amount;
+        _validBeneficiary(beneficiary_);
+        creditOf[beneficiary_] += amount;
         totalCredits += amount;
-        emit Credited(beneficiary, amount);
+        emit Credited(beneficiary_, amount);
     }
 
-    function _withdrawCredit(address beneficiary, address recipient) private {
+    function _withdrawCredit(address beneficiary_, address recipient) private {
         _requireIdle();
         if (recipient == address(0)) revert InvalidRecipient();
-        uint256 amount = creditOf[beneficiary];
+        uint256 amount = creditOf[beneficiary_];
         if (amount == 0) return;
-        creditOf[beneficiary] = 0;
+        creditOf[beneficiary_] = 0;
         totalCredits -= amount;
         _pay(recipient, amount);
-        emit CreditWithdrawn(beneficiary, recipient, amount);
+        emit CreditWithdrawn(beneficiary_, recipient, amount);
     }
 
     function _pay(address recipient, uint256 amount) private {
@@ -575,8 +643,8 @@ contract ActionAccount {
         phase = AccountPhase.Idle;
     }
 
-    function _validBeneficiary(address beneficiary) private view {
-        if (beneficiary == address(0) || beneficiary == address(this) || beneficiary == address(payoutRelay)) {
+    function _validBeneficiary(address beneficiary_) private view {
+        if (beneficiary_ == address(0) || beneficiary_ == address(this) || beneficiary_ == address(payoutRelay)) {
             revert InvalidBeneficiary();
         }
     }
@@ -601,6 +669,9 @@ contract ActionAccount {
         if (reservedBudget != 0) revert InsufficientPayment();
         phase = AccountPhase.Idle;
         actor = address(0);
+        holder = address(0);
+        payer = address(0);
+        beneficiary = address(0);
         suppliedValue = 0;
         inputHash = bytes32(0);
         activationOwner = address(0);

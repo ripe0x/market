@@ -275,13 +275,14 @@ contract OfferCallsTest is CoreBase {
     }
 
     function testActivationCallCannotExceedAvailableCapital() public {
+        uint256 predictedId = uint256(uint160(vm.computeCreateAddress(address(market), vm.getNonce(address(market)))));
         OfferSpec memory spec = _serviceSpec(_serviceConfig());
         vm.expectRevert(OfferAccount.InsufficientCapital.selector);
         vm.prank(issuer);
         market.createOffer{value: 0.1 ether}(spec);
         assertEq(target.opens(), 0);
         assertEq(address(target).balance, 0);
-        assertEq(market.balanceOf(issuer), 0);
+        assertEq(market.balanceOf(issuer, predictedId), 0);
     }
 
     function _serviceConfig() private view returns (ServiceOfferModule.Config memory) {

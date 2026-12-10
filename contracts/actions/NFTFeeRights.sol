@@ -177,10 +177,13 @@ contract NFTFeeRights is ActionBase, INFTFeePolicy {
         IMarketPublic registry = IMarketPublic(address(market));
         for (uint256 i; i < sources.length; ++i) {
             address source = sources[i];
-            if (source == address(a) || (!registry.isAccount(source) && !registry.isOffer(source))) {
+            if (
+                source == address(a)
+                    || (!registry.isAccount(source) && !registry.isOffer(source) && !registry.isSeries(source))
+            ) {
                 revert InvalidSource();
             }
-            // Both canonical account kinds expose this selector. The account is the
+            // Every canonical account kind exposes this selector. The account is the
             // beneficiary and receives through its passive ETH path, including during execution.
             a.call(source, 0, abi.encodeCall(IActionAccount.withdrawCredit, (address(a))));
         }

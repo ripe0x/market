@@ -5,7 +5,6 @@ import {StaticFeePolicy} from "./helpers/StaticFeePolicy.sol";
 
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
-import {IERC721Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 import {Bytes} from "@openzeppelin/contracts/utils/Bytes.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
@@ -113,7 +112,7 @@ contract OffersTest is CoreBase {
         nft.mint(buyer, 1);
         nft.mint(other, 2);
         _assertNoReceipt(offer);
-        assertEq(market.balanceOf(issuer), 0);
+        assertEq(market.balanceOf(issuer, _id(offer)), 0);
 
         INFTBidOffer.OfferFillQuote memory quote = bids.quoteFill(address(offer), 1);
         _assertOneEtherQuote(quote);
@@ -130,7 +129,7 @@ contract OffersTest is CoreBase {
         assertEq(offer.creditOf(buyer), 0.94 ether);
         assertEq(bids.remaining(address(offer)), 1);
         _assertNoReceipt(offer);
-        assertEq(market.balanceOf(buyer), 0);
+        assertEq(market.balanceOf(buyer, _id(offer)), 0);
 
         vm.prank(other);
         bytes memory result = offer.fill(abi.encode(uint256(2), 0.94 ether, other));
@@ -142,8 +141,8 @@ contract OffersTest is CoreBase {
         assertEq(uint8(offer.state()), uint8(AccountState.Completed));
         assertFalse(offer.isActive());
         assertEq(market.ownerOf(_id(offer)), issuer);
-        assertEq(market.balanceOf(issuer), 1);
-        assertEq(market.balanceOf(other), 0);
+        assertEq(market.balanceOf(issuer, _id(offer)), 1);
+        assertEq(market.balanceOf(other, _id(offer)), 0);
         assertEq(bids.fills(address(offer)), 2);
         assertEq(bids.remaining(address(offer)), 0);
         assertEq(bids.candidateCount(bids.scopeFor(nft, true, 0)), 0);
@@ -156,7 +155,7 @@ contract OffersTest is CoreBase {
 
         address collector = makeAddr("offer receipt collector");
         vm.prank(issuer);
-        market.transferFrom(issuer, collector, _id(offer));
+        market.safeTransferFrom(issuer, collector, _id(offer), 1, "");
         assertEq(market.ownerOf(_id(offer)), collector);
         assertEq(offer.maker(), issuer);
         assertEq(offer.recipient(), nftRecipient);
@@ -173,7 +172,7 @@ contract OffersTest is CoreBase {
         vm.expectRevert(OfferAccount.WrongState.selector);
         vm.prank(other);
         offer.fill(abi.encode(uint256(2), 0, other));
-        assertEq(market.balanceOf(collector), 1);
+        assertEq(market.balanceOf(collector, _id(offer)), 1);
 
         address refundTo = makeAddr("maker refund destination");
         vm.expectRevert(OfferAccount.InsufficientCapital.selector);
@@ -301,6 +300,7 @@ contract OffersTest is CoreBase {
     }
 
     function testInvalidCreationTermsFailBeforeIssuance() public {
+        uint256 predictedId = uint256(uint160(vm.computeCreateAddress(address(market), vm.getNonce(address(market)))));
         OfferSpec memory spec = _spec(_config(1), nftRecipient, 0);
         spec.module = buyer;
         vm.expectRevert(Market.NoModuleCode.selector);
@@ -318,7 +318,7 @@ contract OffersTest is CoreBase {
         vm.expectRevert();
         vm.prank(issuer);
         market.createOffer{value: 1 ether}(spec);
-        assertEq(market.balanceOf(issuer), 0);
+        assertEq(market.balanceOf(issuer, predictedId), 0);
         assertEq(bids.candidateCount(bids.scopeFor(nft, true, 0)), 0);
     }
 
@@ -401,7 +401,7 @@ contract OffersTest is CoreBase {
         assertEq(offer.creditOf(address(consumer)), 0);
         assertEq(offer.totalCredits(), 0.06 ether);
         assertEq(nft.ownerOf(10), nftRecipient);
-        assertEq(market.balanceOf(address(consumer)), 0);
+        assertEq(market.balanceOf(address(consumer), _id(offer)), 0);
         assertEq(market.ownerOf(_id(offer)), issuer);
     }
 
@@ -412,13 +412,13 @@ contract OffersTest is CoreBase {
         assertEq(offer.maker(), address(makerContract));
         assertEq(offer.issuer(), address(makerContract));
         assertEq(offer.recipient(), nftRecipient);
-        assertEq(market.balanceOf(address(makerContract)), 0);
+        assertEq(market.balanceOf(address(makerContract), uint256(uint160(address(offer)))), 0);
         nft.mint(buyer, 11);
         vm.prank(buyer);
         offer.fill(abi.encode(uint256(11), 0.94 ether, buyer));
         assertEq(nft.ownerOf(11), nftRecipient);
         assertEq(market.ownerOf(uint256(uint160(address(offer)))), address(makerContract));
-        assertEq(market.balanceOf(address(this)), 0);
+        assertEq(market.balanceOf(address(this), uint256(uint160(address(offer)))), 0);
         makerContract.transferToken(market, issuer, uint256(uint160(address(offer))));
         assertEq(market.ownerOf(uint256(uint160(address(offer)))), issuer);
         assertEq(offer.maker(), address(makerContract));
@@ -451,6 +451,7 @@ contract OffersTest is CoreBase {
     }
 
     function testModulesRejectWrongAccountProfileDuringActivation() public {
+        uint256 predictedId = uint256(uint160(vm.computeCreateAddress(address(market), vm.getNonce(address(market)))));
         OfferSpec memory wrongOffer =
             OfferSpec({module: address(probe), deadline: 0, recipient: nftRecipient, config: abi.encode(_config())});
         vm.expectRevert(ActionBase.NotAuthorized.selector);
@@ -463,7 +464,7 @@ contract OffersTest is CoreBase {
         vm.expectRevert(OfferBase.NotAuthorized.selector);
         vm.prank(issuer);
         market.create{value: 1 ether}(wrongRight, address(0));
-        assertEq(market.balanceOf(issuer), 0);
+        assertEq(market.balanceOf(issuer, predictedId), 0);
         assertEq(bids.candidateCount(bids.scopeFor(nft, true, 0)), 0);
     }
 
@@ -476,7 +477,7 @@ contract OffersTest is CoreBase {
 
         NFTDeliveryAction delivery = new NFTDeliveryAction(IMarket(address(market)), new StaticFeePolicy(100, feeTo));
         vm.prank(issuer);
-        market.approve(address(delivery), receiptId);
+        market.setApprovalForAll(address(delivery), true);
         CreateSpec memory spec = CreateSpec({
             module: address(delivery),
             deadline: 0,
@@ -489,7 +490,7 @@ contract OffersTest is CoreBase {
         vm.prank(issuer);
         ActionAccount sale = market.createAndList(spec, address(0), AskParams(2 ether, 0, 1.98 ether, ""));
         assertEq(market.ownerOf(receiptId), address(sale));
-        assertEq(delivery.accountForToken(market, receiptId), address(sale));
+        assertEq(delivery.accountForToken(IERC721(address(market)), receiptId), address(sale));
         OwnershipQuote memory quote = sale.quoteOwnershipSale(other);
         assertTrue(quote.available);
         assertEq(quote.price, 2 ether);
@@ -558,7 +559,7 @@ contract OffersTest is CoreBase {
     function _assertNoReceipt(OfferAccount offer) internal {
         uint256 id = _id(offer);
         assertEq(market.tokenOwner(address(offer)), address(0));
-        vm.expectRevert(abi.encodeWithSelector(IERC721Errors.ERC721NonexistentToken.selector, id));
+        vm.expectRevert(Market.NotToken.selector);
         market.ownerOf(id);
     }
 

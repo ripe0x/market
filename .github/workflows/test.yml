@@ -21,8 +21,9 @@ jobs:
         with:
           version: v1.10.1
 
-      - run: forge build --sizes
-      - run: forge test --no-match-path "test/fork/*"
+      - run: python3 script/market/kernel_hashes.py --check
+      - run: forge build --sizes --no-dynamic-test-linking
+      - run: forge test --no-match-path "test/fork/*" --no-dynamic-test-linking
 
   # Mainnet fork tests against real collections, pinned to one block, through a public RPC.
   fork:

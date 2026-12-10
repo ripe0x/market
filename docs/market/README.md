@@ -4,15 +4,15 @@ Market `1.0.0` is the first canonical release of the immutable market for author
 
 ## A minimal contract system
 
-`Market` combines the factories and ERC721 ledger. Its constructor deploys fixed `ActionAccount` and `OfferAccount` implementations and a stateless `PayoutRelay`, and commits a renderer address. Right creation deploys an OpenZeppelin immutable argument clone, registers canonical membership, runs authenticated module activation, mints internally, and finishes activation atomically. Ordinary offer creation follows its separate authenticated activation path without minting an ownership token. There is no public mint endpoint. Callbacks can inspect membership and the current setup phase, but no unfinished issuance persists between successful transactions. Membership during activation does not imply an active, owned or tradable position.
+`Market` combines the factories and ERC1155 ledger. Its constructor checks three exact stateless kernel deployer code hashes, obtains fixed ActionAccount, OfferAccount and SeriesAccount implementations through caller bound CREATE2, deploys a stateless PayoutRelay and structural metadata helper, and commits an optional renderer address. Right creation deploys an OpenZeppelin immutable argument clone, registers canonical membership, runs authenticated module activation, mints through the standard ERC1155 receiver check, and finishes activation atomically. Ordinary offer creation follows its separate authenticated activation path without minting an ownership token. There is no public mint endpoint. Callbacks can inspect membership and the current setup phase, but no unfinished issuance persists between successful transactions. Membership during activation does not imply an active, owned or tradable position.
 
-`isAccount(account)` authenticates a right account in this specific core. `isOffer(offer)` authenticates an ordinary offer. These registries are disjoint. `accountOf(id)` accepts only right records; `offerOf(id)` accepts only ordinary offers; `recordOf(id)` accepts either. These lookups validate address sized identifiers and provenance, independently of token existence. `tokenOwner(record)` returns zero without a token, including a live offer or burned right. Ordinary ERC721 `ownerOf` retains its standard nonexistent token revert.
+`isAccount(account)` authenticates a right account in this specific core. `isOffer(offer)` authenticates an ordinary offer. `isSeries(account)` authenticates a quantity series. These registries are disjoint. `accountOf(id)` accepts only right records; `offerOf(id)` accepts only ordinary offers; `recordOf(id)` accepts every known kind, including a use receipt that resolves to its originating series. Account IDs encode their addresses; use receipt IDs have their own range above the address space. Lookups validate kind and provenance independently of token existence. `tokenOwner(record)` returns zero without a token, including a live offer or burned right. The custom ownerOf convenience accepts unique units and receipts, reverts without a token and rejects series. ERC1155 balanceOf(holder,id) and totalSupply(id) describe quantities. ERC721 is not advertised.
 
 The kernel accepts modules permissionlessly. Membership proves the account's core rules. Consumers also pin the modules and external target assumptions they accept.
 
 ## Identities
 
-The following table describes right accounts. Ordinary offers have a fixed maker and recipient, with no live controller or ownership token. Their [complete semantics](OFFERS.md) cover fills, partial completion, cancellation, accounting and historical receipts.
+The following table describes unique right accounts. Native quantity creation, per holder orders, common acquisition, claims and receipts are specified in [QUANTITIES.md](QUANTITIES.md). Concrete account, shared and wallet execution are specified in [EXECUTION-PROFILES.md](EXECUTION-PROFILES.md). Ordinary offers have a fixed maker and recipient, with no live controller or ownership token. Their [complete semantics](OFFERS.md) cover fills, partial completion, cancellation, accounting and historical receipts.
 
 | Read | Meaning |
 | --- | --- |
@@ -57,9 +57,9 @@ account.buyAndExecute{value: terms.price + executionValue}(
 
 This sketch assumes the consumer has already authenticated the core, module, commitments and resource. The independent example under `examples/market` performs those checks and validates the resulting non-NFT resource state.
 
-Native acquisition has no receiver callback and acquires for `msg.sender`. The combined call dispatches execution internally with the original actor. It never temporarily releases the guard, invokes `this.execute`, or relies on `tx.origin`. Any failure reverts acquisition, credits, target effects and execution together.
+Native acquisition acquires for msg.sender and performs the required ERC1155 receiver callback while the account remains in Acquiring. The combined call dispatches execution internally with the original actor. It never temporarily releases the guard, invokes `this.execute`, or relies on `tx.origin`. Any failure reverts acquisition, credits, target effects and execution together.
 
-All ownership routes, including a self transfer, invalidate the ask. Execution invalidates it even when an action remains active. Donations, approvals and credit withdrawals do not. External target changes are not automatically part of an offer hash; consumers still validate the resource conditions they require.
+All positive quantity unique ownership routes, including a self transfer, invalidate the ask. Zero amount ERC1155 transfers do not change asks. Execution invalidates it even when an action remains active. Donations, approvals and credit withdrawals do not. External target changes are not automatically part of an offer hash; consumers still validate the resource conditions they require.
 
 ## Capital, settlement and recovery
 
@@ -79,7 +79,7 @@ Non-ETH cleanup is separate: `release(input)` invokes the bound module under the
 
 Persistent states are None, Active, Completed, Canceled and Expired. Expiry makes an Active account unexecutable and untransferable immediately, before someone calls `finalizeExpiry`. Completion preserves a receipt. Cancellation and finalized expiry burn it. Core closure does not depend on a successful module cleanup callback.
 
-Transient phases are Idle, Activating, Acquiring, Executing, Releasing, Withdrawing and Finalizing. Setting or canceling an ask, acquisition, execution, cancellation, expiry finalization, cleanup and ETH withdrawals require Idle at their public account entrypoints. Authenticated module callbacks and core transitions operate in their assigned phases. Structural reads, passive receivers, ERC721 approval changes and metadata refresh do not impose that account phase gate. The bound module may call through the account only during activation, execution or zero value cleanup; it may allocate credits only during execution. It never gains privileged ownership or terminal transition authority merely by calling the Market from an account.
+Transient phases are Idle, Activating, Acquiring, Executing, Releasing, Withdrawing and Finalizing. Setting or canceling an ask, acquisition, execution, cancellation, expiry finalization, cleanup and ETH withdrawals require Idle at their public account entrypoints. Authenticated module callbacks and core transitions operate in their assigned phases. Structural reads, passive receivers, ERC1155 operator approval changes and metadata refresh do not impose that account phase gate. The bound module may call through the account only during activation, execution or zero value cleanup; it may allocate credits only during execution. It never gains privileged ownership or terminal transition authority merely by calling the Market from an account.
 
 Receiver hooks for ETH, ERC721 and ERC1155 are passive and available in every phase. Receiving a token does not guarantee that the configured module can manage it. Self ownership and ownership by the canonical payout relay are rejected. Other contracts and accounts may own positions when their own logic supports them; arbitrary custody cycles have no generic recovery guarantee.
 
@@ -128,7 +128,7 @@ The code hash check detects changes to the bound module's runtime code. It does 
 
 ## Metadata
 
-The metadata adapter binds one artwork contract immutably through `svg(address)`. The Market deployment uses `RepriseRenderer`, whose `reprise-neutral-solidity-v1` mapping depends only on the account address. It matches its separately versioned reference; it deliberately differs from the original Python handoff's address mapping. The original `ScoreRenderer` remains compatible, and both original artwork handoffs remain unchanged. See [MAPPING.md](../../reprise/MAPPING.md).
+The fixed structural helper handles fallback metadata, bounded artwork calls and royalty advertisement. The metadata adapter binds one artwork contract immutably through `svg(address)`. The Market deployment uses `RepriseRenderer`, whose `reprise-neutral-solidity-v1` mapping depends only on the account address. It matches its separately versioned reference; it deliberately differs from the original Python handoff's address mapping. The original `ScoreRenderer` remains compatible, and both original artwork handoffs remain unchanged. See [MAPPING.md](../../reprise/MAPPING.md).
 
 The core bounds rendering gas and return bytes and supplies structural fallback metadata. Required economics and structural reads never depend on rendering. There is no artwork setter. The original completed ownership token is the default receipt; the old optional `Scores` collection is not part of Market deployment.
 

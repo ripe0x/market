@@ -4,6 +4,18 @@ pragma solidity ^0.8.30;
 import {Script, console} from "forge-std/Script.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Market} from "../../contracts/Market.sol";
+import {ActionKernelDeployer} from "../../contracts/deployment/ActionKernelDeployer.sol";
+import {OfferKernelDeployer} from "../../contracts/deployment/OfferKernelDeployer.sol";
+import {SeriesKernelDeployer} from "../../contracts/deployment/SeriesKernelDeployer.sol";
+import {KernelCodehashes} from "../../contracts/deployment/KernelCodehashes.sol";
+import {SeriesAccount} from "../../contracts/SeriesAccount.sol";
+import {ISeriesMarket} from "../../contracts/ISeriesMarket.sol";
+import {ISeriesModule} from "../../contracts/ISeriesModule.sol";
+import {ReservedMintSeries} from "../../contracts/series/ReservedMintSeries.sol";
+import {ReusableLicenseSeries} from "../../contracts/series/ReusableLicenseSeries.sol";
+import {ProfiledAction} from "../../contracts/execution/ProfiledAction.sol";
+import {SharedActionExecutor} from "../../contracts/execution/SharedActionExecutor.sol";
+import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
 import {IMarket} from "../../contracts/IMarket.sol";
 import {ActionAccount} from "../../contracts/ActionAccount.sol";
 import {OfferAccount} from "../../contracts/OfferAccount.sol";
@@ -35,11 +47,17 @@ contract Deploy is Script {
     struct Release {
         RepriseRenderer artwork;
         ActionsRenderer renderer;
+        ActionKernelDeployer actionKernelDeployer;
+        OfferKernelDeployer offerKernelDeployer;
+        SeriesKernelDeployer seriesKernelDeployer;
         Market market;
         NFTFeeRights feeRights;
         NFTDeliveryAction delivery;
         NFTBidOffer bids;
         ReservedAction reserved;
+        ReservedMintSeries mintSeriesModule;
+        ReusableLicenseSeries licenseSeriesModule;
+        ProfiledAction profiledAction;
         uint64 feeRightsInitializationNonce;
         bool initializedFeeRights;
     }
@@ -69,7 +87,22 @@ contract Deploy is Script {
         r.artwork = RepriseRenderer(_at(type(RepriseRenderer).creationCode));
         r.renderer =
             ActionsRenderer(_at(abi.encodePacked(type(ActionsRenderer).creationCode, abi.encode(address(r.artwork)))));
-        r.market = Market(_at(abi.encodePacked(type(Market).creationCode, abi.encode(address(r.renderer)))));
+        r.actionKernelDeployer = ActionKernelDeployer(_at(type(ActionKernelDeployer).creationCode));
+        r.offerKernelDeployer = OfferKernelDeployer(_at(type(OfferKernelDeployer).creationCode));
+        r.seriesKernelDeployer = SeriesKernelDeployer(_at(type(SeriesKernelDeployer).creationCode));
+        r.market = Market(
+            _at(
+                abi.encodePacked(
+                    type(Market).creationCode,
+                    abi.encode(
+                        address(r.renderer),
+                        address(r.actionKernelDeployer),
+                        address(r.offerKernelDeployer),
+                        address(r.seriesKernelDeployer)
+                    )
+                )
+            )
+        );
         r.feeRights = NFTFeeRights(
             _at(
                 abi.encodePacked(
@@ -97,6 +130,17 @@ contract Deploy is Script {
         r.reserved = ReservedAction(
             _at(abi.encodePacked(type(ReservedAction).creationCode, abi.encode(IMarket(address(r.market)))))
         );
+        r.mintSeriesModule = ReservedMintSeries(
+            _at(abi.encodePacked(type(ReservedMintSeries).creationCode, abi.encode(ISeriesMarket(address(r.market)))))
+        );
+        r.licenseSeriesModule = ReusableLicenseSeries(
+            _at(
+                abi.encodePacked(type(ReusableLicenseSeries).creationCode, abi.encode(ISeriesMarket(address(r.market))))
+            )
+        );
+        r.profiledAction = ProfiledAction(
+            _at(abi.encodePacked(type(ProfiledAction).creationCode, abi.encode(IMarket(address(r.market)))))
+        );
     }
 
     function _run(address incomeOwner, address rateOwner, string memory sourceRevision)
@@ -108,7 +152,17 @@ contract Deploy is Script {
         vm.startBroadcast();
         if (address(r.artwork).code.length == 0) new RepriseRenderer{salt: SALT}();
         if (address(r.renderer).code.length == 0) new ActionsRenderer{salt: SALT}(address(r.artwork));
-        if (address(r.market).code.length == 0) new Market{salt: SALT}(address(r.renderer));
+        if (address(r.actionKernelDeployer).code.length == 0) new ActionKernelDeployer{salt: SALT}();
+        if (address(r.offerKernelDeployer).code.length == 0) new OfferKernelDeployer{salt: SALT}();
+        if (address(r.seriesKernelDeployer).code.length == 0) new SeriesKernelDeployer{salt: SALT}();
+        if (address(r.market).code.length == 0) {
+            new Market{salt: SALT}(
+                address(r.renderer),
+                address(r.actionKernelDeployer),
+                address(r.offerKernelDeployer),
+                address(r.seriesKernelDeployer)
+            );
+        }
         if (address(r.feeRights).code.length == 0) {
             new NFTFeeRights{salt: SALT}(IMarket(address(r.market)), NFT_FEE_BPS, incomeOwner, rateOwner);
         }
@@ -124,6 +178,13 @@ contract Deploy is Script {
             new NFTBidOffer{salt: SALT}(IOfferMarket(address(r.market)), INFTFeePolicy(address(r.feeRights)));
         }
         if (address(r.reserved).code.length == 0) new ReservedAction{salt: SALT}(IMarket(address(r.market)));
+        if (address(r.mintSeriesModule).code.length == 0) {
+            new ReservedMintSeries{salt: SALT}(ISeriesMarket(address(r.market)));
+        }
+        if (address(r.licenseSeriesModule).code.length == 0) {
+            new ReusableLicenseSeries{salt: SALT}(ISeriesMarket(address(r.market)));
+        }
+        if (address(r.profiledAction).code.length == 0) new ProfiledAction{salt: SALT}(IMarket(address(r.market)));
         vm.stopBroadcast();
         require(address(r.market).code.length != 0 && address(r.renderer).code.length != 0, "missing core");
         require(address(r.delivery).code.length != 0 && address(r.bids).code.length != 0, "missing NFT modules");
@@ -131,6 +192,8 @@ contract Deploy is Script {
         require(r.market.renderer() == address(r.renderer), "renderer binding");
         require(r.market.implementation().code.length != 0, "missing implementation");
         require(r.market.offerImplementation().code.length != 0, "missing offer implementation");
+        require(r.market.seriesImplementation().code.length != 0, "missing series implementation");
+        require(address(r.market.structuralMetadata()).code.length != 0, "missing structural metadata");
         require(address(r.market.payoutRelay()).code.length != 0, "missing relay");
         _verifyBindings(r, incomeOwner, rateOwner);
         string memory manifest = _manifest(r, sourceRevision);
@@ -142,6 +205,31 @@ contract Deploy is Script {
         require(keccak256(bytes(r.market.VERSION())) == keccak256("1.0.0"), "core version");
         require(r.market.supportsInterface(type(IMarket).interfaceId), "core interface");
         require(r.market.supportsInterface(type(IMarketPublic).interfaceId), "public core interface");
+        require(r.market.supportsInterface(type(ISeriesMarket).interfaceId), "series core interface");
+        require(r.market.supportsInterface(type(IERC1155).interfaceId), "ERC1155 collection interface");
+        require(address(r.actionKernelDeployer).codehash == KernelCodehashes.ACTION, "action deployer codehash");
+        require(address(r.offerKernelDeployer).codehash == KernelCodehashes.OFFER, "offer deployer codehash");
+        require(address(r.seriesKernelDeployer).codehash == KernelCodehashes.SERIES, "series deployer codehash");
+        require(address(r.market.payoutRelay()) == vm.computeCreateAddress(address(r.market), 1), "relay derivation");
+        require(
+            address(r.market.structuralMetadata()) == vm.computeCreateAddress(address(r.market), 2),
+            "metadata derivation"
+        );
+        require(
+            r.market.implementation()
+                == _kernelAt(type(ActionAccount).creationCode, address(r.actionKernelDeployer), r),
+            "action kernel derivation"
+        );
+        require(
+            r.market.offerImplementation()
+                == _kernelAt(type(OfferAccount).creationCode, address(r.offerKernelDeployer), r),
+            "offer kernel derivation"
+        );
+        require(
+            r.market.seriesImplementation()
+                == _kernelAt(type(SeriesAccount).creationCode, address(r.seriesKernelDeployer), r),
+            "series kernel derivation"
+        );
         ActionAccount implementation = ActionAccount(payable(r.market.implementation()));
         require(implementation.market() == address(r.market), "implementation Market binding");
         require(implementation.payoutRelay() == r.market.payoutRelay(), "implementation relay binding");
@@ -150,6 +238,28 @@ contract Deploy is Script {
         require(offerImplementation.market() == address(r.market), "offer implementation Market binding");
         require(address(offerImplementation.payoutRelay()) == address(r.market.payoutRelay()), "offer relay binding");
         require(offerImplementation.implementation() == address(offerImplementation), "offer implementation identity");
+        SeriesAccount seriesImplementation = SeriesAccount(payable(r.market.seriesImplementation()));
+        require(seriesImplementation.market() == address(r.market), "series implementation Market binding");
+        require(seriesImplementation.payoutRelay() == r.market.payoutRelay(), "series relay binding");
+        require(
+            seriesImplementation.implementation() == address(seriesImplementation), "series implementation identity"
+        );
+        require(address(r.mintSeriesModule.market()) == address(r.market), "mint series Market binding");
+        require(address(r.licenseSeriesModule.market()) == address(r.market), "license series Market binding");
+        require(address(r.profiledAction.market()) == address(r.market), "profiled action Market binding");
+        SharedActionExecutor executor = r.profiledAction.sharedExecutor();
+        require(
+            address(executor.market()) == address(r.market) && executor.module() == address(r.profiledAction),
+            "shared executor binding"
+        );
+        require(
+            address(executor) == vm.computeCreateAddress(address(r.profiledAction), 1), "shared executor derivation"
+        );
+        require(r.mintSeriesModule.supportsInterface(type(ISeriesModule).interfaceId), "mint series module interface");
+        require(
+            r.licenseSeriesModule.supportsInterface(type(ISeriesModule).interfaceId), "license series module interface"
+        );
+        require(r.profiledAction.supportsInterface(type(IActionModule).interfaceId), "profiled action module interface");
         require(address(r.renderer.artwork()) == address(r.artwork), "artwork renderer binding");
         require(address(r.delivery.market()) == address(r.market), "delivery Market binding");
         require(address(r.bids.market()) == address(r.market), "bid Market binding");
@@ -216,6 +326,13 @@ contract Deploy is Script {
         );
     }
 
+    function _kernelAt(bytes memory creationCode, address deployer, Release memory r) private view returns (address) {
+        address relay = address(r.market.payoutRelay());
+        bytes32 salt = keccak256(abi.encode(address(r.market), relay));
+        bytes32 initCodeHash = keccak256(abi.encodePacked(creationCode, abi.encode(address(r.market), relay)));
+        return vm.computeCreate2Address(salt, initCodeHash, deployer);
+    }
+
     function _manifest(Release memory r, string memory sourceRevision) private view returns (string memory) {
         address feeRecipient = r.feeRights.incomeAccount();
         bytes memory data = abi.encodePacked(
@@ -240,6 +357,56 @@ contract Deploy is Script {
             address(r.renderer).toHexString(),
             '","artworkRenderer":"',
             address(r.artwork).toHexString()
+        );
+        data = abi.encodePacked(
+            data,
+            '","actionKernelDeployer":"',
+            address(r.actionKernelDeployer).toHexString(),
+            '","offerKernelDeployer":"',
+            address(r.offerKernelDeployer).toHexString(),
+            '","seriesKernelDeployer":"',
+            address(r.seriesKernelDeployer).toHexString(),
+            '","seriesImplementation":"',
+            r.market.seriesImplementation().toHexString(),
+            '","structuralMetadata":"',
+            address(r.market.structuralMetadata()).toHexString()
+        );
+        data = abi.encodePacked(
+            data,
+            '","mintSeriesModule":"',
+            address(r.mintSeriesModule).toHexString(),
+            '","licenseSeriesModule":"',
+            address(r.licenseSeriesModule).toHexString(),
+            '","profiledAction":"',
+            address(r.profiledAction).toHexString(),
+            '","sharedExecutor":"',
+            address(r.profiledAction.sharedExecutor()).toHexString(),
+            '","collectionStandard":"ERC1155","kernelDeploymentScheme":"CREATE2","kernelDeploymentSalt":"',
+            uint256(keccak256(abi.encode(address(r.market), address(r.market.payoutRelay())))).toHexString(32)
+        );
+        data = abi.encodePacked(
+            data,
+            '","actionKernelDeployerCodehash":"',
+            uint256(address(r.actionKernelDeployer).codehash).toHexString(32),
+            '","offerKernelDeployerCodehash":"',
+            uint256(address(r.offerKernelDeployer).codehash).toHexString(32),
+            '","seriesKernelDeployerCodehash":"',
+            uint256(address(r.seriesKernelDeployer).codehash).toHexString(32),
+            '","seriesImplementationCodehash":"',
+            uint256(r.market.seriesImplementation().codehash).toHexString(32),
+            '","structuralMetadataCodehash":"',
+            uint256(address(r.market.structuralMetadata()).codehash).toHexString(32)
+        );
+        data = abi.encodePacked(
+            data,
+            '","mintSeriesModuleCodehash":"',
+            uint256(address(r.mintSeriesModule).codehash).toHexString(32),
+            '","licenseSeriesModuleCodehash":"',
+            uint256(address(r.licenseSeriesModule).codehash).toHexString(32),
+            '","profiledActionCodehash":"',
+            uint256(address(r.profiledAction).codehash).toHexString(32),
+            '","sharedExecutorCodehash":"',
+            uint256(address(r.profiledAction.sharedExecutor()).codehash).toHexString(32)
         );
         data = abi.encodePacked(
             data,
@@ -353,10 +520,12 @@ contract Deploy is Script {
             "The rate right controls a bounded future default; existing accounts retain accepted fee terms. ",
             "NFT implementations, NFT royalty policies and reservation targets can change independently; ",
             'module runtime hashes do not freeze those systems.",',
-            '"economicCore":["market","implementation","offerImplementation","payoutRelay"],',
-            '"firstPartyModules":["feeRights","delivery","bid","reserved"],',
+            '"economicCore":["market","implementation","offerImplementation","seriesImplementation","payoutRelay"],',
+            '"firstPartyModules":["feeRights","delivery","bid","reserved","mintSeriesModule","licenseSeriesModule","profiledAction"],',
             '"nativePermissions":["incomeAccount","rateAccount"],',
-            '"presentation":["renderer","artworkRenderer"],"optionalPeriphery":[]}'
+            '"presentation":["renderer","artworkRenderer"],',
+            '"readHelpers":["structuralMetadata"],"executionHelpers":["sharedExecutor"],',
+            '"deploymentHelpers":["actionKernelDeployer","offerKernelDeployer","seriesKernelDeployer"],"optionalPeriphery":[]}'
         );
         return string(data);
     }

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {MarketDeploy} from "./MarketDeploy.sol";
+
 import {Test} from "forge-std/Test.sol";
-import {IERC721Receiver} from "@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol";
+import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {ERC1155} from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
 import {Market} from "../../../contracts/Market.sol";
@@ -241,16 +243,26 @@ contract RefundObserver {
     }
 }
 
-contract TransferObserver is IERC721Receiver {
+contract TransferObserver is ERC1155Holder {
     bool public sawNewOwner;
     bool public sawClearedOffer;
+    bool public sawUnitBalance;
+    address public lastOperator;
+    address public lastFrom;
 
-    function onERC721Received(address, address, uint256 tokenId, bytes calldata) external returns (bytes4) {
+    function onERC1155Received(address operator, address from, uint256 tokenId, uint256 value, bytes memory)
+        public
+        override
+        returns (bytes4)
+    {
         ActionAccount a = ActionAccount(payable(address(uint160(tokenId))));
         sawNewOwner = a.tokenOwner() == address(this);
         (, bool available, bytes32 offerHash) = a.offer();
         sawClearedOffer = !available && offerHash == bytes32(0);
-        return this.onERC721Received.selector;
+        sawUnitBalance = value == 1 && Market(msg.sender).balanceOf(address(this), tokenId) == 1;
+        lastOperator = operator;
+        lastFrom = from;
+        return this.onERC1155Received.selector;
     }
 }
 
@@ -293,7 +305,7 @@ contract AssetReceiptTarget {
     }
 }
 
-abstract contract CoreBase is Test {
+abstract contract CoreBase is Test, ERC1155Holder {
     Market internal market;
     CoreProbe internal probe;
     address internal issuer;
@@ -311,7 +323,7 @@ abstract contract CoreBase is Test {
         vm.deal(issuer, 1_000 ether);
         vm.deal(buyer, 1_000 ether);
         vm.deal(other, 1_000 ether);
-        market = new Market(address(0));
+        market = MarketDeploy.deploy(address(0));
         probe = new CoreProbe(IMarket(address(market)));
     }
 

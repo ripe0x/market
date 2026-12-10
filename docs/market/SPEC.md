@@ -2,11 +2,11 @@
 
 ## Status and scope
 
-Date: December 9, 2026.
+Date: December 10, 2026.
 
-This specification describes the first canonical Market release, `1.0.0`. The implementation lives under `contracts/`, with current examples, tests and scripts under their `market/` paths. It includes the approved audit corrections, canonical naming decision, separation of action rights from ordinary funded offers, and native NFT income and rate permissions. [STATUS.md](STATUS.md) records actual execution evidence for named snapshots; this specification defines the required behavior. Earlier review does not establish coverage for later source changes.
+This specification describes the first canonical Market release, `1.0.0`. The implementation lives under `contracts/`, with current examples, tests and scripts under their `market/` paths. It includes the approved audit corrections, canonical naming decision, separation of action rights from ordinary funded offers, native NFT income and rate permissions, and the approved native ERC1155 ownership and execution redesign. [STATUS.md](STATUS.md) records actual execution evidence for named snapshots; this specification defines the required behavior. Earlier review does not establish coverage for later source changes.
 
-Sections describing token ownership, acquisition, holder policies and reserved purchase budgets apply to `ActionAccount`. Ordinary `OfferAccount` semantics are specified in [Rights and funded offers](OFFERS.md), which is part of this specification. Both account kinds share protected beneficiary credits, immutable commitments and independently authenticated modules. An ordinary offer has no live ownership NFT.
+Sections describing a single controller, whole position acquisition and frozen closing holder apply specifically to unique `ActionAccount` positions. [QUANTITIES.md](QUANTITIES.md) is the normative quantity supplement, including the common native acquisition interface, per holder orders, unit claims, supply and use receipts. [EXECUTION-PROFILES.md](EXECUTION-PROFILES.md) specifies the concrete execution environments. Ordinary `OfferAccount` semantics are specified in [Rights and funded offers](OFFERS.md), which is part of this specification. All account kinds share protected beneficiary credits, immutable commitments and independently authenticated modules. An ordinary offer has no live ownership NFT.
 
 The architecture originated in an earlier development review. [HISTORY.md](HISTORY.md) preserves those source snapshots, proposed layouts and deployment records. They do not define the addresses or ABI of this canonical release.
 
@@ -41,8 +41,8 @@ The evolution policy is equally important: existing actions retain their origina
 
 | ID | Decision |
 | --- | --- |
-| D01 | Keep an isolated account for each action and an ERC721 token representing its ownership. The underlying operation does not have to concern an NFT. |
-| D02 | The factory, canonical membership registry and ERC721 ledger share one immutable `Market` contract. The account implementation is separate and fixed. Current sizes and local gas measurements are recorded in [MEASUREMENTS.md](MEASUREMENTS.md). |
+| D01 | Keep an isolated account for each action and an ERC1155 unique unit or quantity balance representing its ownership. The underlying operation does not have to concern an NFT. |
+| D02 | The factory, canonical membership registry and ERC1155 ledger share one immutable `Market` contract. The account implementation is separate and fixed. Current sizes and local gas measurements are recorded in [MEASUREMENTS.md](MEASUREMENTS.md). |
 | D03 | Put one fixed ETH ownership ask on every live action account. Remove ownership trading from individual action execution callbacks. |
 | D04 | Provide native purchase and native purchase plus execution. Both acquire ownership for the authenticated caller. |
 | D05 | Commit execution access, holder cancellation, and ETH recovery policies at creation. Require the module to validate those policies during activation. |
@@ -67,7 +67,7 @@ The evolution policy is equally important: existing actions retain their origina
 
 ### Initial scope
 
-The first release includes ETH settlement for native ownership purchases, separate NFT delivery and ordinary funded bid modules, a reserved operation module, native NFT income and rate rights, typed discovery, and a concrete non-NFT consumer example. The transferable bid position module is optional. Test fixtures also exercise fixed beneficiary collateral recovery and interface-only offer composition.
+The first release includes unique and quantity ownership, native partial fills and unit claims, aggregate reserved mint and reusable license examples, concrete account/shared/wallet execution profiles, ETH settlement for native ownership purchases, separate NFT delivery and ordinary funded bid modules, a reserved operation module, native NFT income and rate rights, typed discovery, and a concrete non-NFT consumer example. The transferable bid position module is optional. Test fixtures also exercise fixed beneficiary collateral recovery and interface-only offer composition.
 
 The general action model can support other assets and operations through modules. That does not require a generic core ledger for every token standard or settlement currency.
 
@@ -86,7 +86,7 @@ The funded bid module's price schedule governs its NFT acquisition operation. Na
 | Offer recipient | The immutable destination for delivery under the chosen offer module. It may differ from the maker. |
 | Module | The fixed implementation defining an action's particular operation, validation, economics, and cleanup. |
 | Issuer | The authenticated caller of `Market.create`. It is permanently recorded. A router calling the factory is the issuer unless a separate explicit authorization design says otherwise. |
-| Token owner | The ERC721 owner, including the holder of a completed receipt or an expired token that has not yet been finalized. |
+| Token owner | The holder of a unique ERC1155 unit, including the holder of a completed receipt or an expired token that has not yet been finalized. |
 | Controller | The current owner while the action is active and unexpired. Returns zero once expired or terminal. |
 | Actor | Authenticated activation, acquisition, execution or release actor, passed through internal dispatch. Withdrawal, direct cancellation and expiry finalization do not set this context. |
 | Closing holder | The token owner captured when the action enters a terminal state. It never changes afterward. |
@@ -107,21 +107,21 @@ Avoid a single ambiguous `owner` or `residual` getter for all these roles. An im
 
 ### 3.1 Market
 
-`Market` combines factory, provenance registry and ERC721 ownership ledger.
+`Market` combines factory, provenance registry and ERC1155 ownership ledger.
 
 Responsibilities:
 
-- Deploy both fixed account implementations and bind the payout relay and canonical renderer.
+- Deploy three fixed account implementations through exact code hash checked stateless deployers; bind the payout relay, structural metadata helper and optional artwork renderer.
 - Create accounts with immutable commitments, forwarding the designated creation value.
 - Register disjoint right or offer membership before activation callbacks so modules can authenticate the account kind.
 - Orchestrate atomic activation, mint a right internally after activation, and mint an ordinary offer receipt only on completion.
-- Maintain ordinary ERC721 ownership, balances, approvals, and transfers.
+- Maintain ERC1155 ownership, balances, approvals, and transfers.
 - Perform narrowly authenticated native purchase ownership changes and terminal token handling.
 - Expose canonical account lookup from token ID.
 
-The token ID remains `uint256(uint160(account))`. IDs outside the address range and addresses without canonical membership are invalid.
+Unique, series and ordinary offer IDs are `uint256(uint160(account))`. Separate use receipt IDs occupy the range above `type(uint160).max` and resolve to their source series. Unknown IDs are rejected. A series has no single owner getter.
 
-The ledger stores ordinary ERC721 ownership across mint, transfer, burn and completed receipt paths.
+The ledger stores ERC1155 ownership across mint, transfer, burn and completed receipt paths.
 
 The factory mints internally for the account it just created. There is no public mint endpoint or separate ownership ledger in the release graph.
 
@@ -236,7 +236,7 @@ Exact enum names are an implementation detail. The following authority separatio
 
 | Phase | Module may request account calls | Module may allocate execution credits | Privileged core ownership operation |
 | --- | --- | --- | --- |
-| Idle | No | No | Ordinary ERC721 transfer under lifecycle rules |
+| Idle | No | No | ERC1155 transfer under lifecycle rules |
 | Activating | Yes, using authenticated setup context | No in the initial core | None |
 | Acquiring | No | No | Only the exact pending native purchase movement |
 | Executing | Yes, within available capital | Yes | None |
@@ -244,7 +244,7 @@ Exact enum names are an implementation detail. The following authority separatio
 | Withdrawing | No | No | None |
 | Finalizing | No | No | Exact creation, completion marking, or terminal burn |
 
-Public account entrypoints for ask changes, acquisition, execution, cancellation, expiry finalization, cleanup and ETH withdrawals require Idle. Specifically authenticated callbacks and core transitions use their assigned phases. Structural views and passive ETH or token receiver hooks remain usable during activation, execution, and withdrawal so backing receipt and target refunds can succeed. ERC721 approval changes and metadata refresh do not impose the account's Idle gate. Passive hooks must not initiate another operation or confer lifecycle authority. Combined purchase and execution must never expose an idle interval between its stages.
+Public account entrypoints for ask changes, acquisition, execution, cancellation, expiry finalization, cleanup and ETH withdrawals require Idle. Specifically authenticated callbacks and core transitions use their assigned phases. Structural views and passive ETH or token receiver hooks remain usable during activation, execution, and withdrawal so backing receipt and target refunds can succeed. ERC1155 operator approval changes and metadata refresh do not impose the account's Idle gate. Passive hooks must not initiate another operation or confer lifecycle authority. Combined purchase and execution must never expose an idle interval between its stages.
 
 The bound module must not be able to reach mint, burn, completion marking, or privileged ownership transfer through an account call merely because the downstream contract sees the account as `msg.sender`.
 
@@ -267,7 +267,7 @@ Any remaining account to Market privileged endpoint must check canonical members
 | Withdraw unallocated ETH | Resolved ETH recovery beneficiary, terminal and idle |
 | Trigger unallocated ETH payment to beneficiary | Anyone, terminal and idle; recipient fixed to that beneficiary |
 
-ERC721 approval is transfer authority. It does not independently authorize execution, ask changes, cancellation, or collateral withdrawal. An operator can still exercise its standard transfer authority, which may change who owns the action.
+ERC1155 operator approval is collection wide transfer authority. It does not independently authorize execution, ask changes, cancellation, or collateral withdrawal. An operator can still exercise its standard transfer authority, which may change who owns the action.
 
 ### 5.4 Terminal transition
 
@@ -285,9 +285,9 @@ All ownership changes use one bookkeeping path: initial mint, ordinary transfer,
 
 Every relevant change updates ownership epoch and offer revision and invalidates the previous ask. This must happen before a safe transfer recipient callback can run. Do not retain a privileged movement path that bypasses the normal ownership bookkeeping.
 
-Live transfers require an idle, active, unexpired action. Self ownership by the account and ownership by the canonical payout relay are prohibited. The shared ledger update path rejects both destinations on issuance and every transfer route, including completed receipts. A self transfer by the current holder may follow ordinary ERC721 behavior, but it must still invalidate the offer.
+Live transfers require an idle, active, unexpired action. Self ownership by the account and ownership by the canonical payout relay are prohibited. The shared ledger update path rejects both destinations on issuance and every transfer route, including completed receipts. A self transfer by the current holder may follow ERC1155 behavior, but it must still invalidate the offer.
 
-Native purchase uses a callback free transfer to the authenticated caller. Calling purchase is the caller's explicit acceptance of ownership.
+Native purchase uses an ERC1155 safe transfer to the authenticated caller, including the required contract receiver check. The account remains in Acquiring throughout that hook, with credits and ownership bookkeeping already applied; rejection rolls back the entire transaction.
 
 Do not preserve blanket prohibitions against all other Market accounts as recipients. Factory membership does not describe a recipient's asset management capability. An account or application that receives a child action must have a module capable of managing it; unsupported or unsolicited holdings do not gain a universal recovery guarantee.
 
@@ -300,7 +300,7 @@ Core views must distinguish:
 - `closingHolder()`: immutable historical holder recorded at closure.
 - `resolvedEthRecoveryBeneficiary()`: immutable destination of unallocated ETH after closure, unset before closure.
 
-Market's ERC721 `ownerOf` retains ordinary nonexistent token behavior. Account inspection must not inherit that revert when a zero or terminal status is sufficient.
+Market's custom `ownerOf` convenience reverts with NotToken without a unique unit or receipt and with NotUnique for a series. This does not advertise ERC721 conformance. Account inspection must not inherit that revert when a zero or terminal status is sufficient.
 
 ## 7. Native ownership offers and acquisition
 
@@ -325,7 +325,7 @@ Offer revisions are monotonic and never reused. Transfers away and back to the s
 
 Invalidate an offer after:
 
-- Any ownership transfer, including a self transfer.
+- Any positive quantity ownership transfer, including a self transfer. Zero amount ERC1155 transfers do not invalidate an order.
 - Ask replacement or cancellation.
 - Any successful execution, including partial use.
 - A terminal transition.
@@ -356,7 +356,7 @@ These purchase entry points are implemented in [ActionAccount.sol](../../contrac
 
 `maxPrice` bounds the gross acquisition price. `validUntil` is a buyer selected transaction deadline; zero disables the extra buyer deadline. A finite value is valid through that timestamp and invalid afterward. The account deadline remains exclusive and independently enforced. A buyer needing a minimum remaining action lifetime can choose a corresponding transaction deadline.
 
-Ownership always goes to the caller. There is no unauthenticated buy on behalf of another actor in the initial core. Gifts can use ordinary transfers; execution output recipients remain typed module input.
+Ownership always goes to the caller. There is no unauthenticated buy on behalf of another actor in the initial core. Gifts can use ERC1155 safe transfers. The new executeTo and common buyUnitsAndExecute surfaces carry a requested beneficiary in authenticated context. Each module enforces its declared output policy; the existing unique module input formats retain their explicit recipient semantics.
 
 ### 7.4 Acquisition flow
 
@@ -546,7 +546,7 @@ Activation must authenticate the issuer, validate the configuration, escrow only
 
 Execution requires zero supplied ETH. It transfers the configured NFT to the explicit valid recipient, verifies resulting ownership, and completes. A recipient equal to the paying/delivering account cannot count as delivery. Direct output to another contract is allowed under documented recipient semantics; factory membership alone is not a rejection rule.
 
-Use a documented ERC721 transfer method consistently and verify custody afterward. For the initial module, preserve callback free `transferFrom` delivery and make the caller responsible for choosing a recipient capable of managing the asset. A separate safe delivery adapter can be added when required.
+Use a documented transfer method consistently and verify custody afterward. Native completed ERC1155 receipts use safeTransferFrom with quantity one and the required receiver check. For the initial module, preserve callback free `transferFrom` delivery and make the caller responsible for choosing a recipient capable of managing the asset. A separate safe delivery adapter can be added when required.
 
 Native ownership sale policy first requires a bounded ownership query confirming custody of the configured NFT. It then applies the fixed NFT trading fee and the underlying NFT's ERC2981 royalty. Query and validate support and results. Preserve the existing cap at price minus module fee, then apply the seller's royalty limit and minimum base proceeds. A failed required lookup or invalid nonzero recipient cannot silently become zero royalty. Standalone purchase checks present custody; acquisition and execution together additionally require successful delivery.
 
@@ -637,13 +637,13 @@ Reservation scope discovery starts with the target resource. The target derives 
 
 Separate an ownership purchase quote from an execution quote. Display the acquisition price, execution value, and deductions as distinct amounts.
 
-A structural read must not fail merely because the action is terminal, its token was burned, a royalty query is unavailable, or a renderer is broken. ERC721 ownership and typed economic queries retain their own documented errors.
+A structural read must not fail merely because the action is terminal, its token was burned, a royalty query is unavailable, or a renderer is broken. Ownership and typed economic queries retain their own documented errors.
 
 Interface identifiers describe decodable interfaces, not trustworthy economic behavior. A consumer must authenticate accepted core and module identities.
 
 ### External token compatibility
 
-Retain ERC721, ERC165, metadata, and ERC4906 behavior in the merged ledger. Keep royalty advertisement as a separate module read interface, with an explicit zero-royalty implementation in ActionBase. NFT delivery advertises its declared underlying royalty; the bid, reservation and fee rights modules advertise zero for their ownership tokens. A completed receipt advertises zero.
+Implement ERC1155, ERC165 and ERC1155 metadata URI behavior in the merged ledger. Do not advertise ERC721 or ERC4906. Dynamic metadata uses the fixed helper and custom refresh notifications. Keep royalty advertisement as a separate module read interface, with an explicit zero-royalty implementation in ActionBase. NFT delivery advertises its declared underlying royalty; the bid, reservation and fee rights modules advertise zero for their ownership tokens. A completed receipt advertises zero.
 
 Market's ERC2981 adapter validates and bounds the answer, caps it at the requested price, and fails explicitly when a required answer is unavailable or malformed. A failed module query does not become a zero royalty answer. Native settlement uses its own mandatory payout policy, which also includes module fees and seller constraints. Royalty advertisement alone does not enforce payment in an outside venue.
 
@@ -811,7 +811,7 @@ The stateless canonical renderer accepts an account and does not need the Market
 
 Retain a built-in fallback. Bound external rendering gas and return-data handling; an unrestricted high-level copy of arbitrary renderer output is not a complete failure boundary. Optional module-provided artwork must remain subordinate to canonical identity and state and must have no economic authority.
 
-Keep the completed right's original ownership token as its single receipt. An ordinary offer mints one receipt to its maker only on completion. Both normal and fallback descriptions must identify the receipt's historical status and explain that receipt ownership grants no live execution authority, previously allocated credits or recovery rights. Describe unfinalized right expiry as unavailable for execution and transfer. Exclude Scores from the required deployment and lifecycle.
+Keep the completed right's original ownership token as its single receipt. An ordinary offer mints one receipt to its maker only on completion. Consumable series invocations create separate receipts without changing remaining units; series exhaustion also includes claimed or canceled units. Both normal and fallback descriptions must identify the receipt's historical status and explain that receipt ownership grants no live execution authority, previously allocated credits or recovery rights. Describe unfinalized right expiry as unavailable for execution and transfer. Exclude Scores from the required deployment and lifecycle.
 
 If an optional Scores archive is added later, its entitlement must be based on the completion holder or another explicitly committed art beneficiary. The historical Scores contract's residual-based archive entitlement cannot be reused with independently configurable ETH recovery. Receipt ownership and collateral recovery are different rights.
 
@@ -823,7 +823,7 @@ The deployed release uses the following source graph. Historical root source pat
 
 | Path | Responsibility |
 | --- | --- |
-| `contracts/Market.sol` | Immutable factory, canonical membership and ERC721 ownership ledger |
+| `contracts/Market.sol` | Immutable factory, canonical membership and ERC1155 ownership ledger |
 | `contracts/ActionAccount.sol` | Fixed isolated account implementation, commitments, lifecycle, native offers, settlement, credits and recovery |
 | `contracts/OfferAccount.sol` | Fixed maker and recipient, authenticated fills, protected credits and maker recovery |
 | `contracts/PayoutRelay.sol` | Exact stateless ETH forwarding |

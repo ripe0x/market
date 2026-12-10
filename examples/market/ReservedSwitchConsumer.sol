@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
 import {Market} from "../../contracts/Market.sol";
 import {ActionAccount} from "../../contracts/ActionAccount.sol";
 import {ReservedAction} from "../../contracts/actions/ReservedAction.sol";
@@ -13,7 +14,7 @@ import {ReservedSwitchboard} from "./ReservedSwitchboard.sol";
 /// The consumer is the executing buyer and keeps the completed receipt. This example
 /// deliberately requires exact payment, so it does not retain buyer refund credits.
 /// Residual capital belongs to the initiating caller and can be recovered separately.
-contract ReservedSwitchConsumer {
+contract ReservedSwitchConsumer is ERC1155Holder {
     Market public immutable market;
     ReservedAction public immutable reservationModule;
     mapping(address account => address beneficiary) public acquiredFor;

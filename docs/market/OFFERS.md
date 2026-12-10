@@ -77,11 +77,11 @@ Both first party bid modules exclude this Market's entire ownership collection. 
 
 ## Lifecycle and receipts
 
-Offer persistent states are None, Active, Completed, Canceled and Expired. Public fill, lifecycle, cleanup and withdrawal entrypoints require the account to be idle. Passive ETH and token receipt remain available in every phase; ERC721 receipt approvals are ledger operations. Its authenticated module callbacks use Activating, Executing and Releasing phases; finalization and withdrawals have separate phases. `fill` uses Executing internally without introducing holder authority.
+Offer persistent states are None, Active, Completed, Canceled and Expired. Public fill, lifecycle, cleanup and withdrawal entrypoints require the account to be idle. Passive ETH and token receipt remain available in every phase; ERC1155 operator approvals are ledger operations. Its authenticated module callbacks use Activating, Executing and Releasing phases; finalization and withdrawals have separate phases. `fill` uses Executing internally without introducing holder authority.
 
 The deadline is exclusive. After it passes, filling stops immediately and anyone can finalize expiry. The maker can cancel before expiry. Cancellation and expiry do not depend on successful module cleanup. Any terminal state permits the maker's free ETH recovery while preserving credits.
 
-Only a completed offer causes Market to mint a receipt. The recipient is the fixed maker, and the token ID is the offer address encoded as an integer. Minting has no ERC721 receiver callback. An incomplete, canceled or expired offer never has a token in this collection.
+Only a completed offer causes Market to mint a receipt. The recipient is the fixed maker, and the token ID is the offer address encoded as an integer. Minting performs the required ERC1155 receiver callback. A fixed maker that cannot accept its completion receipt prevents that final fill; recipient compatibility must be checked by integrations. An incomplete, canceled or expired offer never has a token in this collection.
 
 The completed receipt uses the same immutable address-derived artwork as action receipts. Transfers change only receipt ownership. The maker's recovery rights and every allocated beneficiary credit remain independent of the receipt.
 
@@ -93,18 +93,12 @@ Integrations can import `IMarketPublic`, `IActionAccount`, `IOfferAccount` and `
 
 `IMarket` and `IOfferMarket` are narrow kernel callback interfaces. `IActionModule` and `IOfferModule` define different authenticated module callbacks. A right module must authenticate `isAccount`; an offer module must authenticate `isOffer`. The two registries are disjoint.
 
-`accountOf(id)` returns only a right account. `offerOf(id)` returns only an ordinary offer. `recordOf(id)` authenticates either structural record, including accounts without a current token. These reads do not imply a token exists. Use ERC721 ownership reads for actual token existence, or `tokenOwner(record)` for a zero result when no token exists.
+`accountOf(id)` returns only a right account. `offerOf(id)` returns only an ordinary offer. `recordOf(id)` authenticates either structural record, including accounts without a current token. These reads do not imply a token exists. Use ERC1155 balance and supply reads for actual token existence, or `tokenOwner(record)` for a zero result when no token exists.
 
 Canonical provenance proves the immutable account rules. It does not approve an arbitrary module, certify the external target, or guarantee a recipient can manage delivered assets. Integrations must explicitly select the module and dependency assumptions they accept.
 
 ## Standards and later extensions
 
-The first canonical collection uses ERC721 for unique rights and completed receipts. A repeatable action can remain one unique permission with several permitted invocations. That does not by itself make its invocations interchangeable units.
+The canonical collection uses ERC1155 for unique rights, quantity units and historical receipts. Ordinary offers still have no live ownership units. A maker's partially filled ordinary bid is distinct from a tradable quantity series. [QUANTITIES.md](QUANTITIES.md) specifies the latter's independent holders, native asks, partial fills, reserve claims and use receipts.
 
-The subsequent standards reassessment recommends a canonical ERC1155 ownership system with immutable unique position and quantity series modes. This is a proposal for design confirmation, not the implementation described in this document. It includes native quantity asks, partial fills, consumption and terminal claims; the current ERC721 source does not provide those behaviors.
-
-This implementation does not claim ERC7513 compliance. The detailed reassessment finds that adoption is technically possible, including with immutable verification and ordinary calls. It recommends a native Market profile because the additional verification and execution conventions do not currently supply enough demonstrated interoperability value. Missing marketplace features and the reference implementation's administrative choices are not inherent incompatibilities.
-
-No new token standard, global resource index, verification authority, upgrade pointer or protocol fee is introduced by the rights and offers separation.
-
-[STANDARDS.md](STANDARDS.md) records the complete comparison, the proposed ERC1155 architecture, its implementation requirements, and the precise ERC7513 assessment. Existing source and validation remain attributed to the ERC721 candidate.
+ERC7513 core conformance is deliberately omitted. Adoption is technically possible without centralized administrators or arbitrary delegatecall; Market instead publishes its own precise native capability interfaces. [STANDARDS.md](STANDARDS.md) records the accepted decision and historical research. New validation applies only to its named source snapshot.

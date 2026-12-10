@@ -9,6 +9,8 @@ import {AccountState} from "../MarketTypes.sol";
 import {ActionMetadata} from "../ActionMetadata.sol";
 import {IActionRenderer} from "../IActionModule.sol";
 import {IAddressArtwork} from "./IAddressArtwork.sol";
+import {StructuralMetadata} from "./StructuralMetadata.sol";
+import {IMarketPublic} from "../interfaces/IMarketPublic.sol";
 
 /// @notice Stateless metadata adapter with immutable address-derived artwork.
 /// Market passes its authenticated account; rendering carries no account authority.
@@ -43,6 +45,36 @@ contract ActionsRenderer is IActionRenderer {
             Base64.encode(bytes(artwork.svg(account_))),
             '","attributes":[{"trait_type":"core","value":"',
             account.market().toHexString(),
+            '"},{"trait_type":"issuer","value":"',
+            account.issuer().toHexString(),
+            '"},{"trait_type":"module","value":"',
+            account.module().toHexString(),
+            '"},{"trait_type":"commitment","value":"',
+            uint256(account.commitmentHash()).toHexString(32),
+            '"},{"trait_type":"status","value":"',
+            status,
+            '"}]}'
+        );
+        return string.concat("data:application/json;base64,", Base64.encode(json));
+    }
+
+    /// @notice Quantity series and use receipts share the unchanged address artwork mapping.
+    /// Receipt art uses a stable domain-separated seed derived from its series and use ordinal.
+    function uri(address market_, uint256 id) external view returns (string memory) {
+        IMarketPublic m = IMarketPublic(market_);
+        StructuralMetadata fallback_ = StructuralMetadata(m.structuralMetadata());
+        (string memory name_, string memory status, string memory description, address artAddress) =
+            fallback_.describe(market_, id);
+        IAccountMetadata account = IAccountMetadata(m.recordOf(id));
+        bytes memory json = abi.encodePacked(
+            '{"name":"',
+            name_,
+            '","description":"',
+            description,
+            '","image":"data:image/svg+xml;base64,',
+            Base64.encode(bytes(artwork.svg(artAddress))),
+            '","attributes":[{"trait_type":"core","value":"',
+            market_.toHexString(),
             '"},{"trait_type":"issuer","value":"',
             account.issuer().toHexString(),
             '"},{"trait_type":"module","value":"',

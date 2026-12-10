@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {MarketDeploy} from "./helpers/MarketDeploy.sol";
+
 import {StaticFeePolicy} from "./helpers/StaticFeePolicy.sol";
 
 import {Test} from "forge-std/Test.sol";
@@ -58,7 +60,7 @@ contract RepriseMetadataTest is Test {
         score = new ScoreRenderer();
         renderer = new ActionsRenderer(address(artwork));
         scoreRenderer = new ActionsRenderer(address(score));
-        market = new Market(address(renderer));
+        market = MarketDeploy.deploy(address(renderer));
         delivery = new NFTDeliveryAction(
             IMarket(address(market)), new StaticFeePolicy(100, makeAddr("Reprise fee recipient"))
         );
@@ -90,7 +92,7 @@ contract RepriseMetadataTest is Test {
         assertEq(account.controller(), issuer);
 
         vm.prank(issuer);
-        market.transferFrom(issuer, holder, id);
+        market.safeTransferFrom(issuer, holder, id, 1, "");
         assertEq(market.ownerOf(id), holder);
         assertEq(account.controller(), holder);
         assertEq(
@@ -107,7 +109,7 @@ contract RepriseMetadataTest is Test {
         assertNotEq(completed, active, "completion changes the receipt description");
 
         vm.prank(holder);
-        market.transferFrom(holder, recipient, id);
+        market.safeTransferFrom(holder, recipient, id, 1, "");
         assertEq(market.ownerOf(id), recipient);
         assertEq(
             _assertMetadata(account, "completed", COMPLETED_DESCRIPTION, expectedSvg),

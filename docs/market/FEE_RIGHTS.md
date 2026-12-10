@@ -21,7 +21,7 @@ This document describes the current candidate's semantics. [STATUS.md](STATUS.md
 | Native ownership sale deductions | None | None |
 | General administration or asset rescue | None | None |
 
-Their token IDs are their account addresses encoded as integers, as with other Market rights. The original NFTs continue to represent live authority after every exercise. They never turn into completion receipts. ERC721 approvals provide ordinary transfer authority; they do not independently authorize execution or changing an ask.
+Their token IDs are their account addresses encoded as integers, as with other Market rights. The original NFTs continue to represent live authority after every exercise. They never turn into completion receipts. ERC1155 operator approvals provide ordinary transfer authority; they do not independently authorize execution or changing an ask.
 
 The two owners can be the same address or different addresses. Owning the Income NFT gives no rate authority. Owning the Rate NFT gives no right to collect income.
 
@@ -168,3 +168,8 @@ Start from an explicitly accepted policy address. Read `initialized()`, `incomeA
 For each role account, authenticate its Market membership, module, issuer, config, activation terms and lifecycle policy. Read `controller()`, `offer()` and the native ownership quote for its present sale state. Interface support and an account address alone do not prove that a different policy is the accepted implementation.
 
 Release evidence must identify the exact source, build settings, code hashes, policy address, both initialized account addresses and owners, initial rate, immutable limits and every trading module's policy and recipient binding. Validation must cover exact fee consent, old account fee preservation, bounded source collection, ownership transfer, native acquisition and execution, protected existing credits and ordinary withdrawal failure behavior. [STATUS.md](STATUS.md) records which checks actually ran. The earlier artwork handoffs and historical audit evidence remain unchanged.
+
+
+## ERC1155 ownership
+
+Income and Rate remain unique positions in the canonical ERC1155 collection. Each is issued once with quantity one; series support adds no second unit, replenishment, conversion or additional authority. Standard operator approval is collection wide transfer permission, while direct exercise still requires the current holder. Native listing and acquisition require no operator approval. The Income source path also accepts canonical SeriesAccount credits through the same narrow withdrawCredit selector, without access to outstanding unit reserves or any other beneficiary's credits.

@@ -1,26 +1,48 @@
 # Market standards and ownership design
 
-## Approved implementation, December 10
+## Implemented decision, December 10
 
-The owner approved the recommended design and requested implementation, review, verification and revision. R40 and the approval entry in [DECISIONS.md](../DECISIONS.md) record that decision. The research below remains the rationale and preserves its original source limits. New implementation evidence belongs in [STATUS.md](STATUS.md); earlier ERC721 evidence does not validate this redesign.
+The canonical source now implements the ERC1155 design approved in R40 and D638 through D642. Quantities are part of this implementation. ERC7513 core conformance and its verification admission lifecycle are omitted by design. The historical analysis below records why those choices were made; it is not the current implementation status. Source bound validation and remaining release gates are tracked in [STATUS.md](STATUS.md).
 
-## December 10 authority and execution clarification
+| Surface | Implemented behavior |
+| --- | --- |
+| Ownership | One ERC1155 collection with fixed unique, series and receipt kinds; no later replenishment or kind conversion |
+| Unique permissions | One unit issued once; reusable Income and Rate authorities retain their bounded policies |
+| Quantities | Entire fixed supply issued at creation; independent holder asks, partial fills, consumable or reusable use, protected unit reserves and expiry claims |
+| Native acquisition | Unique and series accounts share `INativeMarketAccount`; a unique position accepts quantity one |
+| Receipts | Unique completion retains its token; each consumable series use creates a separate supply one historical receipt with no execution or refund authority |
+| Execution | Holder controlled and explicit module controlled policies; typed holder, actor, payer and beneficiary context |
+| Concrete caller profiles | Unique `ProfiledAction` supports account, shared executor and explicitly authorized holder wallet paths; the supplied wallet example does not implement series execution |
+| Admission | Compatible modules enter through ordinary creation and mechanical checks; provenance is automatic, with no central module approval or type enrollment |
+| Interface claims | ERC1155 metadata, ERC165 and the actual native interfaces; separate ERC2981 royalty advertisement; no ERC721, ERC4906 or ERC7513 conformance claim |
+
+[Market](../../contracts/Market.sol), [ActionAccount](../../contracts/ActionAccount.sol), [SeriesAccount](../../contracts/SeriesAccount.sol) and [INativeMarketAccount](../../contracts/interfaces/INativeMarketAccount.sol) define these surfaces. `ownerOf` and `tokenURI` are convenience reads, not ERC721 compatibility. Native transfers and mints perform ERC1155 receiver checks.
+
+The execution beneficiary is an authenticated request. Existing unique module inputs retain their declared recipient policies; the kernel cannot certify arbitrary module outputs. The direct native actor and payer are the caller, including a wallet or router. Quantity use also identifies the selected holder and quantity. There is no universal delegated EOA execution or independent payer argument. [EXECUTION-PROFILES.md](EXECUTION-PROFILES.md) records these limits and the concrete target grant model.
+
+The examples implement reserved mint quantities and reusable licenses. The shared executor example scopes resource grants to each native account, operation and actual executor. A newly created compatible account gains no authority over another account's grant. Target resource consent and wallet consent remain distinct from permissionless protocol admission. [QUANTITIES.md](QUANTITIES.md) specifies the implemented accounting and lifecycle rules; [MODULES.md](MODULES.md) specifies module inputs and dependencies.
+
+The native market record retains one address per unique position or series. A series can have several holders and asks, while its actual target caller follows the module's committed execution arrangement. These are the precise quantity and identity extensions to the posted description.
+
+## Historical authority clarification, December 10
 
 The owner confirmed permissionless action type creation without centralized approval roles or registrations and requested a fresh review of ownership, execution authority and address models. [AUTHORITY-AND-EXECUTION.md](AUTHORITY-AND-EXECUTION.md) contains that review and takes precedence on those questions.
 
 The current recommendation preserves a stable native Market account per position or series for commitments, asks, settlement and custody. Its address need not be the final target caller. The bound module must make the execution arrangement explicit: dedicated account, shared executor or an authorized supported wallet. Holder controlled rights preserve holder decision authority; publicly fulfillable positions expose their separate committed conditions. The core has no module enrollment or verification admission lifecycle. Factory creation records remain automatic provenance.
 
-These are design recommendations alongside the existing ERC1155 proposal. No new execution profile or quantity implementation is claimed to have been built.
+At the time of this clarification, these were design recommendations alongside the ERC1155 proposal. The clarification itself did not implement quantities or execution profiles. The implemented decision above and its linked source now supersede that status.
 
-## Recommendation and implementation status
+## Historical recommendation and implementation status
 
-Research completed December 9, 2026, America/New_York. This is a proposed architecture decision for owner confirmation. The inspected implementation is `cd285bd99e5b248246a61783df9bbe0ff0d9ec08`; the checkout before this research is `0bfb58d54c18aec7afcd13cfa7217fdc1569cc43`. No production contract was changed by this research.
+The numbered research sections and their source citations below preserve the December 9 assessment. References to the current or proposed candidate in that assessment concern the inspected source, not the implementation summarized above.
+
+Research completed December 9, 2026, America/New_York. It proposed an architecture decision for owner confirmation. The inspected implementation is `cd285bd99e5b248246a61783df9bbe0ff0d9ec08`; the checkout before this research is `0bfb58d54c18aec7afcd13cfa7217fdc1569cc43`. No production contract was changed by this research.
 
 **Recommend ERC1155 as the canonical ownership transport, with immutable unique position and quantity series modes. Do not make ERC7513 conformance a requirement of the immutable core.**
 
 The owner challenged treating independently tradable quantities as outside the core product. That boundary was never established. A general protocol for creating, owning and trading executable permissions has natural quantity applications, including mint allowances, limited artwork operations and shared licenses. Current ERC721 modules are insufficient grounds for excluding them.
 
-The earlier recommendation to defer quantities is superseded by this proposal. The existing candidate remains ERC721 and does not implement the proposed quantity market. The earlier source review and execution evidence apply to that candidate, not to a future ERC1155 implementation.
+The proposal superseded the earlier recommendation to defer quantities. The candidate inspected in that research remained ERC721 and did not implement the proposed quantity market. Its source review and execution evidence apply to that historical candidate, not to the subsequent ERC1155 implementation.
 
 ERC7513 can be made compatible with Market. Its missing marketplace functions, Draft status and the reference implementation's administrative verifier and delegatecall proxy do not establish an architectural prohibition. The recommendation against core conformance rests on its verification policy and interface commitment, compared with the limited demonstrated interoperability gained. Its manager can be the canonical ledger, so adoption need not add another deployed contract. Its useful ideas should inform a precise native interface.
 
@@ -181,7 +203,7 @@ Full ERC7513 adoption remains technically possible. Choosing it would commit Mar
 
 ## 6. Existing standards and transition consequences
 
-| Surface | Current ERC721 candidate | Proposed ERC1155 candidate |
+| Surface | ERC721 candidate inspected in this research | ERC1155 design proposed by this research |
 | --- | --- | --- |
 | Ownership | ERC721 plus metadata | ERC1155 plus metadata, immutable unique/series modes, explicit unique owner lookup |
 | Introspection | ERC165 and native interfaces | Keep ERC165; define and advertise the actual revised native interfaces |
@@ -203,7 +225,7 @@ The broad account, ownership and onchain market idea remains intact. ERC7513 is 
 
 ## Sources and review limits
 
-Official specifications and primary implementations were read, together with the actual candidate source. This is a design and static interface comparison. No quantity implementation, gas comparison, new execution test, conformance certification or deployment occurred.
+The historical research read official specifications, primary implementations and the cited ERC721 candidate. Its scope was design and static interface comparison; no quantity implementation, gas comparison, new execution test, conformance certification or deployment accompanied that assessment. Subsequent implementation and validation are tracked separately in [STATUS.md](STATUS.md).
 
 ### Specifications
 

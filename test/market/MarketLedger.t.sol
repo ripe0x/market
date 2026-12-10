@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {MarketDeploy} from "./helpers/MarketDeploy.sol";
+
 import {Test} from "forge-std/Test.sol";
-import {IERC721Receiver} from "@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol";
+import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Market} from "../../contracts/Market.sol";
@@ -183,14 +185,37 @@ contract LedgerMaximumRenderer is IActionRenderer {
             }
         }
         bytes memory prefix = bytes("data:text/plain,");
-        for (uint256 i; i < prefix.length; ++i) result[i] = prefix[i];
+        for (uint256 i; i < prefix.length; ++i) {
+            result[i] = prefix[i];
+        }
         return string(result);
     }
 }
 
-contract NoMintCallback is IERC721Receiver {
-    function onERC721Received(address, address, uint256, bytes calldata) external pure returns (bytes4) {
-        revert("creation must not call recipient");
+contract MintCallbackObserver is ERC1155Holder {
+    bool private immutable _reject;
+    bool public called;
+    address public lastOperator;
+
+    constructor(bool reject_) {
+        _reject = reject_;
+    }
+
+    function onERC1155Received(address operator, address from, uint256 id, uint256 value, bytes memory)
+        public
+        override
+        returns (bytes4)
+    {
+        require(!_reject, "mint rejected");
+        ActionAccount account = ActionAccount(payable(address(uint160(id))));
+        require(from == address(0) && value == 1, "mint shape");
+        require(Market(msg.sender).balanceOf(address(this), id) == 1, "mint balance visible");
+        require(
+            account.phase() == AccountPhase.Finalizing && account.activationOwner() == address(this), "mint context"
+        );
+        called = true;
+        lastOperator = operator;
+        return this.onERC1155Received.selector;
     }
 }
 
@@ -206,22 +231,39 @@ contract MarketLedgerTest is Test {
         issuer = makeAddr("ledger issuer");
         other = makeAddr("ledger other");
         vm.deal(issuer, 10 ether);
-        market = new Market(address(0));
+        market = MarketDeploy.deploy(address(0));
         module = new LedgerModule(market);
     }
 
-    function testInitialOwnerIsMintedAfterActivationWithoutRecipientHook() public {
-        NoMintCallback receiver = new NoMintCallback();
+    function testInitialOwnerReceivesUnitAfterActivationWithFinalizingContext() public {
+        MintCallbackObserver receiver = new MintCallbackObserver(false);
         vm.prank(issuer);
         ActionAccount account = market.create(_spec(), address(receiver));
         assertEq(account.issuer(), issuer);
         assertEq(account.controller(), address(receiver));
         assertEq(market.ownerOf(account.tokenId()), address(receiver));
-        assertEq(market.balanceOf(address(receiver)), 1);
+        assertEq(market.balanceOf(address(receiver), account.tokenId()), 1);
+        assertTrue(receiver.called());
+        assertEq(receiver.lastOperator(), issuer);
         assertEq(uint256(account.state()), uint256(AccountState.Active));
         assertEq(uint256(account.phase()), uint256(AccountPhase.Idle));
         assertEq(account.activationOwner(), address(0));
         assertEq(account.ownershipEpoch(), 1);
+    }
+
+    function testRejectedMintReceiverRollsBackActivation() public {
+        MintCallbackObserver receiver = new MintCallbackObserver(true);
+        uint64 nonce = vm.getNonce(address(market));
+        address predicted = vm.computeCreateAddress(address(market), nonce);
+        uint256 beforeBalance = issuer.balance;
+        vm.prank(issuer);
+        vm.expectRevert("mint rejected");
+        market.create{value: 1 ether}(_spec(), address(receiver));
+        assertFalse(market.isAccount(predicted));
+        assertEq(predicted.code.length, 0);
+        assertEq(vm.getNonce(address(market)), nonce);
+        assertEq(issuer.balance, beforeBalance);
+        assertEq(market.balanceOf(address(receiver), uint256(uint160(predicted))), 0);
     }
 
     function testIssuerCanOnlyAttachAnInitialAskToItsOwnPosition() public {
@@ -304,10 +346,10 @@ contract MarketLedgerTest is Test {
         uint256 id = first.tokenId();
         vm.prank(issuer);
         vm.expectRevert(Market.InvalidTransfer.selector);
-        market.transferFrom(issuer, address(first), id);
+        market.safeTransferFrom(issuer, address(first), id, 1, "");
 
         vm.prank(issuer);
-        market.transferFrom(issuer, address(second), id);
+        market.safeTransferFrom(issuer, address(second), id, 1, "");
         assertEq(first.controller(), address(second));
         assertEq(second.controller(), issuer);
     }
@@ -320,17 +362,17 @@ contract MarketLedgerTest is Test {
         uint256 balanceBefore = issuer.balance;
 
         vm.prank(issuer);
-        vm.expectRevert(Market.InvalidTransfer.selector);
+        vm.expectRevert(Market.InvalidOwner.selector);
         market.create{value: 1 ether}(spec, relay);
 
         assertFalse(market.isAccount(predicted));
         assertEq(predicted.code.length, 0);
         assertEq(vm.getNonce(address(market)), nonce);
         assertEq(issuer.balance, balanceBefore);
-        assertEq(market.balanceOf(relay), 0);
+        assertEq(market.balanceOf(relay, uint256(uint160(predicted))), 0);
     }
 
-    function testRelayCannotReceiveActivePositionThroughEitherTransferRoute() public {
+    function testRelayCannotReceiveActivePositionThroughSingleOrBatchTransfer() public {
         ActionAccount account = _create(1 ether);
         uint256 id = account.tokenId();
         address relay = address(market.payoutRelay());
@@ -340,13 +382,17 @@ contract MarketLedgerTest is Test {
         assertTrue(available);
         uint256 epoch = account.ownershipEpoch();
 
+        uint256[] memory ids = new uint256[](1);
+        uint256[] memory amounts = new uint256[](1);
+        ids[0] = id;
+        amounts[0] = 1;
         vm.startPrank(issuer);
         vm.expectRevert(Market.InvalidTransfer.selector);
-        market.transferFrom(issuer, relay, id);
+        market.safeTransferFrom(issuer, relay, id, 1, "");
         vm.expectRevert(Market.InvalidTransfer.selector);
-        market.safeTransferFrom(issuer, relay, id);
+        market.safeBatchTransferFrom(issuer, relay, ids, amounts, "");
         vm.expectRevert(Market.InvalidTransfer.selector);
-        market.safeTransferFrom(issuer, relay, id, hex"1234");
+        market.safeTransferFrom(issuer, relay, id, 1, hex"1234");
         vm.stopPrank();
 
         assertEq(account.controller(), issuer);
@@ -391,14 +437,14 @@ contract MarketLedgerTest is Test {
 
         vm.prank(issuer);
         vm.expectRevert(Market.InvalidTransfer.selector);
-        market.transferFrom(issuer, relay, id);
+        market.safeTransferFrom(issuer, relay, id, 1, "");
         assertEq(account.tokenOwner(), issuer);
         assertEq(account.closingHolder(), issuer);
         assertEq(account.resolvedEthRecoveryBeneficiary(), issuer);
 
         ActionAccount recipient = _create(0);
         vm.prank(issuer);
-        market.safeTransferFrom(issuer, address(recipient), id);
+        market.safeTransferFrom(issuer, address(recipient), id, 1, "");
         assertEq(account.tokenOwner(), address(recipient));
         assertEq(account.closingHolder(), issuer);
         assertEq(account.resolvedEthRecoveryBeneficiary(), issuer);
@@ -474,15 +520,16 @@ contract MarketLedgerTest is Test {
         assertEq(receiver, address(0));
         assertEq(amount, 0);
         vm.prank(issuer);
-        market.transferFrom(issuer, other, completedId);
+        market.safeTransferFrom(issuer, other, completedId, 1, "");
         assertEq(completed.tokenOwner(), other);
         assertEq(completed.controller(), address(0));
         assertEq(completed.closingHolder(), issuer);
     }
 
     function testRendererRejectsMissingCodeAndUsesValidPinnedResult() public {
+        (address actionDeployer, address offerDeployer, address seriesDeployer) = MarketDeploy.deployers();
         vm.expectRevert(Market.InvalidRenderer.selector);
-        new Market(other);
+        MarketDeploy.deploy(other, actionDeployer, offerDeployer, seriesDeployer);
         _useRenderer(address(new LedgerRenderer(0)));
         ActionAccount account = _create(0);
         assertEq(market.tokenURI(account.tokenId()), 'data:application/json;utf8,{"name":"fixture"}');
@@ -555,7 +602,7 @@ contract MarketLedgerTest is Test {
         address receiptHolder = makeAddr("metadata receipt holder");
         uint256 completedId = completed.tokenId();
         vm.prank(issuer);
-        market.transferFrom(issuer, receiptHolder, completedId);
+        market.safeTransferFrom(issuer, receiptHolder, completedId, 1, "");
         vm.warp(1_000_100);
         assertEq(market.tokenURI(completedId), receiptURI, "receipt text survives transfer and old deadline");
         assertEq(completed.controller(), address(0));
@@ -618,7 +665,7 @@ contract MarketLedgerTest is Test {
     }
 
     function _useRenderer(address renderer) private {
-        market = new Market(renderer);
+        market = MarketDeploy.deploy(renderer);
         module = new LedgerModule(market);
     }
 
@@ -645,8 +692,12 @@ contract MarketLedgerTest is Test {
         bytes memory prefix = bytes("data:application/json;base64,");
         require(source.length > prefix.length, "missing encoded metadata");
         bytes memory encoded = new bytes(source.length - prefix.length);
-        for (uint256 i; i < prefix.length; ++i) require(source[i] == prefix[i], "wrong metadata prefix");
-        for (uint256 i; i < encoded.length; ++i) encoded[i] = source[i + prefix.length];
+        for (uint256 i; i < prefix.length; ++i) {
+            require(source[i] == prefix[i], "wrong metadata prefix");
+        }
+        for (uint256 i; i < encoded.length; ++i) {
+            encoded[i] = source[i + prefix.length];
+        }
         return string(Base64.decode(string(encoded)));
     }
 }

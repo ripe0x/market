@@ -209,7 +209,7 @@ contract FeeSnapshotsTest is CoreBase {
         assertEq(issuer.balance, issuerBalance);
         assertEq(address(market).balance, 0);
         assertEq(vm.getNonce(address(market)), nonce);
-        assertEq(market.balanceOf(issuer), 0);
+        assertEq(market.balanceOf(issuer, uint256(uint160(vm.computeCreateAddress(address(market), nonce)))), 0);
         assertEq(bid.candidateCount(bid.scopeFor(nft, true, 0)), 0);
         assertEq(offers.candidateCount(offers.scopeFor(nft, true, 0)), 0);
     }

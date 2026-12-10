@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {MarketDeploy} from "./helpers/MarketDeploy.sol";
+
 import {Test} from "forge-std/Test.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {Market} from "../../contracts/Market.sol";
 import {ActionAccount} from "../../contracts/ActionAccount.sol";
 import {OfferAccount} from "../../contracts/OfferAccount.sol";
+import {SeriesAccount} from "../../contracts/SeriesAccount.sol";
 import {PayoutRelay} from "../../contracts/PayoutRelay.sol";
 import {IMarket} from "../../contracts/IMarket.sol";
 import {IOfferMarket} from "../../contracts/IOfferMarket.sol";
+import {ISeriesMarket} from "../../contracts/ISeriesMarket.sol";
 import {INFTFeePolicy} from "../../contracts/interfaces/INFTFeePolicy.sol";
 import {INFTBidOffer} from "../../contracts/interfaces/INFTBidOffer.sol";
 import {ActionBase} from "../../contracts/actions/ActionBase.sol";
@@ -16,6 +20,8 @@ import {NFTFeeRights} from "../../contracts/actions/NFTFeeRights.sol";
 import {NFTDeliveryAction} from "../../contracts/actions/NFTDeliveryAction.sol";
 import {NFTBidOffer} from "../../contracts/offers/NFTBidOffer.sol";
 import {OfferNFT} from "./helpers/OfferFixtures.sol";
+import {SeriesProbe, SeriesCounter} from "./helpers/SeriesFixtures.sol";
+import {SeriesSpec, SeriesAskParams, SeriesBuyLimits, UsageMode} from "../../contracts/SeriesTypes.sol";
 import {
     CreateSpec,
     OfferSpec,
@@ -67,7 +73,7 @@ contract FeeRightsTest is Test {
         vm.deal(buyer, 100 ether);
         vm.deal(maker, 100 ether);
 
-        market = new Market(address(0));
+        market = MarketDeploy.deploy(address(0));
         policy = new NFTFeeRights(IMarket(address(market)), 100, incomeOwner, rateOwner);
         vm.prank(buyer);
         (address incomeAddress, address rateAddress) = policy.initialize();
@@ -95,9 +101,10 @@ contract FeeRightsTest is Test {
         assertEq(currentRecipient, address(income));
         _assertRight(income, incomeOwner, NFTFeeRights.Role.Income);
         _assertRight(rate, rateOwner, NFTFeeRights.Role.Rate);
-        assertEq(market.balanceOf(incomeOwner), 1);
-        assertEq(market.balanceOf(rateOwner), 1);
-        assertEq(market.balanceOf(buyer), 0);
+        assertEq(market.balanceOf(incomeOwner, income.tokenId()), 1);
+        assertEq(market.balanceOf(rateOwner, rate.tokenId()), 1);
+        assertEq(market.balanceOf(buyer, income.tokenId()), 0);
+        assertEq(market.balanceOf(buyer, rate.tokenId()), 0);
     }
 
     function testInitializationIsPermissionlessAndOnceOnly() public {
@@ -144,8 +151,8 @@ contract FeeRightsTest is Test {
         market.create(spec, rateOwner);
         assertEq(policy.incomeAccount(), address(income));
         assertEq(policy.rateAccount(), address(rate));
-        assertEq(market.balanceOf(incomeOwner), 1);
-        assertEq(market.balanceOf(rateOwner), 1);
+        assertEq(market.balanceOf(incomeOwner, income.tokenId()), 1);
+        assertEq(market.balanceOf(rateOwner, rate.tokenId()), 1);
     }
 
     function testConstructorRejectsUnavailableOwnersAndRatesAboveCap() public {
@@ -194,12 +201,14 @@ contract FeeRightsTest is Test {
         _setRate(rateOwner, 75);
         uint256 rateTokenId = rate.tokenId();
         vm.prank(rateOwner);
-        market.approve(buyer, rateTokenId);
+        market.setApprovalForAll(buyer, true);
+        // A transfer operator does not acquire permission to exercise the rate right.
+        assertTrue(market.isApprovedForAll(rateOwner, buyer));
         vm.expectRevert(ActionAccount.Unauthorized.selector);
         vm.prank(buyer);
         rate.execute(abi.encode(uint16(40)));
         vm.prank(buyer);
-        market.transferFrom(rateOwner, buyer, rateTokenId);
+        market.safeTransferFrom(rateOwner, buyer, rateTokenId, 1, "");
 
         vm.expectRevert(ActionAccount.Unauthorized.selector);
         vm.prank(rateOwner);
@@ -297,6 +306,71 @@ contract FeeRightsTest is Test {
         assertEq(incomeOwner.balance, ownerBalance + 0.02 ether);
         assertEq(income.totalCredits(), 0);
         assertEq(address(income).balance, 0);
+    }
+
+    function testSeriesIncomeCollectionPreservesOtherCreditsAndOutstandingUnitReserves() public {
+        SeriesAccount source = _settledSeries();
+        assertEq(source.creditOf(address(income)), 0.05 ether);
+        assertEq(source.creditOf(seller), 4.95 ether);
+        assertEq(source.creditOf(buyer), 0.4 ether);
+        assertEq(source.totalCredits(), 5.4 ether);
+        assertEq(source.refundLiability(), 9.8 ether);
+        assertEq(address(source).balance, 15.2 ether);
+
+        uint256 collected = _claim(incomeOwner, incomeOwner, 0.05 ether, _oneSource(address(source)));
+        assertEq(collected, 0.05 ether);
+        assertEq(source.creditOf(address(income)), 0);
+        assertEq(source.creditOf(seller), 4.95 ether);
+        assertEq(source.creditOf(buyer), 0.4 ether);
+        assertEq(source.totalCredits(), 5.35 ether);
+        assertEq(source.refundLiability(), 9.8 ether);
+        assertEq(source.outstandingSupply(), 98);
+        assertEq(source.balanceOf(seller), 90);
+        assertEq(source.balanceOf(buyer), 8);
+        assertEq(source.claimedUnitsOf(buyer), 2);
+        assertEq(source.availableCapital(), 0);
+        assertEq(address(source).balance, 15.15 ether);
+        assertEq(income.creditOf(incomeOwner), 0.05 ether);
+        assertEq(income.totalCredits(), 0.05 ether);
+        assertEq(income.availableCapital(), 0);
+
+        // An empty repeat cannot turn another holder's reserve or allocated credit into income.
+        assertEq(_claim(incomeOwner, incomeOwner, 0, _oneSource(address(source))), 0);
+        assertEq(source.refundLiability(), 9.8 ether);
+        assertEq(source.totalCredits(), 5.35 ether);
+        uint256 ownerBalance = incomeOwner.balance;
+        vm.prank(incomeOwner);
+        income.withdrawCredit(incomeOwner);
+        assertEq(incomeOwner.balance, ownerBalance + 0.05 ether);
+        assertEq(address(income).balance, 0);
+        assertEq(address(source).balance, 15.15 ether);
+    }
+
+    function testNoncanonicalSourceRollsBackEarlierSeriesIncomeCollection() public {
+        SeriesAccount source = _settledSeries();
+        address[] memory sources = new address[](2);
+        sources[0] = address(source);
+        // The module has code and is used by a genuine Series, but is not itself a credit source.
+        sources[1] = source.module();
+        assertTrue(sources[1].code.length != 0);
+        assertFalse(market.isAccount(sources[1]));
+        assertFalse(market.isOffer(sources[1]));
+        assertFalse(market.isSeries(sources[1]));
+        vm.prank(incomeOwner);
+        vm.expectRevert(NFTFeeRights.InvalidSource.selector);
+        income.execute(_claimInput(incomeOwner, 0, sources));
+        assertEq(source.creditOf(address(income)), 0.05 ether);
+        assertEq(source.creditOf(seller), 4.95 ether);
+        assertEq(source.creditOf(buyer), 0.4 ether);
+        assertEq(source.totalCredits(), 5.4 ether);
+        assertEq(source.refundLiability(), 9.8 ether);
+        assertEq(source.outstandingSupply(), 98);
+        assertEq(source.availableCapital(), 0);
+        assertEq(address(source).balance, 15.2 ether);
+        assertEq(income.creditOf(incomeOwner), 0);
+        assertEq(income.totalCredits(), 0);
+        assertEq(address(income).balance, 0);
+        assertTrue(income.isActive());
     }
 
     function testSellingIncomeRightMovesPendingAndFutureIncomeButKeepsExistingClaims() public {
@@ -401,7 +475,9 @@ contract FeeRightsTest is Test {
         income.execute(_claimInput(incomeOwner, 0, tooMany));
 
         address[] memory sources = new address[](32);
-        for (uint256 i; i < sources.length; ++i) sources[i] = address(sale);
+        for (uint256 i; i < sources.length; ++i) {
+            sources[i] = address(sale);
+        }
         assertEq(_claim(incomeOwner, incomeOwner, 0.01 ether, sources), 0.01 ether);
         assertEq(_claim(incomeOwner, incomeOwner, 0, sources), 0);
         assertEq(income.creditOf(incomeOwner), 0.01 ether);
@@ -507,6 +583,35 @@ contract FeeRightsTest is Test {
         account.buyAndExecute{value: 1 ether}(limits, 0, abi.encode(nftRecipient));
         assertEq(nft.ownerOf(tokenId), nftRecipient);
         assertEq(uint8(account.state()), uint8(AccountState.Completed));
+    }
+
+    function _settledSeries() internal returns (SeriesAccount account) {
+        SeriesProbe module = new SeriesProbe(ISeriesMarket(address(market)));
+        SeriesProbe.Config memory config;
+        config.target = address(new SeriesCounter());
+        config.saleBps = 100;
+        config.saleRecipient = address(income);
+        SeriesSpec memory spec = SeriesSpec({
+            module: address(module),
+            deadline: 2_000_000,
+            executionAccess: ExecutionAccess.OwnerOnly,
+            usageMode: UsageMode.Consumable,
+            holderMayCancel: true,
+            supply: 100,
+            refundPerUnit: 0.1 ether,
+            residualBeneficiary: seller,
+            config: abi.encode(config)
+        });
+        vm.startPrank(seller);
+        account = market.createSeries{value: 10 ether}(spec, seller);
+        account.setAsk(SeriesAskParams(10, 0.5 ether, 0.495 ether, 1, 0, ""));
+        vm.stopPrank();
+        (,, bytes32 offerHash) = account.offer(seller);
+        vm.startPrank(buyer);
+        account.buyUnits{value: 5.2 ether}(seller, 10, SeriesBuyLimits(offerHash, 5 ether, 0));
+        // The buyer's credit contains both a purchase refund and a claimed unit reserve.
+        account.cancel(2);
+        vm.stopPrank();
     }
 
     function _settledOffer(uint256 tokenId) internal returns (OfferAccount account) {

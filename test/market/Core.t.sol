@@ -195,9 +195,9 @@ contract CoreTest is CoreBase {
         ActionAccount a = _create(0);
         BuyLimits memory limits = _list(a, 1 ether);
         vm.prank(issuer);
-        market.transferFrom(issuer, other, uint256(uint160(address(a))));
+        market.safeTransferFrom(issuer, other, uint256(uint160(address(a))), 1, "");
         vm.prank(other);
-        market.transferFrom(other, issuer, uint256(uint160(address(a))));
+        market.safeTransferFrom(other, issuer, uint256(uint160(address(a))), 1, "");
         (, bool available,) = a.offer();
         assertFalse(available);
         vm.prank(buyer);
@@ -210,7 +210,7 @@ contract CoreTest is CoreBase {
         _list(a, 1 ether);
         uint256 epoch = a.ownershipEpoch();
         vm.prank(issuer);
-        market.transferFrom(issuer, issuer, uint256(uint160(address(a))));
+        market.safeTransferFrom(issuer, issuer, uint256(uint160(address(a))), 1, "");
         (, bool available,) = a.offer();
         assertFalse(available);
         assertGt(a.ownershipEpoch(), epoch);
@@ -221,9 +221,12 @@ contract CoreTest is CoreBase {
         _list(a, 1 ether);
         TransferObserver receiver = new TransferObserver();
         vm.prank(issuer);
-        market.safeTransferFrom(issuer, address(receiver), uint256(uint160(address(a))));
+        market.safeTransferFrom(issuer, address(receiver), uint256(uint160(address(a))), 1, "");
         assertTrue(receiver.sawNewOwner());
         assertTrue(receiver.sawClearedOffer());
+        assertTrue(receiver.sawUnitBalance());
+        assertEq(receiver.lastOperator(), issuer);
+        assertEq(receiver.lastFrom(), issuer);
     }
 
     function testPartialExecutionInvalidatesOffer() public {
@@ -277,7 +280,7 @@ contract CoreTest is CoreBase {
         vm.prank(buyer);
         a.buy{value: 0.1 ether}(limits);
         vm.prank(buyer);
-        market.transferFrom(buyer, other, uint256(uint160(address(a))));
+        market.safeTransferFrom(buyer, other, uint256(uint160(address(a))), 1, "");
         vm.prank(buyer);
         vm.expectRevert(ActionAccount.Unauthorized.selector);
         a.execute(abi.encode(COLLATERAL_CONDITION));
@@ -374,7 +377,7 @@ contract CoreTest is CoreBase {
         vm.prank(buyer);
         a.buyAndExecute{value: 0.1 ether}(limits, 0, _observe(true));
         vm.prank(buyer);
-        market.transferFrom(buyer, other, uint256(uint160(address(a))));
+        market.safeTransferFrom(buyer, other, uint256(uint160(address(a))), 1, "");
         assertEq(a.tokenOwner(), other);
         assertEq(a.controller(), address(0));
         assertEq(a.closingHolder(), buyer);
@@ -405,7 +408,7 @@ contract CoreTest is CoreBase {
         a.buy{value: 0.1 ether}(limits);
         vm.prank(issuer);
         vm.expectRevert();
-        market.transferFrom(issuer, other, uint256(uint160(address(a))));
+        market.safeTransferFrom(issuer, other, uint256(uint160(address(a))), 1, "");
         a.finalizeExpiry();
         assertEq(uint256(a.state()), uint256(AccountState.Expired));
         assertEq(a.tokenOwner(), address(0));
@@ -703,7 +706,9 @@ contract CoreTest is CoreBase {
     function testOperatorTransferApprovalDoesNotGrantExecutionOrCancellation() public {
         ActionAccount a = _create(0);
         vm.prank(issuer);
-        market.approve(other, uint256(uint160(address(a))));
+        market.setApprovalForAll(other, true);
+        // ERC1155 approval covers transfers of the holder's IDs, while execution stays holder authorized.
+        assertTrue(market.isApprovedForAll(issuer, other));
         vm.prank(other);
         vm.expectRevert(ActionAccount.Unauthorized.selector);
         a.execute(_observe(false));
@@ -711,7 +716,7 @@ contract CoreTest is CoreBase {
         vm.expectRevert(ActionAccount.Unauthorized.selector);
         a.cancel();
         vm.prank(other);
-        market.transferFrom(issuer, buyer, uint256(uint160(address(a))));
+        market.safeTransferFrom(issuer, buyer, uint256(uint160(address(a))), 1, "");
         assertEq(a.controller(), buyer);
     }
 
