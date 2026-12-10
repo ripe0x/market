@@ -2,17 +2,17 @@
 
 [`script/market/release_evidence.py`](../../script/market/release_evidence.py) generates and verifies the compiler input, artifact fingerprints and local deployment comparison for Market `1.0.0`. It uses Python's standard library and the selected local `solc`, `forge` and `cast` binaries. It reads files and Git objects, queries binary versions and uses `cast keccak` locally. It has no RPC, signing or broadcast path.
 
-The current ERC1155 evidence location is `docs/market/verification/erc1155/`. [STATUS.md](STATUS.md) records the exact frozen implementation and completed checks. Evidence generation and successful verification must finish before the release graph is described as verified. The earlier `native-fee-rights` and `rights-offers` directories, and the original files directly under `verification`, remain tied to their historical sources and evidence schemas. Use the matching source and evidence script when reproducing one of those records.
+The current ERC1155 evidence location is `docs/market/verification/erc1155-receipts/`. [STATUS.md](STATUS.md) records the exact frozen implementation and completed checks. Evidence generation and successful verification must finish before the release graph is described as verified. The earlier `erc1155`, `native-fee-rights` and `rights-offers` directories, and the original files directly under `verification`, remain tied to their historical sources and evidence schemas. Use the matching source and evidence script when reproducing one of those records.
 
 The source checkpoint is published before the final build. Evidence and documentation may be published in a subsequent commit without changing the compiled inputs. The archived source revision, rather than the final documentation HEAD, identifies those inputs.
 
 ## Verification scopes
 
-The frozen Solidity source for this verification is `767e573896cd13cc3c125768126e58ff5791c345`. Final validation uses Foundry 1.10.1 and exact native Solidity `0.8.30+commit.73712a01`, with Prague, via IR, optimizer enabled at 200 runs, the fixed remappings and unchanged `foundry.toml`. The work is split into four recorded scopes so large test and script creation bytecode need not be generated in the same compiler invocation:
+The frozen Solidity source for this verification is `31c7f97730269fde302564a1242d4268bf3dc792`. Final validation uses Foundry 1.10.1 and exact native Solidity `0.8.30+commit.73712a01`, with Prague, via IR, optimizer enabled at 200 runs, the fixed remappings and unchanged `foundry.toml`. The release workflow splits validation into four scopes. [STATUS.md](STATUS.md) records the checks completed for this source.
 
 | Scope | What it establishes |
 | --- | --- |
-| Complete 239-source semantic validation | The independent native compiler pass completed with AST output and no compiler errors. This covers the full source inventory, including tests and scripts. It does not generate or validate their bytecode. |
+| Complete semantic validation | A native AST pass checks the full source inventory, including tests and scripts. Each artifact still needs its own code generation evidence. |
 | Strict 92-source release graph | A separate native compilation selects the 26 source-qualified release artifacts in `COMPONENTS`, with AST output for every input source. This includes the core, kernels, deployment helpers, compatible modules, renderers and supplied examples. Its result is complete only when the artifact and deployment evidence gates pass and are recorded in STATUS. |
 | Complete nonfork test coverage | Sequential exact-path batches compile and execute every tracked nonfork test source, preserving the repository's compiler, fuzz and invariant settings. Listed cases must match executed cases, with no failures or skips. |
 | Canonical local scripts | `Deploy`, `LocalLifecycle` and `Measure` are compiled and executed separately against the same frozen source and toolchain. Their results are recorded independently of the release artifact compilation. |
@@ -25,7 +25,7 @@ The tool also retains a `complete-project` mode for complete Forge build informa
 
 ## Files and hash definitions
 
-The generated files in `docs/market/verification/erc1155/` are:
+The generated files in `docs/market/verification/erc1155-receipts/` are:
 
 | File | Contents |
 | --- | --- |
@@ -94,7 +94,7 @@ Use the pinned toolchain from [STATUS.md](STATUS.md) and initialize the pinned s
 MARKET_SOLC=/absolute/path/to/solc-0.8.30
 MARKET_FORGE=/absolute/path/to/foundry-1.10.1/forge
 MARKET_CAST=/absolute/path/to/cast
-MARKET_SOURCE_REVISION=767e573896cd13cc3c125768126e58ff5791c345
+MARKET_SOURCE_REVISION=31c7f97730269fde302564a1242d4268bf3dc792
 MARKET_NATIVE_INPUT=/absolute/path/to/market-release-input.json
 MARKET_NATIVE_OUTPUT=/absolute/path/to/market-release-output.json
 
@@ -104,21 +104,21 @@ python3 script/market/kernel_hashes.py --check --forge "$MARKET_FORGE" --cast "$
   < "$MARKET_NATIVE_INPUT" > "$MARKET_NATIVE_OUTPUT"
 ```
 
-Use the exact 92-source input prepared for the frozen release graph, with literal source content, the unchanged compiler settings, AST output for every input and the 26 source-qualified artifact selections. Once published, `compiler-input.json.gz` provides this complete input for reproduction. The 239-source AST-only result cannot substitute for artifact output, and an unrelated incremental Forge fragment cannot substitute for the strict graph input. Solidity standard JSON diagnostics must contain no errors; process exit status alone is insufficient.
+Use the exact 92-source input prepared for the frozen release graph, with literal source content, the unchanged compiler settings, AST output for every input and the 26 source-qualified artifact selections. Once published, `compiler-input.json.gz` provides this complete input for reproduction. Use the full release-graph compilation for artifact output. Solidity standard JSON diagnostics must contain no errors; process exit status alone is insufficient.
 
-Complete the local simulation in [DEPLOYMENT.md](DEPLOYMENT.md), record its manifest in `docs/market/verification/erc1155/local-deployment.json`, then supply the actual native input and output:
+Complete the local simulation in [DEPLOYMENT.md](DEPLOYMENT.md), record its manifest in `docs/market/verification/erc1155-receipts/local-deployment.json`, then supply the actual native input and output:
 
 ```bash
 python3 script/market/release_evidence.py generate \
   --native-input "$MARKET_NATIVE_INPUT" --native-output "$MARKET_NATIVE_OUTPUT" \
   --compilation-scope release-graph \
   --source-revision "$MARKET_SOURCE_REVISION" \
-  --manifest docs/market/verification/erc1155/local-deployment.json \
-  --evidence-dir docs/market/verification/erc1155 \
+  --manifest docs/market/verification/erc1155-receipts/local-deployment.json \
+  --evidence-dir docs/market/verification/erc1155-receipts \
   --solc "$MARKET_SOLC" --forge "$MARKET_FORGE" --cast "$MARKET_CAST"
 ```
 
-The current commands explicitly select `docs/market/verification/erc1155` with `--evidence-dir`, preserving the older `native-fee-rights`, `rights-offers` and original bundles. The script still defaults to that parent directory when no override is supplied; do not omit the override for this candidate. Generation fails before writing the bundle if any source, artifact, size, opcode, address or runtime comparison fails.
+The current commands explicitly select `docs/market/verification/erc1155-receipts` with `--evidence-dir`, preserving the older `erc1155`, `native-fee-rights`, `rights-offers` and original bundles. The script still defaults to that parent directory when no override is supplied; do not omit the override for this candidate. Generation fails before writing the bundle if any source, artifact, size, opcode, address or runtime comparison fails.
 
 The artifact selectors are source qualified in `COMPONENTS` in the script. They include the complete default graph, optional compatible modules and renderers, and the supplied resource and wallet examples. The Income and Rate accounts are ordinary clones, so their runtimes are reconstructed separately rather than counted as compiler artifacts. The inventory distinguishes compiled examples from components actually deployed by the default script. Tests and local scripts have their own execution records and are not inferred from these 26 artifact fingerprints.
 
@@ -143,7 +143,7 @@ The aggregate `summary.json` is written only after every batch and inventory com
 Use a fresh checkout of the frozen audit snapshot, which contains the evidence files, and initialize its dependencies. The audit snapshot may include documentation and evidence commits after the implementation source commit. Read the source identity from the evidence instead of assuming it equals the checkout's HEAD:
 
 ```bash
-MARKET_SOURCE_REVISION=$(python3 -c 'import json; print(json.load(open("docs/market/verification/erc1155/release-build.json"))["sourceRevision"])')
+MARKET_SOURCE_REVISION=$(python3 -c 'import json; print(json.load(open("docs/market/verification/erc1155-receipts/release-build.json"))["sourceRevision"])')
 ```
 
 Reproduce the native release graph compilation with the pinned toolchain and exact recorded input, then run the following command. The verifier checks the compiled checkout inputs against that frozen source commit even when the evidence is published in a later documentation commit.
@@ -153,8 +153,8 @@ python3 script/market/release_evidence.py verify \
   --native-input "$MARKET_NATIVE_INPUT" --native-output "$MARKET_NATIVE_OUTPUT" \
   --compilation-scope release-graph \
   --source-revision "$MARKET_SOURCE_REVISION" \
-  --manifest docs/market/verification/erc1155/local-deployment.json \
-  --evidence-dir docs/market/verification/erc1155 \
+  --manifest docs/market/verification/erc1155-receipts/local-deployment.json \
+  --evidence-dir docs/market/verification/erc1155-receipts \
   --solc "$MARKET_SOLC" --forge "$MARKET_FORGE" --cast "$MARKET_CAST"
 ```
 
@@ -165,14 +165,14 @@ Verification recomputes evidence from the supplied build output and current pinn
 The native archive can be compiled directly. Completion of this separate replay is recorded in STATUS only when actually executed:
 
 ```bash
-gzip -dc docs/market/verification/erc1155/compiler-input.json.gz \
+gzip -dc docs/market/verification/erc1155-receipts/compiler-input.json.gz \
   | "$MARKET_SOLC" --standard-json > /tmp/market-solc-replay.json
 
 python3 script/market/release_evidence.py verify \
   --compiler-output /tmp/market-solc-replay.json \
   --source-revision "$MARKET_SOURCE_REVISION" \
-  --manifest docs/market/verification/erc1155/local-deployment.json \
-  --evidence-dir docs/market/verification/erc1155 \
+  --manifest docs/market/verification/erc1155-receipts/local-deployment.json \
+  --evidence-dir docs/market/verification/erc1155-receipts \
   --solc "$MARKET_SOLC" --forge "$MARKET_FORGE" --cast "$MARKET_CAST"
 ```
 

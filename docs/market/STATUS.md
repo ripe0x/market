@@ -1,14 +1,23 @@
 # Market verification status
 
-## Current ERC1155 candidate
+## Deferred-receipt ERC1155 candidate
 
-December 10, 2026. The native ERC1155 implementation on `codex/market-native-fee-rights` is frozen at [`767e573896cd13cc3c125768126e58ff5791c345`](https://github.com/ripe0x/market/tree/767e573896cd13cc3c125768126e58ff5791c345), tree `cfb8c6c895449514b5f8c567e98be9c7ceaca399`. It implements R40 and D638 through D642. The [owner review](reviews/2026-12-10-erc1155/owner-review.md) covers architecture, acceptance scenarios, standards, economics and open integration decisions.
+December 10, 2026. The current ERC1155 source checkpoint on `codex/market-native-fee-rights` is [`31c7f97730269fde302564a1242d4268bf3dc792`](https://github.com/ripe0x/market/tree/31c7f97730269fde302564a1242d4268bf3dc792), tree `df7376cb5bd47ef7189388bcd62b7ef5fb038ef2`. R42 and D653 move the ordinary offer receipt to a separate maker claim. The final fill completes the NFT delivery and allocates proceeds without invoking the maker's ERC1155 receipt callback. The maker can claim once to a recipient they choose.
 
-[R41](../../OWNER-REQUIREMENTS.md#fresh-canonical-deployment-2026-12-10) supersedes the December 7 mainnet deployment as the launch target. The accepted canonical graph will be deployed fresh after owner review and separate authorizations. The current graph has local evidence only.
+[R41](../../OWNER-REQUIREMENTS.md#fresh-canonical-deployment-2026-12-10) supersedes the December 7 mainnet deployment as the launch target. The accepted canonical graph will be deployed fresh after owner review and separate authorizations.
 
-## Verification completed
+| Check | Result |
+| --- | --- |
+| Focused behavior | **85 passed across 10 suites**, including two real Ethereum collection fork cases at block 26,559,660 and 8,192 offer invariant calls. The new contract-maker regression checks the 1 ETH sale and the 0.25 ETH return before a maker receipt claim. [Test log](verification/erc1155-receipts/focused-tests.log) |
+| Native release graph | 92 compiler sources, 26 source-qualified artifacts, zero compiler errors. Exact input and all 21 address and immutable-bound runtime comparisons passed. Portable input SHA-256 `5f88ddd62034bfabcffe7e8736c03d2ec29120b8167e47e0be7521827b5bc8ef`. [Release build](verification/erc1155-receipts/release-build.json) |
+| Signed local deployment | **15 successful signed receipts** on private Osaka Anvil, with resumption after receipt nine and **21 live runtime hash matches**. Gas cost **0.076442612642841716 simulated ETH**. [Rehearsal record](verification/erc1155-receipts/signed-local-rehearsal.json) |
+| Market capacity | **23,901 runtime bytes**, 675 below EIP-170. Compiler creation bytecode is 25,508 bytes and complete initcode is 25,668 bytes. Market creation used **13,931,003 gas** against a declared **16,455,996** limit, leaving 321,220 gas below the transaction cap. [Evidence bundle](verification/erc1155-receipts/README.md) |
 
-Foundry 1.10.1 and native Solidity `0.8.30+commit.73712a01`, Prague, via IR, optimizer 200, with pinned remappings and dependencies. Osaka is the local chain hardfork used for the deployment gas plan.
+The current checkpoint has focused coverage. A complete nonfork inventory, production permission owner and signer selection, external review and an authorized public rehearsal remain release work. The [deployment readiness review](reviews/2026-12-10-erc1155/release-readiness.md) and [owner review](reviews/2026-12-10-erc1155/owner-review.md) describe the earlier ERC1155 baseline and its alignment with [Market's purpose](PURPOSE.md). The receipt claim supersedes the receipt behavior described in those reviews. See [deployment steps](DEPLOYMENT.md) for the current candidate.
+
+## Earlier ERC1155 baseline
+
+These results cover the earlier baseline source `767e573896cd13cc3c125768126e58ff5791c345`, tree `cfb8c6c895449514b5f8c567e98be9c7ceaca399`. Foundry 1.10.1 and native Solidity `0.8.30+commit.73712a01`, Prague, via IR, optimizer 200, with pinned remappings and dependencies. Osaka is the local chain hardfork used for the deployment gas plan.
 
 | Check | Result |
 | --- | --- |
@@ -20,19 +29,11 @@ Foundry 1.10.1 and native Solidity `0.8.30+commit.73712a01`, Prague, via IR, opt
 
 The test and local script jobs ran at `eca56ebb88b4dfbf9599742341791723a4456ad7`. Relative to the frozen implementation, their checkouts change only the independently identified deployment script among Solidity sources. The nonfork runner skips script compilation, and neither successful local script imports Deploy. The original release job failed when Foundry refused the independent artifact directory. `c69f1fc` gave only the two validation directories read access in a CI-specific profile. `3321250` added the Osaka gas check after the documented 110% limit exceeded the cap in an otherwise successful dry run. The corrected release job ran at `3321250abf962ac8c20b110927c819c0c04374c2`. The two successful companion jobs and test suite were reused. [Verification bundle](verification/erc1155/README.md)
 
-## Canonical fork coverage and signed local rehearsal
+### Baseline fork coverage and signed rehearsal
 
 The focused Foundry 1.10.1 run of `test/fork/CanonicalMarket.t.sol` passed both cases against Ethereum mainnet state pinned at block 26,559,660 through Tenderly. It exercised live Opepen ERC2981 delivery and a live Azuki NFT bid against canonical ERC1155 Market, including absolute credits and withdrawals. Transactions ran in the test fork. [Fork results](verification/erc1155/CanonicalMarketFork.log)
 
 The exact artifact-bound deployment path produced 15 successful signed receipts on private Osaka Anvil. The runner stopped after nine confirmed transactions, reconciled the receipts and both issued roles, then generated the six remaining transactions from the same node's live state. All 21 independently derived runtime hashes matched live bytecode. Market creation used 13,955,003 gas with a 16,484,346 planned limit. The successful rehearsal spent 0.076734010164763833 simulated ETH in gas. [Signed rehearsal](verification/erc1155/signed-local-rehearsal.json) · [Artifact binding](verification/erc1155/signed-local-bindings.json)
-
-The production signer and permission wallets still require selection and verification, followed by chain-specific receipt and explorer readbacks in an authorized release.
-
-## Owner review and deployment boundary
-
-The [deployment readiness review](reviews/2026-12-10-erc1155/release-readiness.md) compares current behavior with [Market’s purpose](PURPOSE.md) and records the remaining design and release gates. Its scope is the frozen ERC1155 implementation above.
-
-The main design gap is onchain lookup for some shipped quantity and profiled actions. Owner review also covers fixed-maker receipt compatibility, permanently committed series ETH and the narrow deployment margin. The current evidence covers local fixtures and nonfork tests, including three canonical invariant campaigns. Public-chain rehearsal, production permission owners and signer selection, external review and broadcast approvals remain ahead of launch. [Owner review](reviews/2026-12-10-erc1155/owner-review.md), [deployment steps](DEPLOYMENT.md)
 
 ## Historical verification
 

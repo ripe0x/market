@@ -22,9 +22,9 @@ Matching CREATE2 component addresses on Ethereum and Base requires identical fac
 
 ## Reproducible local verification
 
-Use Foundry 1.10.1, exact native Solidity `0.8.30+commit.73712a01` and the unchanged compiler settings recorded in [STATUS.md](STATUS.md). Initialize the pinned submodules and retain the frozen Solidity source at `767e573896cd13cc3c125768126e58ff5791c345`. Later evidence or documentation commits do not change that compiled source identity.
+Use Foundry 1.10.1, exact native Solidity `0.8.30+commit.73712a01` and the unchanged compiler settings recorded in [STATUS.md](STATUS.md). Initialize the pinned submodules and retain the frozen Solidity source at `31c7f97730269fde302564a1242d4268bf3dc792`. Later evidence or documentation commits do not change that compiled source identity.
 
-Verification uses separate scopes. An independent full 239-source semantic pass completed with AST output and no compiler errors; that result does not establish bytecode correctness. The strict native release graph contains 92 sources and selects 26 release artifacts. Complete nonfork tests run in sequential exact-path batches, and the three canonical scripts are compiled and executed separately. [REPRODUCIBILITY.md](REPRODUCIBILITY.md) defines the native input, schema 2 evidence and all artifact checks. STATUS records the completed native compilation, tests and script runs; a running or partial step is not a successful complete build.
+The strict native release graph contains 92 sources and selects 26 release artifacts. Complete nonfork tests use sequential exact-path batches. The three canonical scripts have separate execution records. See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for the native input, schema 2 evidence and artifact checks, and [STATUS.md](STATUS.md) for completed verification on this source.
 
 Set the exact local binary paths. Check the generated kernel and metadata hashes, then run the complete test inventory through the checked-in batch runner:
 
@@ -32,7 +32,7 @@ Set the exact local binary paths. Check the generated kernel and metadata hashes
 MARKET_SOLC=/absolute/path/to/solc-0.8.30
 MARKET_FORGE=/absolute/path/to/foundry-1.10.1/forge
 MARKET_CAST=/absolute/path/to/cast
-MARKET_SOURCE_REVISION=767e573896cd13cc3c125768126e58ff5791c345
+MARKET_SOURCE_REVISION=31c7f97730269fde302564a1242d4268bf3dc792
 
 python3 script/market/kernel_hashes.py --check \
   --forge "$MARKET_FORGE" --cast "$MARKET_CAST" --use "$MARKET_SOLC" --offline
@@ -64,13 +64,13 @@ The recovered release workflow stages exact native compiler artifacts through `M
 The deployment script accepts `MARKET_INCOME_OWNER`, `MARKET_RATE_OWNER` and `MARKET_SOURCE_REVISION` from the environment, or explicit `run(address,address,string)` arguments in that order. The two owners may be the same reviewed address. The fee recipient is derived from the initialized income account. The source revision must be the full lowercase 40 character SHA of the actual clean candidate. It is an input claim, so the operator must verify it against the checkout; validating its format does not prove source provenance.
 
 ```bash
-export MARKET_SOURCE_REVISION=767e573896cd13cc3c125768126e58ff5791c345
+export MARKET_SOURCE_REVISION=31c7f97730269fde302564a1242d4268bf3dc792
 # Set MARKET_INCOME_OWNER and MARKET_RATE_OWNER to the reviewed initial holders.
 "$MARKET_FORGE" script script/market/Deploy.s.sol:Deploy \
   --use "$MARKET_SOLC" --offline --skip test --gas-estimate-multiplier 105
 ```
 
-A Foundry 1.10.1 dry run on a fresh loopback Anvil chain with Osaka rules planned **16,484,346 gas** for Market creation at 105%. That leaves **292,870 gas (1.75%)** below the [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825) transaction cap. An otherwise identical dry run at 110% planned **17,269,315 gas**, above the cap. The review workflow checks every transaction's planned gas field against the cap, compares the Market address with the manifest, and checks that the local node remains at block zero. Repeat the gas-plan check on the approved chain with the chosen owner addresses and signer before any broadcast. The local gas plan is an estimate for the fixture deployment.
+The signed Foundry 1.10.1 rehearsal on private Osaka Anvil set a **16,455,996 gas** limit for Market creation at the 105% multiplier. The transaction used **13,931,003 gas** and its declared limit left **321,220 gas (1.91%)** below the [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825) cap. The review workflow checks all planned limits and matches the Market address to its unsigned manifest. Repeat the gas-plan check on the approved chain with the chosen owners and signer before broadcast. [Local receipt evidence](verification/erc1155-receipts/signed-local-rehearsal.json)
 
 Without `--broadcast`, Foundry simulates. A local simulation may need the standard CREATE2 factory supplied by the script environment. A public RPC dry run must also use the approved chain and signer, without broadcasting, and must read back every binding. Local simulated addresses and emitted manifests are not public deployment evidence.
 
@@ -85,7 +85,7 @@ python3 script/market/rehearse_local.py \
   --forge "$MARKET_FORGE" --cast "$MARKET_CAST" --anvil "$MARKET_ANVIL"
 ```
 
-The runner starts a private Osaka Anvil node on loopback, chain 31337, with disposable development accounts. It prepares and authenticates the transaction plan using the existing `Deploy.s.sol` and release evidence tool. It sends each zero-value transaction, reads the signed receipt and checks the deployed runtime. After fee-right initialization it reconciles the first nine receipts and regenerates the plan from the partial deployment. The remaining six transactions must match the intended calls. The runner records selected owners, gas fields and live codehash checks. The [first complete receipt record](verification/erc1155/signed-local-rehearsal.json) shows both stages.
+The runner starts a private Osaka Anvil node on loopback, chain 31337, with disposable development accounts. It prepares and authenticates the transaction plan using the existing `Deploy.s.sol` and release evidence tool. It sends each zero-value transaction, reads the signed receipt and checks the deployed runtime. After fee-right initialization it reconciles the first nine receipts and regenerates the plan from the partial deployment. The remaining six transactions must match the intended calls. The runner records selected owners, gas fields and live codehash checks. The [signed receipt record](verification/erc1155-receipts/signed-local-rehearsal.json) shows both stages.
 
 The rehearsal uses local test EOAs. A public run needs its own production signer and owner-wallet checks, public transaction confirmations, and receipt and explorer readbacks as described below.
 

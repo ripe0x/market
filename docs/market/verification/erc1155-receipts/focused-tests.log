@@ -1,0 +1,145 @@
+Compiling 141 files with Solc 0.8.30
+Solc 0.8.30 finished in 25.94s
+Compiler run successful with warnings:
+Warning (2018): Function state mutability can be restricted to view
+  --> test/fork/CanonicalMarket.t.sol:34:5:
+   |
+34 |     function observe()
+   |     ^ (Relevant source part starts here and spans across multiple lines).
+
+
+Ran 4 tests for test/market/Deployment.t.sol:DeploymentTest
+[PASS] testConstructionBindsFixedMetadataKernelsAndRelay() (gas: 17234941)
+[PASS] testConstructionRejectsMissingAndWrongMetadataRuntime() (gas: 3342829)
+[PASS] testConstructionRejectsMissingOrWrongFactoryInEverySlot() (gas: 6360152)
+[PASS] testPriorSharedFactoryUseDoesNotChangeKernelAddressDerivation() (gas: 22957609)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 9.29ms (2.40ms CPU time)
+
+Ran 6 tests for test/market/OfferCalls.t.sol:OfferCallsTest
+[PASS] testActivationAndFillCallsUseOfferIdentityAndCommittedValue() (gas: 975693)
+[PASS] testActivationCallCannotExceedAvailableCapital() (gas: 261398)
+[PASS] testCallAndCreditRequireBoundModuleDuringAllowedCallback() (gas: 722795)
+[PASS] testCleanupRejectsNonzeroCallValueWithoutChangingState() (gas: 1064986)
+[PASS] testProtectedCreditsAreExcludedFromLaterCallCapital() (gas: 1279671)
+[PASS] testZeroValueCleanupPreservesCreditsAndMakerRecovery() (gas: 1277891)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 9.34ms (1.64ms CPU time)
+
+Ran 6 tests for test/market/FeeSnapshots.t.sol:FeeSnapshotsTest
+[PASS] testBidActionKeepsOriginalFeeForRemainingFills() (gas: 2810925)
+[PASS] testDeliveryKeepsItsFeeThroughRateChangeAndRepeatedResale() (gas: 3386669)
+[PASS] testModulePinsRecipientAndCapForEveryNewCommitment() (gas: 2729877)
+[PASS] testOfferKeepsOriginalFeeForRemainingFills() (gas: 2230667)
+[PASS] testStaleFeeConsentRevertsCreationWithoutMovingAssetsOrCapital() (gas: 922506)
+[PASS] testUnavailablePolicyDoesNotBlockCommittedViewsSalesOrFills() (gas: 4252262)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 13.97ms (6.71ms CPU time)
+
+Ran 14 tests for test/market/Offers.t.sol:OffersTest
+[PASS] testCandidatesRemainUsableThroughFundingAndTimeChanges() (gas: 2143153)
+[PASS] testCompletedOfferReceiptCanBeSoldThroughNFTDelivery() (gas: 5581175)
+[PASS] testContractSellerDiscoversFillsAndWithdrawsUsingInterfacesOnly() (gas: 1809671)
+[PASS] testExpiryIsExclusiveAndNeverCreatesReceipt() (gas: 961613)
+[PASS] testFillValidatesSellerInputPaymentAndMinimumBeforeSettlement() (gas: 1341813)
+[PASS] testInvalidCreationTermsFailBeforeIssuance() (gas: 158123)
+[PASS] testLiveOfferHasReadableTermsAndDistinctCanonicalProvenance() (gas: 1296290)
+[PASS] testMakerCancellationAfterPartialFillPreservesCreditsWithoutReceipt() (gas: 1248223)
+[PASS] testMakerWithoutERC1155ReceiverSettlesThenClaimsToAnotherRecipient() (gas: 8344470)
+[PASS] testModulesRejectWrongAccountProfileDuringActivation() (gas: 478094)
+[PASS] testRoyaltyCapKeepsDeductionsWithinFundedPrice() (gas: 955068)
+[PASS] testSpecificTokenTermsAndMarketCollectionExclusion() (gas: 1028779)
+[PASS] testTwoFillsAllowOneReceiptClaimAndKeepPayoutsIndependentOfItsOwner() (gas: 2814129)
+[PASS] testZeroRecipientDefaultsToActualMaker() (gas: 899308)
+Suite result: ok. 14 passed; 0 failed; 0 skipped; finished in 14.54ms (6.42ms CPU time)
+
+Ran 2 tests for test/fork/CanonicalMarket.t.sol:CanonicalMarketForkTest
+[PASS] testRealNoRoyaltyBidAllowsOneMakerReceiptAndReturnsUnusedFunds() (gas: 1636778)
+[PASS] testRealRoyaltyDeliveryTradesTheRightBeforeMovingTheNFT() (gas: 2221465)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 377.75ms (1.85ms CPU time)
+
+Ran 20 tests for test/market/FeeRights.t.sol:FeeRightsTest
+[PASS] testBothRightsRejectSuppliedExecutionValue() (gas: 268157)
+[PASS] testBuyAndClaimPreservesSellerProceedsAndBuyerRefund() (gas: 1902174)
+[PASS] testClaimMinimumRestoresAcquisitionAndSourceCreditWhenUnmet() (gas: 1927463)
+[PASS] testClaimRejectsInvalidRecipientsEvenWithoutIncome() (gas: 376967)
+[PASS] testConstructorRejectsUnavailableOwnersAndRatesAboveCap() (gas: 1234415)
+[PASS] testDeliveryAndOfferFeesCollectIntoProtectedIncomeCredit() (gas: 2583405)
+[PASS] testDirectCallbacksCannotExerciseAccountAuthority() (gas: 135348)
+[PASS] testInitializationIsPermissionlessAndOnceOnly() (gas: 2957125)
+[PASS] testInitializationIssuesDiscoverableRightsToFixedOwners() (gas: 373861)
+[PASS] testInvalidSourceRollsBackEarlierCollection() (gas: 1661875)
+[PASS] testNoncanonicalSourceRollsBackEarlierSeriesIncomeCollection() (gas: 3358349)
+[PASS] testOnlyEachCurrentOwnerCanExerciseItsRight() (gas: 159059)
+[PASS] testRateChangesStayBoundedAndFollowTransferredOwnership() (gas: 826068)
+[PASS] testRateRightCanBeBoughtAndExercisedInOneTransaction() (gas: 716832)
+[PASS] testRejectedWithdrawalPreservesTheAllocatedIncomeClaim() (gas: 1755228)
+[PASS] testRightsRemainActiveWithoutCancellationOrExpiry() (gas: 688271)
+[PASS] testSellingIncomeRightMovesPendingAndFutureIncomeButKeepsExistingClaims() (gas: 5997054)
+[PASS] testSeriesIncomeCollectionPreservesOtherCreditsAndOutstandingUnitReserves() (gas: 3677836)
+[PASS] testSourceBoundAndRepeatedEmptySourceArePredictable() (gas: 2241523)
+[PASS] testUntrustedIssuanceCannotCreateOrDuplicateEitherRole() (gas: 2577821)
+Suite result: ok. 20 passed; 0 failed; 0 skipped; finished in 427.19ms (12.18ms CPU time)
+
+Ran 5 tests for test/market/RepriseMetadata.t.sol:RepriseMetadataTest
+[PASS] testArtworkBindingRejectsMissingCodeAndSupportsBothRenderers() (gas: 740475)
+[PASS] testExpiryUpdatesLifecycleTextAndLeavesAddressArtworkIntact() (gas: 12478600)
+[PASS] testOnlyImageChangesThroughCreationTransferCompletionAndReceiptTransfer() (gas: 28571433)
+[PASS] testProductionArtworkAndAdapterFitDeploymentLimits() (gas: 23802)
+[PASS] testRealAccountTokenURIsFitTheExistingMarketBudget() (gas: 160775662)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 436.20ms (140.92ms CPU time)
+
+Ran 15 tests for test/RepriseRenderer.t.sol:RepriseMetadataTest
+[PASS] test_adminHandsOverInTwoSteps() (gas: 167049)
+[PASS] test_endedOrder_hasNoTokenURI() (gas: 613229)
+[PASS] test_executedOrder_isMarkedExecuted() (gas: 8437696)
+[PASS] test_expiredOrder_isMarkedExpired() (gas: 6497191)
+[PASS] test_gas_tokenURI() (gas: 5648683)
+[PASS] test_imageIsTheOrderAddressScore() (gas: 33246993)
+[PASS] test_imageStableAcrossTransferExecutionAndCallers() (gas: 34636875)
+[PASS] test_noRenderer_servesBuiltInMetadata() (gas: 791182)
+[PASS] test_nonexistentAndBurned_revert() (gas: 649542)
+[PASS] test_onlyAdminSetsRenderer_andFreezeIsFinal() (gas: 180023)
+[PASS] test_onlyTheImageChanges() (gas: 17361570)
+[PASS] test_refreshEmitsErc4906_andInterface() (gas: 39745)
+[PASS] test_revertingOrEmptyRenderer_fallsBack() (gas: 1453220)
+[PASS] test_sameAddress_differentIssuerAndAction_sameImage() (gas: 14357715)
+[PASS] test_sameCardForEveryAction() (gas: 41931592)
+Suite result: ok. 15 passed; 0 failed; 0 skipped; finished in 445.85ms (103.40ms CPU time)
+
+Ran 12 tests for test/RepriseRenderer.t.sol:RepriseRendererTest
+[PASS] testFuzz_wellFormedAndBounded(address) (runs: 1000, μ: 3678816, ~: 3593155)
+[PASS] test_accentUsesSecondaryGrayOnly() (gas: 6418501)
+[PASS] test_independentOfCallerAndEnvironment() (gas: 4949879)
+[PASS] test_matchesReferenceV1_cohortA() (gas: 219448516)
+[PASS] test_matchesReferenceV1_cohortB_andEdges() (gas: 224519802)
+[PASS] test_matchesReferenceV1_stress0() (gas: 453814718)
+[PASS] test_matchesReferenceV1_stress1() (gas: 451827277)
+[PASS] test_matchesReferenceV1_stress2() (gas: 475856906)
+[PASS] test_matchesReferenceV1_stress3() (gas: 453170847)
+[PASS] test_matchesReferenceV1_stress4() (gas: 460640742)
+[PASS] test_version() (gas: 9856)
+[PASS] test_zeroAndMaxAddresses() (gas: 12962482)
+Suite result: ok. 12 passed; 0 failed; 0 skipped; finished in 445.95ms (2.35s CPU time)
+
+Ran 1 test for test/market/OfferInvariant.t.sol:OfferInvariantTest
+[PASS] invariantOfferAccountingAndLifecycleMatchIndependentModel() (runs: 128, calls: 8192, reverts: 0)
+
+╭-------------------------+-----------------+-------+---------+----------╮
+| Contract                | Selector        | Calls | Reverts | Discards |
++========================================================================+
+| OfferAccountingSequence | claimReceipt    | 1137  | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | close           | 1114  | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | fill            | 1142  | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | fund            | 1147  | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | recover         | 1240  | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | transferReceipt | 1227  | 0       | 0        |
+|-------------------------+-----------------+-------+---------+----------|
+| OfferAccountingSequence | withdrawCredit  | 1185  | 0       | 0        |
+╰-------------------------+-----------------+-------+---------+----------╯
+
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 859.81ms (850.21ms CPU time)
+
+Ran 10 test suites in 865.28ms (3.04s CPU time): 85 tests passed, 0 failed, 0 skipped (85 total tests)

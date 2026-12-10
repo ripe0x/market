@@ -2,7 +2,11 @@
 
 ## Current ERC1155 candidate
 
-The frozen release source is `767e573896cd13cc3c125768126e58ff5791c345`. The local artifacts use native Solidity 0.8.30, Prague, via IR, optimizer 200 and Foundry 1.10.1. Market has 24,021 runtime bytes and 555 bytes of EIP-170 headroom. Its 25,628-byte creation code is 25,788 bytes with the five constructor addresses. [Release build](verification/erc1155/release-build.json), [current status](STATUS.md)
+Current deferred-receipt candidate `31c7f977` has **23,901 Market runtime bytes** with 675 bytes of EIP-170 headroom. Compiler creation code is 25,508 bytes and complete initcode is 25,668 bytes. The signed Osaka rehearsal used 13,931,003 gas for Market creation with a declared limit of 16,455,996 and 321,220 gas of EIP-7825 headroom. [Current candidate evidence](verification/erc1155-receipts/README.md)
+
+## Earlier ERC1155 measurements
+
+The earlier frozen release source is `767e573896cd13cc3c125768126e58ff5791c345`. The local artifacts use native Solidity 0.8.30, Prague, via IR, optimizer 200 and Foundry 1.10.1. Market has 24,021 runtime bytes and 555 bytes of EIP-170 headroom. Its 25,628-byte creation code is 25,788 bytes with the five constructor addresses. [Release build](verification/erc1155/release-build.json), [current status](STATUS.md)
 
 The 105% plan on local Anvil with Osaka rules budgets 16,484,346 gas for Market creation. The EIP-7825 per-transaction limit leaves 292,870 gas of headroom. These are proposed limits for an unsigned transaction plan. [Gas plan](verification/erc1155/gas-plan.json)
 
