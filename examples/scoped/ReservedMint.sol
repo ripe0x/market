@@ -88,6 +88,7 @@ contract ReservedMint is ERC721, IPolicy {
         for(uint256 i;i<c.units;++i) if(ownerOf(g.lastFirst+i)!=c.beneficiary) return false;
         return true;
     }
+    function royaltyInfo(address,uint256) external pure returns(address,uint256) { return (address(0),0); }
     function payouts(address,address,address,uint256,uint256) external pure returns(Payout[2] memory p) { return p; }
     function withdrawRevenue(address payable to,uint256 amount) external {
         if(msg.sender!=issuer || to==address(0)) revert Unauthorized();

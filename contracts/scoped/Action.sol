@@ -104,6 +104,16 @@ contract Action {
         if (!Bounded.codeMatches(terms.target, terms.targetHash)) revert Unavailable();
         if (terms.policy != address(0)) _requireTrue(abi.encodeCall(IPolicy.backed, (address(this))));
     }
+    function royaltyInfo(uint256 gross) external view returns (address receiver, uint256 amount) {
+        if (terms.policy == address(0)) return (address(0), 0);
+        if (!Bounded.codeMatches(terms.policy, terms.policyHash)
+            || !Bounded.codeMatches(terms.target, terms.targetHash)) revert Unavailable();
+        (receiver, amount) = abi.decode(Bounded.query(
+            terms.policy, abi.encodeCall(IPolicy.royaltyInfo, (address(this), gross)), 500_000, 64
+        ), (address, uint256));
+        if (amount != 0 && receiver == address(0)) revert PolicyRejected();
+        if (amount > gross) amount = gross;
+    }
     function salePayouts(address seller, address buyer, uint256 q, uint256 gross)
         external view returns (Payout[2] memory p)
     {

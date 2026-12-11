@@ -29,6 +29,7 @@ contract OverpayPolicy {
     function validate(address) external pure returns(bool) { return true; }
     function backed(address) external pure returns(bool) { return true; }
     function verify(address,Context calldata,bytes32) external pure returns(bool) { return true; }
+    function royaltyInfo(address,uint256) external pure returns(address,uint256) { return (address(0),0); }
     function payouts(address,address,address,uint256,uint256 gross) external pure returns(Payout[2] memory p) {
         p[0]=Payout(address(0x1234),gross+1);
     }

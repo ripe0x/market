@@ -2,6 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {ERC1155} from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
+import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
@@ -85,6 +86,16 @@ contract ScopedMarket is ERC1155 {
         implementation = new Action(p);
     }
 
+    function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
+        return interfaceId == type(IERC2981).interfaceId || super.supportsInterface(interfaceId);
+    }
+
+    /// @notice External marketplaces may voluntarily honor the committed royalty, not the native fee.
+    function royaltyInfo(uint256 id, uint256 salePrice) external view returns (address, uint256) {
+        if (!live(id)) return (address(0), 0);
+        return actionOf(id).royaltyInfo(salePrice);
+    }
+
     function uri(uint256 id) public view override returns (string memory) {
         if (!isAction[id] && !receipts[id].claimed) revert UnknownAction();
         if (metadata != address(0) && Bounded.codeMatches(metadata, metadataHash)) {
@@ -122,6 +133,22 @@ contract ScopedMarket is ERC1155 {
         return Clones.predictDeterministicAddress(address(implementation), _salt(issuer, owner, spec, nonce), address(this));
     }
     function create(Spec calldata spec, address owner) external payable returns (uint256 id) {
+        id = _create(spec, owner);
+        _unlock(id);
+    }
+
+    /// @notice Issue fresh units with an initial ask. Issuer selects the initial terms only
+    /// for the newly minted supply, never an existing holder's balance. A third-party helper
+    /// must obtain its recipient's consent. After issuance only the holder controls the ask.
+    function createAndAsk(Spec calldata spec, address owner, uint256 price, uint256 minNetPerUnit)
+        external payable returns (uint256 id)
+    {
+        id = _create(spec, owner);
+        _setAsk(id, owner, spec.supply, price, minNetPerUnit);
+        _unlock(id);
+    }
+
+    function _create(Spec calldata spec, address owner) private returns (uint256 id) {
         _party(owner);
         uint256 nonce = creationNonce[msg.sender]++;
         Action a = Action(payable(Clones.cloneDeterministic(address(implementation), _salt(msg.sender, owner, spec, nonce))));
@@ -131,7 +158,6 @@ contract ScopedMarket is ERC1155 {
         _lock(id);
         a.initialize{value: msg.value}(spec, msg.sender);
         _move(id, address(0), owner, spec.supply, false);
-        _unlock(id);
         emit Created(id, msg.sender, owner, a.commitment());
     }
 
@@ -149,15 +175,18 @@ contract ScopedMarket is ERC1155 {
     }
     function ask(uint256 id, uint256 q, uint256 price, uint256 minNetPerUnit) external {
         _lock(id);
+        _setAsk(id, msg.sender, q, price, minNetPerUnit);
+        _unlock(id);
+    }
+    function _setAsk(uint256 id, address seller, uint256 q, uint256 price, uint256 minNetPerUnit) private {
         Action a = _requireLive(id);
-        _balance(id, msg.sender, q);
-        _party(msg.sender);
+        _balance(id, seller, q);
+        _party(seller);
         if (minNetPerUnit > price || (price != 0 && q > type(uint256).max / price)) revert LimitExceeded();
         a.requireBacked();
         uint256 rev = ++sequence;
-        asks[id].put(msg.sender, Order(q, price, minNetPerUnit, rev, rev), false);
-        _unlock(id);
-        emit AskSet(id, msg.sender, q, price, rev);
+        asks[id].put(seller, Order(q, price, minNetPerUnit, rev, rev), false);
+        emit AskSet(id, seller, q, price, rev);
     }
     function cancelAsk(uint256 id) external {
         actionOf(id);
@@ -220,6 +249,7 @@ contract ScopedMarket is ERC1155 {
     {
         _lock(id);
         _buy(id, seller, q, revision, maxGross, validUntil, 0);
+        actionOf(id).requireBacked(); // receiver hook may have changed external authority
         _unlock(id);
     }
     function buyAndExecute(
@@ -269,6 +299,7 @@ contract ScopedMarket is ERC1155 {
         totalBidEscrow -= gross;
         _creditSale(msg.sender, net, p);
         _move(id, msg.sender, bidder, q, false);
+        a.requireBacked(); // same post-receipt guarantee as a standalone buy
         _unlock(id);
         emit Traded(id, msg.sender, bidder, q, gross, net, true);
     }

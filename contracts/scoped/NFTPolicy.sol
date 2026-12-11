@@ -71,14 +71,24 @@ contract NFTPolicy is IPolicy {
         if (rate > 100 || recipient != address(uint160(feePolicy.incomeId()))) revert InvalidCommitment();
         uint256 fee = Math.mulDiv(gross, rate, 10_000);
         p[0] = Payout(recipient, fee);
-        if (!_supports(s.target, type(IERC165).interfaceId) || _supports(s.target, 0xffffffff)) revert InvalidRoyalty();
-        if (!_supports(s.target, type(IERC2981).interfaceId)) return p;
-        (address royaltyTo, uint256 royalty) = abi.decode(Bounded.query(
-            s.target, abi.encodeCall(IERC2981.royaltyInfo, (uint256(s.words[2].value), gross)), 200_000, 64
-        ), (address, uint256));
-        if (royalty != 0 && royaltyTo == address(0)) revert InvalidRoyalty();
+        (address royaltyTo, uint256 royalty) = _royalty(s, gross);
         if (royalty > gross - fee) royalty = gross - fee;
         p[1] = Payout(royaltyTo, royalty);
+    }
+    function royaltyInfo(address account, uint256 gross) external view returns (address, uint256) {
+        Spec memory s = _spec(account);
+        return _royalty(s, gross);
+    }
+    function _royalty(Spec memory s, uint256 gross) private view returns (address to, uint256 amount) {
+        if (!Bounded.codeMatches(s.target, s.targetHash)
+            || !_supports(s.target, type(IERC165).interfaceId)
+            || _supports(s.target, 0xffffffff)) revert InvalidRoyalty();
+        if (!_supports(s.target, type(IERC2981).interfaceId)) return (address(0), 0);
+        (to, amount) = abi.decode(Bounded.query(
+            s.target, abi.encodeCall(IERC2981.royaltyInfo, (uint256(s.words[2].value), gross)), 200_000, 64
+        ), (address, uint256));
+        if (amount != 0 && to == address(0)) revert InvalidRoyalty();
+        if (amount > gross) amount = gross;
     }
     /// @notice Custody-based lookup; never asserts arbitrary collection honesty or future authority.
     function actionForToken(address collection, uint256 tokenId) external view returns (uint256 id) {

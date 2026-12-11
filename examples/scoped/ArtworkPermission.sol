@@ -50,5 +50,6 @@ contract ArtworkPermission is IPolicy {
         Spec memory s=market.actionOf(uint256(uint160(account))).spec();
         return c.units==1 && valueOf[s.words[0].value]==c.number && lastHolder[s.words[0].value]==c.holder;
     }
+    function royaltyInfo(address,uint256) external pure returns(address,uint256) { return (address(0),0); }
     function payouts(address,address,address,uint256,uint256) external pure returns(Payout[2] memory p) { return p; }
 }

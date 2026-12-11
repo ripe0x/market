@@ -69,6 +69,7 @@ contract HostilePolicy {
         return true;
     }
     function verify(address,Context calldata,bytes32) external pure returns (bool) { return false; }
+    function royaltyInfo(address,uint256) external pure returns(address,uint256) { return (address(0),0); }
     function payouts(address,address,address,uint256,uint256) external pure returns (Payout[2] memory p) { return p; }
 }
 contract HeapHarness {
