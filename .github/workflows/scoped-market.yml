@@ -23,7 +23,8 @@ jobs:
           forge --version | tee scoped-evidence/forge.txt
           python3 docs/market/scoped-actions/validate_model.py | tee scoped-evidence/model.log
           forge build contracts/scoped --sizes --skip test --skip script --no-dynamic-test-linking 2>&1 | tee scoped-evidence/build.log
-          forge test --match-path 'test/scoped/*.t.sol' --skip script --no-dynamic-test-linking -vv 2>&1 | tee scoped-evidence/tests.log
+          forge test --match-path 'test/scoped/*.t.sol' --skip script --no-dynamic-test-linking -vvv 2>&1 | tee scoped-evidence/tests.log
+          FOUNDRY_PROFILE=invariant forge test --match-path 'test/scoped/Invariant.t.sol' --skip script --no-dynamic-test-linking -vv 2>&1 | tee scoped-evidence/invariant.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

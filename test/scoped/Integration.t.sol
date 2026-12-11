@@ -84,8 +84,10 @@ contract ScopedIntegrationTest is Test {
         vm.prank(bob); m.safeTransferFrom(bob,carol,id,1,"");
         vm.prank(bob); vm.expectRevert(); m.execute(id,1,bob,789);
         vm.prank(carol); m.execute(id,1,carol,789);
-        vm.warp(s.deadline);
-        s.deadline=uint64(block.timestamp+1000);
+        uint64 oldDeadline=s.deadline;
+        vm.warp(oldDeadline);
+        // Avoid compiler assumptions about block.timestamp remaining fixed across cheatcodes.
+        s.deadline=oldDeadline+1000;
         vm.prank(alice); uint256 next=m.create(s,alice);
         vm.prank(alice); t.grant(next);
         assertEq(t.actionForArtwork(key),next);
