@@ -77,7 +77,12 @@ contract ScopedExperimentsTest is Test {
         }
         vm.chainId(11155111);
         assertEq(a.commitment(),commitment,"creation chain remains committed");
+        bytes32 runtimeHash=predicted.codehash;
+        vm.record();
         vm.prank(alice); m.execute(id,1,bob,17);
+        (,bytes32[] memory executionWrites)=vm.accesses(predicted);
+        assertEq(executionWrites.length,0,"execution does not write configuration storage");
+        assertEq(predicted.codehash,runtimeHash);
         assertEq(a.commitment(),commitment);
         assertEq(target.total(),18);
         assertEq(m.totalSupply(id),2);
@@ -106,6 +111,38 @@ contract ScopedExperimentsTest is Test {
             assertEq(m.payments().creditOf(alice),1 ether);
             assertEq(address(m.actionOf(id)).balance,0);
         }
+    }
+    // Compare identical, inexpensive target invocations with a fixed call allowance.
+    // These are explicit nested EVM call budgets, not estimates of transaction intrinsic gas.
+    function testGasAllowanceWithoutPolicy() public {
+        Spec memory s=spec(1);
+        s.selector=target.fixedOp.selector;
+        s.words=new Word[](0); s.maxNumber=0; s.consumable=false;
+        s.gasLimit=300_000;
+        vm.prank(alice); uint256 id=m.create(s,alice);
+        if(uncapped) {
+            vm.prank(alice); m.execute{gas:250_000}(id,1,bob,0);
+            assertEq(target.total(),1);
+        } else {
+            vm.prank(alice); vm.expectRevert(); m.execute{gas:250_000}(id,1,bob,0);
+            assertEq(target.total(),0);
+            vm.prank(alice); m.execute{gas:1_000_000}(id,1,bob,0);
+            assertEq(target.total(),1);
+        }
+        assertEq(m.totalSupply(id),1); assertEq(m.balanceOf(alice,id),1);
+    }
+    function testGasAllowanceWithPolicyRetainsRequiredHeadroom() public {
+        ComparisonPolicy p=new ComparisonPolicy();
+        Spec memory s=spec(1);
+        s.selector=target.fixedOp.selector;
+        s.words=new Word[](0); s.maxNumber=0; s.consumable=false;
+        s.gasLimit=300_000;
+        s.policy=address(p); s.policyHash=s.policy.codehash;
+        vm.prank(alice); uint256 id=m.create(s,alice);
+        vm.prank(alice); vm.expectRevert(); m.execute{gas:250_000}(id,1,bob,0);
+        assertEq(target.total(),0); assertEq(m.totalSupply(id),1);
+        vm.prank(alice); m.execute{gas:1_500_000}(id,1,bob,0);
+        assertEq(target.total(),1); assertEq(m.balanceOf(alice,id),1);
     }
     function testBenchSimple() public {
         Spec memory s=spec(1);
