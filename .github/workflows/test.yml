@@ -48,6 +48,9 @@ jobs:
           # script compilation may select different code-generation units in the shared out dir.
           export FOUNDRY_OUT="$PWD/scoped-deploy-out"
           export FOUNDRY_CACHE_PATH="$PWD/scoped-deploy-cache"
+          forge script script/market/Deploy.s.sol:Deploy --rpc-url "$RPC" --skip test --no-dynamic-test-linking --force 2>&1 | tee scoped-evidence/dry-run.log
+          python3 script/market/prepare_release.py "$FOUNDRY_OUT" scoped-evidence/preflight-package --config script/market/local-plan.json | tee scoped-evidence/preflight-package.log
+          python3 script/market/preflight_release.py scoped-evidence/preflight-package/candidate.json scoped-evidence/preflight-package/unsigned-plan.json --gas-budget 30000000 --max-fee-wei 1000000000 | tee scoped-evidence/preflight.log
           forge script script/market/Deploy.s.sol:Deploy --rpc-url "$RPC" --broadcast --slow --skip test --no-dynamic-test-linking --force 2>&1 | tee scoped-evidence/deploy.log
           cp broadcast/Deploy.s.sol/31337/run-latest.json scoped-evidence/deploy-receipts.json
           python3 script/market/check_local.py "$RPC" broadcast/Deploy.s.sol/31337/run-latest.json "$FOUNDRY_OUT" | tee scoped-evidence/readback.log

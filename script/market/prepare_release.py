@@ -31,6 +31,46 @@ def create_address(deployer,nonce):
     payload=b"\x94"+bytes.fromhex(deployer[2:])+encoded
     return "0x"+keccak(bytes([192+len(payload)])+payload)[-20:].hex()
 
+def ast_immutable_names(artifact):
+    names={}
+    def walk(x):
+        if isinstance(x,dict):
+            if x.get("nodeType")=="VariableDeclaration" and x.get("mutability")=="immutable":
+                names[str(x["id"])]=x["name"]
+            for v in x.values():walk(v)
+        elif isinstance(x,list):
+            for v in x:walk(v)
+    walk(artifact.get("ast",{}))
+    return names
+
+def runtime_for(artifact,values):
+    result=bytearray.fromhex(artifact["runtimeTemplateHex"][2:])
+    seen=set()
+    for node,refs in artifact["immutableReferences"].items():
+        name=artifact["immutableVariables"].get(node)
+        if name not in values:raise ValueError("Unexpected immutable "+str(name))
+        seen.add(name)
+        for ref in refs:
+            start=ref["start"]; end=start+ref["length"]
+            assert ref["length"]==32 and 0<=start<end<=len(result)
+            result[start:end]=word(values[name])
+    assert seen==set(values)
+    return bytes(result)
+
+def role_identity(market,issuer,implementation,target,target_hash,signature,sources,maximum,owner,chain,nonce):
+    selector=keccak(signature.encode())[:4].ljust(32,b"\0")
+    words=word(len(sources))+b"".join(word(s)+word(0) for s in sources)
+    spec=b"".join([word(target),target_hash,selector,word(19*32),
+        word(0),word(maximum),word(1),word(1),word(0),word(0),word(0),
+        word(0),word(0),word(0),word(0),word(owner),word(0),word(0),word(19*32+len(words))])+words+word(0)
+    payload=word(issuer)+word(chain)+word(96)+spec
+    prefix=bytes.fromhex("363d3d373d3d3d363d73"+implementation[2:]+"5af43d82803e903d91602b57fd5bf3")
+    runtime=prefix+payload
+    init=b"\x61"+len(runtime).to_bytes(2,"big")+bytes.fromhex("3d81600a3d39f3")+runtime
+    salt=keccak(word(issuer)+word(owner)+word(nonce)+keccak(word(32)+spec))
+    address="0x"+keccak(b"\xff"+bytes.fromhex(market[2:])+salt+keccak(init))[-20:].hex()
+    return address,runtime
+
 def plan(config,artifacts):
     required={"chainId","deployer","startingNonce","incomeOwner","rateOwner","initialFeeBps"}
     if set(config)!=required: raise ValueError("Exact config fields required; never provide signing secrets")
@@ -44,6 +84,22 @@ def plan(config,artifacts):
     addrs={n:create_address(deployer,nonce+i) for i,n in [(0,"RepriseRenderer"),(1,"Metadata"),(2,"Market"),(3,"FeePolicy"),(5,"NFTPolicy"),(6,"NFTListings")]}
     addrs["Payments"]=create_address(addrs["Market"],1)
     addrs["Action"]=create_address(addrs["Market"],2)
+    rt={}
+    def materialize(name,values):
+        rt[name]=runtime_for(artifacts[name],values)
+    art=addrs["RepriseRenderer"]; md=addrs["Metadata"]; m=addrs["Market"]
+    p=addrs["Payments"]; impl=addrs["Action"]; f=addrs["FeePolicy"]; policy=addrs["NFTPolicy"]
+    materialize("RepriseRenderer",{})
+    materialize("Metadata",{"artwork":art,"artworkHash":int.from_bytes(keccak(rt["RepriseRenderer"]),"big")})
+    materialize("Market",{"payments":p,"metadata":md,"metadataHash":int.from_bytes(keccak(rt["Metadata"]),"big"),"implementation":impl})
+    materialize("Payments",{"market":m})
+    materialize("Action",{"market":m,"payments":p,"implementationSelf":impl})
+    materialize("FeePolicy",{"market":m,"incomeOwner":income,"rateOwner":rate_owner})
+    addrs["Income"],rt["Income"]=role_identity(m,f,impl,p,keccak(rt["Payments"]),"withdraw(address,uint256)",[3,5],2**256-1,income,chain,0)
+    addrs["Rate"],rt["Rate"]=role_identity(m,f,impl,f,keccak(rt["FeePolicy"]),"setRate(uint16)",[5],100,rate_owner,chain,1)
+    materialize("NFTPolicy",{"market":m,"feePolicy":f,"income":addrs["Income"]})
+    materialize("NFTListings",{"market":m,"policy":policy})
+    assert len(set(addrs.values()))==len(addrs)
     if any(a in set(addrs.values()) for a in (income,rate_owner,deployer)):
         raise ValueError("Role/deployer overlaps planned contract")
     args={"RepriseRenderer":b"","Metadata":word(addrs["RepriseRenderer"]),"Market":word(addrs["Metadata"]),
@@ -62,7 +118,7 @@ def plan(config,artifacts):
                           "initcodeBytes":len(creation),"data":"0x"+creation.hex(),"label":label})
     return {"status":"UNSIGNED PLAN ONLY","chainId":chain,"deployer":deployer,"startingNonce":nonce,
             "incomeOwner":income,"rateOwner":rate_owner,"initialFeeBps":rate,"expectedAddresses":addrs,
-            "steps":steps,"transactionGasCap":TX_CAP,
+            "steps":steps,"transactionGasCap":TX_CAP,"expectedRuntimeKeccak":{name:"0x"+keccak(code).hex() for name,code in rt.items()},
             "requires":["owner-confirmed configuration","fresh read-only nonce and address preflight",
                         "independent review approval","exact artifact freeze","separate signing/deployment approval"]}
 
@@ -89,7 +145,7 @@ def main():
                          "abi":abi,"abiSha256":sha(json.dumps(abi,sort_keys=True,separators=(",",":")).encode()),
                          "creationHex":"0x"+raw_init.hex(),"creationSha256":sha(raw_init),"creationBytes":len(raw_init),
                          "runtimeTemplateHex":"0x"+raw_runtime.hex(),"runtimeTemplateSha256":sha(raw_runtime),
-                         "runtimeBytes":len(raw_runtime),"immutableReferences":refs}
+                         "runtimeBytes":len(raw_runtime),"immutableReferences":refs,"immutableVariables":ast_immutable_names(artifact)}
     for path in cmd("git","ls-files","contracts","periphery/RepriseRenderer.sol","script/market","test/market","test/fork","examples/market","foundry.toml",".gitmodules","VERSION",".github/workflows/test.yml","docs/market/validate_model.py").splitlines():
         if Path(path).is_file(): sources[path]=sha(Path(path).read_bytes())
     package={"status":"candidate; not authorized for deployment","version":"1.0.0",
@@ -111,6 +167,7 @@ def main():
             assert local["revision"]==package["revision"]
             for label,address in unsigned["expectedAddresses"].items():
                 assert local["contracts"][label]["address"].lower()==address.lower(),label
+                assert local["contracts"][label]["runtimeKeccak"].lower()==unsigned["expectedRuntimeKeccak"][label].lower(),label
             assert local["incomeOwner"].lower()==unsigned["incomeOwner"]
             assert local["rateOwner"].lower()==unsigned["rateOwner"]
             for label in CONTRACTS:
