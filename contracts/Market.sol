@@ -11,12 +11,12 @@ import {Payments} from "./Payments.sol";
 import {Spec, Context, Payout} from "./Types.sol";
 import {OrderBook, Order} from "./OrderBook.sol";
 
-interface IScopedMetadata {
+interface IMarketMetadata {
     function uri(address market, uint256 id) external view returns (string memory);
 }
 
-/// @notice Replacement prototype. Native action IDs only; no external NFT orders or privileged modules.
-/// @dev Do not deploy before the scoped-actions qualification gates are satisfied.
+/// @notice Immutable Market for native action IDs. No external NFT orders or privileged modules.
+/// @dev Public deployment requires the release qualification and approval gates.
 contract Market is ERC1155 {
     using OrderBook for OrderBook.Book;
 
@@ -88,7 +88,7 @@ contract Market is ERC1155 {
         if (!isAction[id] && totalSupply[id] != 1) revert UnknownAction();
         if (metadata != address(0) && Bounded.codeMatches(metadata, metadataHash)) {
             (bool ok, string memory rendered) = Bounded.stringQuery(
-                metadata, abi.encodeCall(IScopedMetadata.uri,(address(this),id)), 9_200_000, 65_536, 600_000
+                metadata, abi.encodeCall(IMarketMetadata.uri,(address(this),id)), 9_200_000, 65_536, 600_000
             );
             if (ok) return rendered;
         }
@@ -104,7 +104,7 @@ contract Market is ERC1155 {
         return Action(payable(address(uint160(id))));
     }
     function live(uint256 id) public view returns (bool) {
-        return isAction[id] && totalSupply[id] != 0 && !actionOf(id).expired();
+        return isAction[id] && _hasLiveSupply(id, Action(payable(address(uint160(id)))));
     }
     function busy(uint256 id) external view returns (bool) { return locked[id]; }
     // Predictions bind the actual issuer and the entire spec. Another issuer cannot front-run
@@ -393,7 +393,10 @@ contract Market is ERC1155 {
     }
     function _requireLive(uint256 id) private view returns (Action a) {
         a = actionOf(id);
-        if (totalSupply[id] == 0 || a.expired()) revert Unavailable();
+        if (!_hasLiveSupply(id, a)) revert Unavailable();
+    }
+    function _hasLiveSupply(uint256 id, Action a) private view returns (bool) {
+        return totalSupply[id] != 0 && !a.expired();
     }
     function _balance(uint256 id, address who, uint256 q) private view {
         if (q == 0 || q > balanceOf(who, id)) revert InvalidQuantity();

@@ -66,23 +66,43 @@ contract Action {
         return abi.decode(Clones.fetchCloneArgs(address(this)), (address, uint256, Spec));
     }
     function spec() public view returns (Spec memory s) { (,,s) = _configuration(); }
-    function issuer() public view returns (address who) { (who,,) = _configuration(); }
+    // OpenZeppelin's pinned immutable-argument clone appends the ordinary ABI
+    // encoding after its 45-byte proxy. The outer tuple's 3-word head is fixed;
+    // Spec has its ordinary 19-word ABI head, including the two dynamic offsets.
+    // Read only the required head words, with no alternative encoding or storage.
+    uint256 private constant ARGS_START = 45;
+    uint256 private constant SPEC_START = ARGS_START + 3 * 32;
+    function _head(uint256 offset, uint256 size) private view returns (bytes memory out) {
+        if (address(this) == implementationSelf || address(this).code.length < offset + size)
+            revert Unauthorized();
+        out = new bytes(size);
+        assembly ("memory-safe") { extcodecopy(address(), add(out, 32), offset, size) }
+    }
+    function issuer() public view returns (address) { return abi.decode(_head(ARGS_START, 32), (address)); }
     function commitment() external view returns (bytes32) {
         (address who, uint256 chainId, Spec memory s) = _configuration();
         return keccak256(abi.encode(chainId, market, address(this), who, s));
     }
     function id() public view returns (uint256) { return uint256(uint160(address(this))); }
     function liveSupply() public view returns (uint256) { return ILedger(market).totalSupply(id()); }
-    function expired() public view returns (bool) { Spec memory terms = spec(); return terms.deadline != 0 && block.timestamp >= terms.deadline; }
-    function consumable() external view returns (bool) { return spec().consumable; }
+    function _expired(uint64 deadline) private view returns (bool) {
+        return deadline != 0 && block.timestamp >= deadline;
+    }
+    function expired() public view returns (bool) {
+        return _expired(abi.decode(_head(SPEC_START + 10 * 32, 32), (uint64)));
+    }
+    function consumable() external view returns (bool) {
+        return abi.decode(_head(SPEC_START + 8 * 32, 32), (bool));
+    }
     function maySurrender() external view returns (bool) {
-        Spec memory terms = spec();
-        return terms.cancelable || (terms.deadline != 0 && block.timestamp >= terms.deadline);
+        (bool cancelable, uint64 deadline) = abi.decode(_head(SPEC_START + 9 * 32, 64), (bool, uint64));
+        return cancelable || _expired(deadline);
     }
     function funding(uint256 q) external view returns (uint256 callerValue, uint256 targetValue) {
-        Spec memory terms = spec();
-        if (q == 0 || q > terms.maxUnits) revert InvalidContext();
-        return (q * (terms.valuePerUnit - terms.backingSpentPerUnit), q * terms.valuePerUnit);
+        (uint256 maxUnits,,,,,uint256 spent,uint256 value) =
+            abi.decode(_head(SPEC_START + 7 * 32, 7 * 32), (uint256,bool,bool,uint64,uint256,uint256,uint256));
+        if (q == 0 || q > maxUnits) revert InvalidContext();
+        return (q * (value - spent), q * value);
     }
     function preview(Context calldata c) external view returns (bytes memory) { return _calldata(c, spec()); }
     function _calldata(Context calldata c, Spec memory terms) private view returns (bytes memory) {
@@ -138,7 +158,7 @@ contract Action {
     // For consumable use the ledger has already burned exactly c.units.
     function perform(Context calldata c) external payable onlyMarket returns (bytes32 resultHash) {
         (address who,,Spec memory terms) = _configuration();
-        if ((terms.deadline != 0 && block.timestamp >= terms.deadline) || who == address(0)
+        if (_expired(terms.deadline) || who == address(0)
             || !Bounded.codeMatches(terms.target, terms.targetHash)) revert Unavailable();
         bytes memory data = _calldata(c, terms);
         uint256 callerValue = c.units * (terms.valuePerUnit - terms.backingSpentPerUnit);
