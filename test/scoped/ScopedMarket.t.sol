@@ -5,7 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {ERC2981} from "@openzeppelin/contracts/token/common/ERC2981.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {Action} from "../../contracts/scoped/Action.sol";
 import {Payments} from "../../contracts/scoped/Payments.sol";
 import {FeePolicy} from "../../contracts/scoped/FeePolicy.sol";
@@ -27,7 +27,7 @@ contract ScopedTarget {
     function oversized() external pure {
         assembly { return(0, 4097) }
     }
-    function reenter(ScopedMarket m, uint256 id) external {
+    function reenter(Market m, uint256 id) external {
         // This contract can hold units itself. Same-ID mutation must still be blocked.
         (bool ok,) = address(m).call(abi.encodeCall(m.surrender, (id, 1)));
         require(!ok, "reentry allowed");
@@ -36,13 +36,13 @@ contract ScopedTarget {
 contract ScopedReceiver is ERC1155Holder {
     bool public reject;
     function setReject(bool r) external { reject = r; }
-    function place(ScopedMarket m, uint256 id, uint256 q, uint256 price) external payable {
+    function place(Market m, uint256 id, uint256 q, uint256 price) external payable {
         m.bid{value: msg.value}(id,q,price);
     }
-    function exercise(ScopedMarket m, uint256 id) external returns (uint256) {
+    function exercise(Market m, uint256 id) external returns (uint256) {
         return m.execute(id, 1, address(this), 0);
     }
-    function claim(ScopedMarket m, uint256 id, address to) external { m.claimReceipt(id,to); }
+    function claim(Market m, uint256 id, address to) external { m.claimReceipt(id,to); }
     function onERC1155Received(address, address, uint256, uint256, bytes memory)
         public view override returns (bytes4)
     {
@@ -58,7 +58,7 @@ contract ScopedNFT is ERC721, ERC2981 {
     }
 }
 contract ScopedMarketTest is Test, ERC1155Holder {
-    ScopedMarket m;
+    Market m;
     Payments p;
     ScopedTarget target;
     address alice = makeAddr("alice");
@@ -66,7 +66,7 @@ contract ScopedMarketTest is Test, ERC1155Holder {
     address carol = makeAddr("carol");
     address royalty = makeAddr("royalty");
     function setUp() public {
-        m = new ScopedMarket(address(0));
+        m = new Market(address(0));
         p = m.payments();
         target = new ScopedTarget();
         vm.deal(alice,100 ether); vm.deal(bob,100 ether); vm.deal(carol,100 ether);

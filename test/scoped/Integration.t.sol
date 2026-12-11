@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 import {Test} from "forge-std/Test.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {Action} from "../../contracts/scoped/Action.sol";
 import {Spec,Word,Source} from "../../contracts/scoped/Types.sol";
 import {ReservedMint} from "../../examples/scoped/ReservedMint.sol";
@@ -9,12 +9,12 @@ import {ArtworkPermission} from "../../examples/scoped/ArtworkPermission.sol";
 import {MintBuyer} from "../../examples/scoped/MintBuyer.sol";
 
 contract ScopedIntegrationTest is Test {
-    ScopedMarket m;
+    Market m;
     address alice=makeAddr("issuer");
     address bob=makeAddr("buyer");
     address carol=makeAddr("secondary buyer");
     function setUp() public {
-        m=new ScopedMarket(address(0));
+        m=new Market(address(0));
         vm.deal(alice,100 ether); vm.deal(bob,100 ether); vm.deal(carol,100 ether);
     }
     function mintSpec(ReservedMint t,uint256 supply) private view returns(Spec memory s) {

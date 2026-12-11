@@ -3,7 +3,7 @@ pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {Action} from "../../contracts/scoped/Action.sol";
 import {Payments} from "../../contracts/scoped/Payments.sol";
 import {Spec, Word, Source, Context, IPolicy, Payout} from "../../contracts/scoped/Types.sol";
@@ -14,20 +14,20 @@ contract AdversarialTarget is ERC1155Holder {
     address public caller;
     function run() external payable { ++calls; caller = msg.sender; }
     function fail() external pure { revert("refusal"); }
-    function cross(ScopedMarket m, uint256 id) external { m.surrender(id,1); }
+    function cross(Market m, uint256 id) external { m.surrender(id,1); }
 }
 
 contract ReentryReceiver is ERC1155Holder {
-    ScopedMarket private market;
+    Market private market;
     uint256 private purchased;
     uint256 private other;
     bool private armed;
     bool public sameIdRejected;
     bool public otherCanceled;
-    function post(ScopedMarket m, uint256 id) external payable {
+    function post(Market m, uint256 id) external payable {
         m.bid{value:msg.value}(id,1,msg.value);
     }
-    function buy(ScopedMarket m, uint256 id, uint256 otherId, address seller, uint256 rev)
+    function buy(Market m, uint256 id, uint256 otherId, address seller, uint256 rev)
         external payable
     {
         market = m; purchased = id; other = otherId; armed = true;
@@ -85,7 +85,7 @@ contract HeapHarness {
     function page() external view returns(address[] memory ids,uint256 next) { return book.page(0,64); }
 }
 contract ScopedAdversarialTest is Test, ERC1155Holder {
-    ScopedMarket m;
+    Market m;
     AdversarialTarget t;
     Payments p;
     address alice = makeAddr("alice");
@@ -93,7 +93,7 @@ contract ScopedAdversarialTest is Test, ERC1155Holder {
     address carol = makeAddr("carol");
 
     function setUp() public {
-        m = new ScopedMarket(address(0)); p = m.payments(); t = new AdversarialTarget();
+        m = new Market(address(0)); p = m.payments(); t = new AdversarialTarget();
         vm.deal(alice,100 ether); vm.deal(bob,100 ether); vm.deal(address(this),100 ether);
     }
     function spec(uint256 q) private view returns(Spec memory s) {

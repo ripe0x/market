@@ -6,7 +6,7 @@ import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {ERC2981} from "@openzeppelin/contracts/token/common/ERC2981.sol";
 import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
 import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {FeePolicy} from "../../contracts/scoped/FeePolicy.sol";
 import {NFTPolicy} from "../../contracts/scoped/NFTPolicy.sol";
 import {NFTListings} from "../../contracts/scoped/NFTListings.sol";
@@ -46,11 +46,11 @@ contract RevocableResource {
 contract BackingReceiver is ERC1155Holder {
     RevocableResource immutable resource;
     constructor(RevocableResource t) { resource=t; }
-    function buy(ScopedMarket m,uint256 id,address seller,uint256 rev) external payable {
+    function buy(Market m,uint256 id,address seller,uint256 rev) external payable {
         m.buy{value:msg.value}(id,seller,1,rev,0);
     }
-    function bid(ScopedMarket m,uint256 id) external payable { m.bid{value:msg.value}(id,1,msg.value); }
-    function cancel(ScopedMarket m,uint256 id) external { m.cancelBid(id); }
+    function bid(Market m,uint256 id) external payable { m.bid{value:msg.value}(id,1,msg.value); }
+    function cancel(Market m,uint256 id) external { m.cancelBid(id); }
     function onERC1155Received(address,address,uint256,uint256,bytes memory) public override returns(bytes4) {
         resource.revoke();
         return this.onERC1155Received.selector;
@@ -58,7 +58,7 @@ contract BackingReceiver is ERC1155Holder {
 }
 
 contract ScopedReleaseTest is Test {
-    ScopedMarket m;
+    Market m;
     FeePolicy fee;
     NFTPolicy policy;
     NFTListings helper;
@@ -67,7 +67,7 @@ contract ScopedReleaseTest is Test {
     address bob=makeAddr("buyer");
     address royalty=makeAddr("royalty");
     function setUp() public {
-        m=new ScopedMarket(address(0));
+        m=new Market(address(0));
         fee=new FeePolicy(m,alice,bob,100); fee.initialize();
         policy=new NFTPolicy(m,fee); helper=new NFTListings(policy);
         nft=new ListingNFT(royalty,500);

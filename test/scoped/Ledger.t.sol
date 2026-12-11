@@ -2,14 +2,14 @@
 pragma solidity ^0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {Spec,Word} from "../../contracts/scoped/Types.sol";
 
 contract LedgerTarget { function run() external {} }
 
 /// @dev Inspect real callback context and state, rather than trusting a helper's return value.
 contract LedgerObserver is ERC1155Holder {
-    ScopedMarket immutable market;
+    Market immutable market;
     address public lastOperator;
     address public lastFrom;
     uint256 public lastId;
@@ -20,7 +20,7 @@ contract LedgerObserver is ERC1155Holder {
     bool public observedLocked;
     bool public batch;
     bytes32 public dataHash;
-    constructor(ScopedMarket m) { market=m; }
+    constructor(Market m) { market=m; }
     function buy(uint256 id,address seller,uint256 quantity,uint256 revision) external payable {
         market.buy{value:msg.value}(id,seller,quantity,revision,0);
     }
@@ -47,12 +47,12 @@ contract LedgerObserver is ERC1155Holder {
     }
 }
 contract ScopedLedgerTest is Test {
-    ScopedMarket m;
+    Market m;
     LedgerTarget t;
     address alice=makeAddr("issuer");
     address bob=makeAddr("operator");
     function setUp() public {
-        m=new ScopedMarket(address(0)); t=new LedgerTarget();
+        m=new Market(address(0)); t=new LedgerTarget();
         vm.deal(address(this),10 ether);
     }
     function spec() private view returns(Spec memory s) {

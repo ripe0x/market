@@ -3,7 +3,7 @@ pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {StdInvariant} from "forge-std/StdInvariant.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {Payments} from "../../contracts/scoped/Payments.sol";
 import {Spec,Word,Source} from "../../contracts/scoped/Types.sol";
 import {Order} from "../../contracts/scoped/OrderBook.sol";
@@ -16,7 +16,7 @@ contract AccountingTarget {
 /// @dev Models only known actors, no production code reused for arithmetic or order priority.
 /// Handler calls are valid by construction; any unexpected revert is a failure.
 contract ScopedSequence is Test {
-    ScopedMarket immutable m;
+    Market immutable m;
     Payments immutable p;
     AccountingTarget immutable t;
     uint256[2] public ids;
@@ -32,7 +32,7 @@ contract ScopedSequence is Test {
     uint256 private targetValue;
     uint256 private targetUnits;
 
-    constructor(ScopedMarket m_,AccountingTarget t_,uint256[2] memory ids_,address[3] memory actors_) {
+    constructor(Market m_,AccountingTarget t_,uint256[2] memory ids_,address[3] memory actors_) {
         m=m_; p=m_.payments(); t=t_; ids=ids_; actors=actors_;
         units[ids[0]][actors[0]]=20; supply[ids[0]]=20;
         units[ids[1]][actors[0]]=10; supply[ids[1]]=10;
@@ -151,7 +151,7 @@ contract ScopedSequence is Test {
 contract ScopedInvariantTest is StdInvariant,Test {
     ScopedSequence private handler;
     function setUp() public {
-        ScopedMarket m=new ScopedMarket(address(0));
+        Market m=new Market(address(0));
         AccountingTarget t=new AccountingTarget();
         address[3] memory actors=[makeAddr("one"),makeAddr("two"),makeAddr("three")];
         for(uint256 i;i<3;++i) vm.deal(actors[i],100 ether);

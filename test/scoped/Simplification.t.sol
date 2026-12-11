@@ -4,7 +4,7 @@ import {Test} from "forge-std/Test.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {ERC2981} from "@openzeppelin/contracts/token/common/ERC2981.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {Action} from "../../contracts/scoped/Action.sol";
 import {Payments} from "../../contracts/scoped/Payments.sol";
 import {FeePolicy} from "../../contracts/scoped/FeePolicy.sol";
@@ -47,13 +47,13 @@ contract OrdinaryResource {
 }
 contract RefusesETH { receive() external payable { revert("refuses ETH"); } }
 contract ScopedSimplificationTest is Test {
-    ScopedMarket m;
+    Market m;
     ComparisonTarget target;
     address alice=makeAddr("comparison issuer");
     address bob=makeAddr("comparison buyer");
     address royalty=makeAddr("comparison royalty");
     function setUp() public {
-        m=new ScopedMarket(address(0)); target=new ComparisonTarget();
+        m=new Market(address(0)); target=new ComparisonTarget();
         vm.deal(alice,100 ether); vm.deal(bob,100 ether);
     }
     function spec(uint256 q) private view returns(Spec memory s) {

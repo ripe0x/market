@@ -3,7 +3,7 @@ pragma solidity ^0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {Payments} from "../../contracts/scoped/Payments.sol";
 import {Action} from "../../contracts/scoped/Action.sol";
 import {Spec,Source,Word,Context,Payout} from "../../contracts/scoped/Types.sol";
@@ -36,13 +36,13 @@ contract OverpayPolicy {
 }
 contract NoopTarget { function invoke() external {} }
 contract ScopedIsolationTest is Test {
-    ScopedMarket m;
+    Market m;
     NoopTarget target;
     address alice=makeAddr("holder");
     address bob=makeAddr("attacker");
     address carol=makeAddr("buyer");
     function setUp() public {
-        m=new ScopedMarket(address(0)); target=new NoopTarget();
+        m=new Market(address(0)); target=new NoopTarget();
         vm.deal(alice,100 ether); vm.deal(bob,100 ether); vm.deal(carol,100 ether);
     }
     function spec(address t,bytes4 selector,uint256 q) private view returns(Spec memory s) {

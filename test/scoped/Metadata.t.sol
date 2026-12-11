@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {ScopedMetadata} from "../../contracts/scoped/ScopedMetadata.sol";
 import {Spec,Word} from "../../contracts/scoped/Types.sol";
 import {RepriseRenderer} from "../../periphery/RepriseRenderer.sol";
@@ -15,7 +15,7 @@ contract BrokenMetadata {
 }
 contract ScopedMetadataTest is Test {
     address alice=makeAddr("collector");
-    function create(ScopedMarket m,MetadataTarget target,uint256 q) private returns(uint256 id) {
+    function create(Market m,MetadataTarget target,uint256 q) private returns(uint256 id) {
         Spec memory s;
         s.target=address(target); s.targetHash=s.target.codehash; s.selector=target.run.selector;
         s.words=new Word[](0); s.supply=q; s.maxUnits=q; s.consumable=true;
@@ -26,7 +26,7 @@ contract ScopedMetadataTest is Test {
         RepriseRenderer art=new RepriseRenderer();
         ScopedMetadata md=new ScopedMetadata(address(art));
         uint256 before=gasleft();
-        ScopedMarket m=new ScopedMarket(address(md));
+        Market m=new Market(address(md));
         uint256 used=before-gasleft();
         emit log_named_uint("Market construction gas (test measurement)",used);
         assertLt(used,16_777_216);
@@ -45,7 +45,7 @@ contract ScopedMetadataTest is Test {
     }
     function testMalformedRendererFallbackAndEconomicIndependence() public {
         BrokenMetadata bad=new BrokenMetadata();
-        ScopedMarket m=new ScopedMarket(address(bad));
+        Market m=new Market(address(bad));
         MetadataTarget target=new MetadataTarget();
         uint256 id=create(m,target,1);
         assertEq(m.uri(id),m.defaultURI(id));
