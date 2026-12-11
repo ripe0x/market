@@ -1,7 +1,7 @@
 """Independent signed-local receipt and immutable-binding readback. No public RPC or signing."""
 import json, subprocess, sys
 from pathlib import Path
-rpc, path = sys.argv[1:]
+rpc, path, artifact_dir = sys.argv[1:]
 assert rpc == "http://127.0.0.1:18545"
 def cast(*args):
     return subprocess.check_output(["cast", *args, "--rpc-url", rpc], text=True).strip()
@@ -75,8 +75,14 @@ for label, address in {**created,"Payments":payments,"Action":implementation,"In
         expected=bytes.fromhex("363d3d373d3d3d363d73"+implementation[2:]+"5af43d82803e903d91602b57fd5bf3")
         assert actual==expected, label
     else:
-        artifact=json.loads((Path("out")/(label+".sol")/(label+".json")).read_text())
+        artifact=json.loads((Path(artifact_dir)/(label+".sol")/(label+".json")).read_text())
         compiled=artifact["deployedBytecode"]
+        if label in created:
+            idx=next(i for i,name in names.items() if name==label)
+            tx=txs[idx]["transaction"]
+            init=bytes.fromhex((tx.get("input") or tx.get("data")).removeprefix("0x"))
+            creation=bytes.fromhex(artifact["bytecode"]["object"].removeprefix("0x"))
+            assert init.startswith(creation), ("creation bytecode mismatch",label,len(creation),len(init))
         expected=bytearray.fromhex(compiled["object"].removeprefix("0x"))
         assert len(expected)==size, (label,len(expected),size)
         # Bindings were read from live getters above. Compare every other byte exactly.
@@ -85,5 +91,15 @@ for label, address in {**created,"Payments":payments,"Action":implementation,"In
                 start=ref["start"]; end=start+ref["length"]
                 expected[start:end]=actual[start:end]
         assert bytes(expected)==actual, ("runtime mismatch",label)
+    if label in ("Action","Payments","ScopedMarket"):
+        # Exclude Solidity CBOR trailer and skip PUSH immediate bytes, not arbitrary byte matches.
+        metadata_length=int.from_bytes(actual[-2:],"big")
+        assert metadata_length+2 < len(actual)
+        executable=actual[:len(actual)-metadata_length-2]
+        pos=0
+        while pos<len(executable):
+            opcode=executable[pos]
+            assert opcode not in (0xf2,0xf4,0xff), ("unexpected privileged opcode",label,pos,hex(opcode))
+            pos+=1+(opcode-0x5f if 0x60<=opcode<=0x7f else 0)
     print("PASS runtime",label,address,size,"bytes")
 print("PASS six signed local transactions; fixed bindings and initial role ownership")
