@@ -122,6 +122,8 @@ jobs:
         with:
           version: v1.10.1
       - name: Symbolically verify actual Payments transition properties
+        env:
+          FOUNDRY_DYNAMIC_TEST_LINKING: "false"
         run: |
           set -euo pipefail
           mkdir -p symbolic-evidence
