@@ -1,5 +1,7 @@
 # Scoped Market: implementation and qualification record
 
+**Latest pre-audit qualification:** [RELEASE-PREP.md](RELEASE-PREP.md), exact tested revision `cfde65932ae619f14de24b7d9427c848df5fbe60`, successful run 15. See [API](API.md), [independent review instructions](AUDIT.md) and [artifact hashes](qualification-run15.json). The remainder of this file is the historical run-8 prototype record; later fixes, tests and limits are in the new qualification record.
+
 ## Verdict, December 10–11, 2026
 
 **The replacement prototype is implemented, published, and passes its eighth qualification run. It is not yet a publicly deployable or independently audited release.**

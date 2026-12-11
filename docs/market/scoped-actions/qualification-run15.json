@@ -1,0 +1,77 @@
+{
+  "revision": "cfde65932ae619f14de24b7d9427c848df5fbe60",
+  "run": 48698899809,
+  "prototypeArtifactSha256": "486a2906e769d5466b14edb7e87d641f0cec8de79aa1ee990ab7b04d2bc2727f",
+  "chainId": 31337,
+  "disposableLocalChainOnly": true,
+  "contracts": {
+    "RepriseRenderer": {
+      "runtimeBytes": 18292,
+      "runtimeKeccak": "0x5bbf6fceb865b5a6284ced772ad5833f055ae62034448c4ee251ac2c1b57dcf0",
+      "abiSha256": "7844af0101ff181fa2ba5f2f29739dac5ead25badfcf7654cb091dcb1f854e03",
+      "creationSha256": "da0d635f62e7309bfcb3df2b68ec442f7df0d22cef433de44cbb8eaa94a8b725"
+    },
+    "ScopedMetadata": {
+      "runtimeBytes": 5250,
+      "runtimeKeccak": "0x72db103367d6e5cf0205a543f7545beb93024861ef3c354a814bec5129812d59",
+      "abiSha256": "fda36c19a50486d4d88739fd28dad730daacaedcf76f8b1b8158255b8a378c11",
+      "creationSha256": "53959be961d8ba4e5321a1e68ce7d010faefb231a7fcba191f82aeb36e0ba9e0"
+    },
+    "ScopedMarket": {
+      "runtimeBytes": 22423,
+      "runtimeKeccak": "0xf0c1c1f655e9af2c66e600fb3826adb0cb83b974184db6c1c998c35ec38298c7",
+      "abiSha256": "15f0cc7877c41ba96796f05a8363e80e8bc9a9b5ed980143e703fa1edacbdf79",
+      "creationSha256": "2e7b667bbc1be2488014695507f891bbaebd125f18973b6872b6b5e59d17a3c4"
+    },
+    "FeePolicy": {
+      "runtimeBytes": 2488,
+      "runtimeKeccak": "0xdfce79b96e5affb01e87419a8a79b42c6b0180d07058cddb0c131a1ae7b162ab",
+      "abiSha256": "e57091b07b1d515091e08cf27c664d26341df6a4531d8f3a2c644902a897f4aa",
+      "creationSha256": "1d88dd5e7898e6d374757bdb295b9c504a662e5e16bbadc2a8dbbf43c8b71cfd"
+    },
+    "NFTPolicy": {
+      "runtimeBytes": 5354,
+      "runtimeKeccak": "0x87a66a9f332bdcbea5776ae1a8a7079803eab9264aaea5f578b5b476e1848fac",
+      "abiSha256": "fa284cd382dd500c8aced25f016c3ec27c9b351ba940413db7bff4a8fa08728c",
+      "creationSha256": "565991ca46ed67d19d402a40fee29a9b63b3d7eccbd61e4d720e1d0085bf2a8c"
+    },
+    "NFTListings": {
+      "runtimeBytes": 2745,
+      "runtimeKeccak": "0x0c464f8dcdad4765a3faceec70df0659937307287374376853603751e0b5448d",
+      "abiSha256": "31448558b487cefa46f4f79b337860627d4dca8750f249c0348b1d918ff3954f",
+      "creationSha256": "7b3d148986c5d8c363fe70d1692419c20ad32b4c544bc9f5d8d4cd0d077573f2"
+    },
+    "Payments": {
+      "runtimeBytes": 1038,
+      "runtimeKeccak": "0x4114c7bc248257ebaad0d636cce4a214a37c83464119e911578acd66772cd103",
+      "abiSha256": "1a9efafa905d42a077153014d0e8f9c3ec72af795063fd561575dc10d9153056",
+      "creationSha256": "c8a56795dd9c13e4323a886a2c4abeb9ff8bb0f7908e719034f538718a15f991"
+    },
+    "Action": {
+      "runtimeBytes": 9668,
+      "runtimeKeccak": "0xa8a844ecd44dfe574f271a17ac9da97214f2e049415fecdc86defcda943098df",
+      "abiSha256": "51d4bba3da4bcd849ec2ffc0a912a25f565e7f863a15dbbe79cf4087505dea71",
+      "creationSha256": "cae485b9960dd82fd838f87c6ab817a9c9f4fa74545ee53d329c536a1e92e656"
+    },
+    "Income": {
+      "runtimeBytes": 45,
+      "runtimeKeccak": "0xeacdc1fe44614bd78225b364ed7a43c3ca0bf8587e7d95cdfe90951d21ec8eea"
+    },
+    "Rate": {
+      "runtimeBytes": 45,
+      "runtimeKeccak": "0xeacdc1fe44614bd78225b364ed7a43c3ca0bf8587e7d95cdfe90951d21ec8eea"
+    }
+  },
+  "signedDeployment": {
+    "count": 7,
+    "maxGasUsed": 7339558,
+    "maxGasLimit": 9541425,
+    "totalGasUsed": 16042462
+  },
+  "signedLifecycle": {
+    "count": 14,
+    "maxGasUsed": 948389,
+    "maxGasLimit": 3002300,
+    "totalGasUsed": 4686372
+  }
+}
