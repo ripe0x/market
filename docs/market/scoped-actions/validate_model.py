@@ -83,7 +83,10 @@ def heap_test():
         i=rng.randrange(128);op=rng.randrange(4);before={k:v for k,v in b.orders.items() if k!=i}
         if op==0 and i not in b.orders:b.post(i,rng.randrange(1,100),rng.randrange(1,21))
         elif op==1 and i in b.orders:b.cancel(i)
-        elif op==2 and i in b.orders:b.fill(i,rng.randrange(1,b.orders[i][1]+1),128)
+        elif op==2 and i in b.orders:
+            order_id=b.orders[i][2]
+            b.fill(i,rng.randrange(1,b.orders[i][1]+1),128)
+            if i in b.orders:assert b.orders[i][2]==order_id
         elif op==3:b.withdraw(i)
         assert before=={k:v for k,v in b.orders.items() if k!=i},'unrelated order mutated'
         b.check()
@@ -167,9 +170,9 @@ def template_test():
     return n,3
 
 # Cross-account vault: allocated payments move to a separate liability ledger.
-# Moving an Income account's credits requires that account's authority; a sale
-# changes the controller, not the vault beneficiary. Rejected withdrawals are
-# atomic no-ops in this abstraction, not a test of callback behavior.
+# Income is an ordinary exact withdrawal. Controller changes do not move credit.
+# Only the current holder can cause the Income account to authorize its debit.
+# Rejected withdrawals are atomic no-ops in this abstraction.
 def vault_test():
     rng=random.Random(20261210);credits=defaultdict(int);bid_escrow=[0]*16;backing=[0]*16
     deposits=withdrawn=spent=0;income=100;controller=0;n=100000
@@ -186,18 +189,65 @@ def vault_test():
         elif op==7:controller=i
         elif op==8:
             prior=dict(credits)
-            if i==controller:
-                balance=credits.pop(income,0);credits[j]+=balance
-                assert all(credits.get(k,0)==v for k,v in prior.items() if k not in (income,j))
+            if i==controller and prior.get(income,0)>=amt:
+                credits[income]-=amt;withdrawn+=amt
+                assert all(credits.get(k,0)==v for k,v in prior.items() if k!=income)
             else:assert prior==dict(credits)
         assert deposits==sum(bid_escrow)+sum(backing)+sum(credits.values())+withdrawn+spent
         assert min(*bid_escrow,*backing,*credits.values(),0)>=0
     return n
+
+# Small exhaustive model of the two-operation vault. A successful withdrawal
+# debits before the recipient callback; a failed callback restores the enclosing
+# operation, including nested operations. Account identity is an explicit input,
+# never a caller-selected debit account. This is an arithmetic model, not EVM proof.
+def vault_callbacks():
+    cases=0
+    def check(state):
+        cash,total,credits=state
+        assert total==sum(credits)
+        assert cash>=total and min(cash,total,*credits)>=0
+    def deposit(state,recipient,amount):
+        cash,total,credits=state
+        cc=list(credits);cc[recipient]+=amount
+        out=(cash+amount,total+amount,tuple(cc));check(out);return out
+    def debit(state,caller,amount):
+        cash,total,credits=state
+        if amount>credits[caller]:return None
+        cc=list(credits);cc[caller]-=amount
+        out=(cash-amount,total-amount,tuple(cc));check(out)
+        assert all(out[2][i]==credits[i] for i in range(2) if i!=caller)
+        return out
+    for a in range(4):
+        for b in range(4):
+            for forced in range(3):
+                start=(a+b+forced,a+b,(a,b));check(start)
+                for caller in range(2):
+                    for amt in range(5):
+                        out=debit(start,caller,amt)
+                        for receiver in range(2):
+                            for nested_amt in range(5):
+                                for donate in range(3):
+                                    for accepts in (False,True):
+                                        cases+=1
+                                        if out is None:
+                                            final=start
+                                        else:
+                                            # Receiver is the actual caller of nested vault operations.
+                                            changed=deposit(out,receiver,donate)
+                                            nested=debit(changed,receiver,nested_amt)
+                                            callback=changed if nested is None else nested
+                                            final=callback if accepts else start
+                                        check(final)
+                                        assert final[0]-final[1]==forced
+                                        if out is None or not accepts:assert final==start
+    return cases
 
 if __name__=='__main__':
     states,edges=exhaustive();print(f'PASS bounded bid/credit state exploration: {states:,} states, {edges:,} transitions (depth 7)')
     print(f'PASS indexed bid heap vs independent sorted reference: {heap_test():,} attempted operations; unrelated orders unchanged')
     n,r=rights_test();print(f'PASS reserve/accounting model: {n:,} attempted operations, {r:,} rejected uses unchanged')
     n,r=template_test();print(f'PASS byte construction model: {n:,} generated NFT invocations, {r} invalid scalar cases rejected')
-    print(f'PASS cross-account payment segregation: {vault_test():,} attempted operations, including Income control transfers')
+    print(f'PASS cross-account payment segregation: {vault_test():,} attempted operations, including exact Income withdrawals and control transfers')
+    print(f'PASS bounded vault debit/deposit/receiver rollback model: {vault_callbacks():,} cases')
     print('Scope: abstract arithmetic, order bookkeeping, byte construction; no EVM, deployment, receiver, gas, or external target behavior tested.')
