@@ -9,6 +9,8 @@ Market handles ownership and native exchange. Action handles the committed opera
 - [Current specification and API](docs/market/API.md)
 - [Approved decisions](docs/market/DECISIONS.md)
 - [Qualification status](docs/market/STATUS.md)
+- [Completion checklist and evidence](docs/market/COMPLETION.md)
+- [Native client integration](docs/market/INTEGRATION.md)
 - [Release and deployment gates](docs/market/DEPLOYMENT.md)
 - [Independent review](docs/market/AUDIT.md)
 - [Historical reconciliation](docs/market/scoped-actions/DECISION-RECONCILIATION.md)

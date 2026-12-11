@@ -24,4 +24,4 @@ The API reference documents the precise fee snapshot and policy semantics. The r
 
 ## Application handoff
 
-The production frontend must adopt the exported ABI and these semantics, show clear seller/issuer responsibilities, and run end-to-end integration against the approved deployment. The branch does not contain that frontend, so its UI implementation is not a completed task here.
+The production frontend must adopt the exported ABI and these semantics, show clear seller/issuer responsibilities, and run end-to-end integration against the approved deployment. The native read-only inspector and exact transaction simulation are implemented in the separate market-client review branch at 3ac856fdefe020078d6baae66b34eef298442c25. ABI, TypeScript and actual private-deployment simulation checks passed. The existing complete web trading flows and indexer still target the historical API and require migration before launch. No live frontend deployment was performed.
