@@ -5,7 +5,7 @@ import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
-import {ScopedMarket} from "./ScopedMarket.sol";
+import {Market} from "./Market.sol";
 import {Action} from "./Action.sol";
 import {FeePolicy} from "./FeePolicy.sol";
 import {Bounded} from "./Bounded.sol";
@@ -14,12 +14,12 @@ import {Spec, Source, Context, Payout, IPolicy} from "./Types.sol";
 /// @notice Read-only canonical NFT delivery policy. It never moves an NFT or grants approvals.
 /// The operation itself is exactly the same native Action executor as Income, Rate and mints.
 contract NFTPolicy is IPolicy {
-    ScopedMarket public immutable market;
+    Market public immutable market;
     FeePolicy public immutable feePolicy;
     address public immutable income;
     error InvalidCommitment();
     error InvalidRoyalty();
-    constructor(ScopedMarket m, FeePolicy f) {
+    constructor(Market m, FeePolicy f) {
         if (address(f.market()) != address(m) || !f.initialized()) revert InvalidCommitment();
         market = m;
         feePolicy = f;

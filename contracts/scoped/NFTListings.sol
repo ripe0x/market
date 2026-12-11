@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
-import {ScopedMarket} from "./ScopedMarket.sol";
+import {Market} from "./Market.sol";
 import {NFTPolicy} from "./NFTPolicy.sol";
 import {Spec, Word, Source} from "./Types.sol";
 import {Bounded} from "./Bounded.sol";
@@ -10,7 +10,7 @@ import {Bounded} from "./Bounded.sol";
 /// generic calls or blanket approval requirement. Only the actual NFT owner can list.
 /// Issuer is this helper; holder, proceeds recipient and fixed surplus recipient are caller.
 contract NFTListings {
-    ScopedMarket public immutable market;
+    Market public immutable market;
     NFTPolicy public immutable policy;
     bool private entered;
     error Unavailable();

@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {Action} from "../../contracts/scoped/Action.sol";
 import {Spec, Source, Context, IPolicy, Payout} from "../../contracts/scoped/Types.sol";
 
 /// @notice A reusable permission implemented by the external resource, without a Market module.
 contract ArtworkPermission is IPolicy {
-    ScopedMarket public immutable market;
+    Market public immutable market;
     address public immutable artist;
     mapping(bytes32 => uint256) public actionForArtwork;
     mapping(bytes32 => uint256) public valueOf;
     mapping(bytes32 => address) public lastHolder;
     error Unauthorized();
 
-    constructor(ScopedMarket m,address a) { market=m; artist=a; }
+    constructor(Market m,address a) { market=m; artist=a; }
     function validate(address account) external view returns(bool) {
         uint256 id=uint256(uint160(account));
         if(!market.isAction(id)) return false;

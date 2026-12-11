@@ -2,14 +2,14 @@
 pragma solidity ^0.8.30;
 
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {Action} from "../../contracts/scoped/Action.sol";
 import {Spec, Source, Context, IPolicy, Payout} from "../../contracts/scoped/Types.sol";
 
 /// @notice Example external application. The Market kernel knows nothing about minting.
 /// One discoverable primary grant at a time, and permissionless reconciliation of unused capacity.
 contract ReservedMint is ERC721, IPolicy {
-    ScopedMarket public immutable market;
+    Market public immutable market;
     address public immutable issuer;
     uint256 public immutable cap;
     uint256 public immutable price;
@@ -22,7 +22,7 @@ contract ReservedMint is ERC721, IPolicy {
     error Unauthorized();
     error InvalidUse();
 
-    constructor(ScopedMarket m,address issuer_,uint256 cap_,uint256 price_) ERC721("Reserved Mint Example","RME") {
+    constructor(Market m,address issuer_,uint256 cap_,uint256 price_) ERC721("Reserved Mint Example","RME") {
         market=m; issuer=issuer_; cap=cap_; price=price_;
     }
     function validate(address account) external view returns(bool) {

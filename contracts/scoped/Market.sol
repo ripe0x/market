@@ -17,7 +17,7 @@ interface IScopedMetadata {
 
 /// @notice Replacement prototype. Native action IDs only; no external NFT orders or privileged modules.
 /// @dev Do not deploy before the scoped-actions qualification gates are satisfied.
-contract ScopedMarket is ERC1155 {
+contract Market is ERC1155 {
     using OrderBook for OrderBook.Book;
 
     Payments public immutable payments;

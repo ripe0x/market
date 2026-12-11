@@ -3,7 +3,7 @@ pragma solidity ^0.8.30;
 
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
-import {ScopedMarket} from "./ScopedMarket.sol";
+import {Market} from "./Market.sol";
 import {Action} from "./Action.sol";
 import {Bounded} from "./Bounded.sol";
 import {IAddressArtwork} from "../metadata/IAddressArtwork.sol";
@@ -19,18 +19,18 @@ contract ScopedMetadata {
         if (!Bounded.codeMatches(artwork_,artwork_.codehash)) revert InvalidArtwork();
         artwork=artwork_; artworkHash=artwork_.codehash;
     }
-    function sourceAction(ScopedMarket m,uint256 id) public view returns(uint256 source) {
+    function sourceAction(Market m,uint256 id) public view returns(uint256 source) {
         if(m.isAction(id)) return id;
         (source,,,,)=m.receipts(id);
         if(source==0 || m.totalSupply(id)!=1) revert InvalidToken();
     }
-    function artAddress(ScopedMarket m,uint256 id) public view returns(address) {
+    function artAddress(Market m,uint256 id) public view returns(address) {
         uint256 source=sourceAction(m,id);
         if(source==id || m.actionOf(source).spec().supply==1) return address(uint160(source));
         return address(uint160(uint256(keccak256(abi.encode("MARKET_USE_ART",source,id)))));
     }
     function uri(address market_,uint256 id) external view returns(string memory) {
-        ScopedMarket m=ScopedMarket(market_);
+        Market m=Market(market_);
         uint256 source=sourceAction(m,id);
         Action a=m.actionOf(source);
         if(!Bounded.codeMatches(artwork,artworkHash)) revert InvalidArtwork();

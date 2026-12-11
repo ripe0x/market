@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {Action} from "../../contracts/scoped/Action.sol";
 import {Order} from "../../contracts/scoped/OrderBook.sol";
 import {Spec,Source} from "../../contracts/scoped/Types.sol";
@@ -12,7 +12,7 @@ import {ReservedMint} from "./ReservedMint.sol";
 contract MintBuyer is ERC1155Holder {
     error Unavailable();
     mapping(address market => mapping(uint256 receiptId => address)) public receiptOwner;
-    function claimReceipt(ScopedMarket m,uint256 receiptId,address recipient) external {
+    function claimReceipt(Market m,uint256 receiptId,address recipient) external {
         if(receiptOwner[address(m)][receiptId]!=msg.sender) revert Unavailable();
         delete receiptOwner[address(m)][receiptId];
         m.claimReceipt(receiptId,recipient);
@@ -20,7 +20,7 @@ contract MintBuyer is ERC1155Holder {
     function acquire(ReservedMint target,uint256 q,uint256 maxGross,address beneficiary)
         external payable returns(uint256 receiptId)
     {
-        ScopedMarket m=target.market();
+        Market m=target.market();
         uint256 id=target.primaryAction();
         if(!m.live(id)) revert Unavailable();
         Action a=m.actionOf(id);

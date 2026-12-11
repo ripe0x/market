@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {ScopedMarket} from "./ScopedMarket.sol";
+import {Market} from "./Market.sol";
 import {Payments} from "./Payments.sol";
 import {Spec, Word, Source} from "./Types.sol";
 
 /// @notice Application, not a privileged execution module. Both roles are ordinary scoped actions.
 contract FeePolicy {
     uint16 public constant MAX_RATE = 100;
-    ScopedMarket public immutable market;
+    Market public immutable market;
     address public immutable incomeOwner;
     address public immutable rateOwner;
     uint16 public rate;
@@ -22,7 +22,7 @@ contract FeePolicy {
     event Initialized(uint256 incomeId, uint256 rateId);
     event RateChanged(uint16 rate);
 
-    constructor(ScopedMarket m, address income, address rateHolder, uint16 initialRate) {
+    constructor(Market m, address income, address rateHolder, uint16 initialRate) {
         if (initialRate > MAX_RATE) revert InvalidRate();
         if (income == address(0) || rateHolder == address(0)) revert Unauthorized();
         market = m;
