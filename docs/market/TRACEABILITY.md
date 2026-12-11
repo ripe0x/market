@@ -1,5 +1,7 @@
 # Source traceability follow-up
 
+> Follow-up: the subsequent implementation changes and exact qualification are recorded in [FOLLOWUP.md](FOLLOWUP.md). The record below remains source-bound historical evidence.
+
 Reviewed head: 059cc784eb8fcce5a8faac54a9397608a25a7af5. Exact previously qualified source: 56671831b470329ab517a915d4695ae13d8bd584. This follow-up is a check against the accessible discussion, the complete 43-entry earlier decision reconciliation and its historical owner requirements, not a literal verified transcript of every message in the entire original conversation. Earlier missing portions were recovered as substantive decision summaries, not a full verbatim transcript. It does not establish a new audit or run new tests.
 
 All ten active implementation source files and the three reference application sources were read. The table maps each earlier decision ID to actual source and relevant named test locations. Test references are evidence for the covered scenario, not proof of the full proposition. Run 97's job conclusions and logs were rechecked. No material source changes since that qualified revision were identified.

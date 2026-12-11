@@ -1,5 +1,7 @@
 # Market 1.0.0 internal completion record
 
+> Follow-up: the subsequent implementation changes and exact qualification are recorded in [FOLLOWUP.md](FOLLOWUP.md). The record below remains source-bound historical evidence.
+
 **Qualified canonical candidate:** `56671831b470329ab517a915d4695ae13d8bd584`  
 **Complete successful qualification:** [run 97](https://github.com/ripe0x/market/actions/runs/48814731996)  
 **Date:** December 11, 2026
