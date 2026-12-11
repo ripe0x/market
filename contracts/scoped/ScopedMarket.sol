@@ -3,6 +3,7 @@ pragma solidity ^0.8.30;
 
 import {ERC1155} from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
 import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
+import {ERC1155Utils} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Utils.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
@@ -44,16 +45,6 @@ contract ScopedMarket is ERC1155 {
         bool claimed;
     }
     mapping(uint256 => Receipt) public receipts;
-    // One exact internal ledger update. Consumed BEFORE any ERC1155 receiver callback.
-    struct Transition {
-        uint256 id;
-        address from;
-        address to;
-        uint256 quantity;
-        bool keepAsk;
-    }
-    Transition private pending;
-
     error UnknownAction();
     error Unavailable();
     error InvalidQuantity();
@@ -380,37 +371,40 @@ contract ScopedMarket is ERC1155 {
         emit ReceiptClaimed(id, recipient);
     }
 
+    // Native movements are private, reachable only from authenticated, per-ID locked
+    // lifecycle and settlement operations. Direct ERC1155 transfers use _update below.
+    // No persistent or transient bypass flag, pending transition or external mover.
     function _move(uint256 id, address from, address to, uint256 q, bool keepAsk) private {
-        if (!locked[id] || pending.quantity != 0 || q == 0) revert InvalidTransition();
-        pending = Transition(id, from, to, q, keepAsk);
-        if (from == address(0)) _mint(to, id, q, "");
-        else if (to == address(0)) _burn(from, id, q);
-        else _safeTransferFrom(from, to, id, q, "");
-        if (pending.quantity != 0) revert InvalidTransition();
-    }
-    function _update(address from, address to, uint256[] memory ids, uint256[] memory amounts) internal override {
-        if (ids.length != amounts.length) revert InvalidTransition();
-        Transition memory t = pending;
-        bool internalMove = t.quantity != 0;
-        if (internalMove) {
-            if (ids.length != 1 || ids[0] != t.id || amounts[0] != t.quantity || from != t.from || to != t.to
-                || !locked[t.id]) revert InvalidTransition();
-            delete pending; // receiver hooks run only after this function returns
-        } else if (from == address(0) || to == address(0)) revert InvalidTransition();
+        if (!locked[id] || q == 0 || (from == address(0) && to == address(0))) revert InvalidTransition();
+        if (!isAction[id] && !receipts[id].claimed) revert UnknownAction();
         if (to != address(0)) _party(to);
+        uint256[] memory ids = new uint256[](1);
+        uint256[] memory amounts = new uint256[](1);
+        ids[0] = id; amounts[0] = q;
+        // The pinned ERC1155 balance/event update contains no external interactions.
+        super._update(from, to, ids, amounts);
+        if (from == address(0)) totalSupply[id] += q;
+        else {
+            if (to == address(0)) totalSupply[id] -= q;
+            if (isAction[id] && !keepAsk) _removeAsk(id, from);
+        }
+        // Supply, balances and orders are coherent before the standard receiver hook.
+        if (to != address(0)) ERC1155Utils.checkOnERC1155Received(_msgSender(), from, to, id, q, "");
+    }
+
+    // Only ordinary holder/operator transfers arrive here; the inherited
+    // _updateWithAcceptanceCheck performs the standard single or batch receiver hook.
+    function _update(address from, address to, uint256[] memory ids, uint256[] memory amounts) internal override {
+        if (ids.length != amounts.length || from == address(0) || to == address(0)) revert InvalidTransition();
+        _party(to);
         for (uint256 i; i < ids.length; ++i) {
             uint256 id = ids[i];
-            if (!internalMove && locked[id]) revert Busy();
+            if (locked[id]) revert Busy();
             if (!isAction[id] && !receipts[id].claimed) revert UnknownAction();
         }
         super._update(from, to, ids, amounts);
         for (uint256 i; i < ids.length; ++i) {
-            uint256 q = amounts[i];
-            if (q == 0) continue;
-            uint256 id = ids[i];
-            if (from == address(0)) totalSupply[id] += q;
-            else if (to == address(0)) totalSupply[id] -= q;
-            if (from != address(0) && isAction[id] && !(internalMove && t.keepAsk)) _removeAsk(id, from);
+            if (amounts[i] != 0 && isAction[ids[i]]) _removeAsk(ids[i], from);
         }
     }
     function _removeAsk(uint256 id, address seller) private {
