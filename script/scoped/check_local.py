@@ -1,5 +1,6 @@
 """Independent signed-local receipt and immutable-binding readback. No public RPC or signing."""
 import json, subprocess, sys
+from pathlib import Path
 rpc, path = sys.argv[1:]
 assert rpc == "http://127.0.0.1:18545"
 def cast(*args):
@@ -15,7 +16,15 @@ for receipt in receipts:
     assert number(receipt["status"]) == 1
     assert number(receipt["gasUsed"]) <= 16_777_216
     print("PASS signed receipt", receipt["transactionHash"], "gas", number(receipt["gasUsed"]))
-created = {x["contractName"]: x["contractAddress"] for x in txs if x["transactionType"] == "CREATE"}
+# Use ordered actual CREATE receipts, not optional Foundry contract-name annotations.
+names = {0:"RepriseRenderer",1:"ScopedMetadata",2:"ScopedMarket",3:"FeePolicy",5:"NFTPolicy"}
+created = {}
+for i, name in names.items():
+    assert txs[i]["transactionType"] == "CREATE"
+    address = receipts[i].get("contractAddress") or txs[i].get("contractAddress")
+    assert address and int(address,16)!=0
+    created[name] = address
+assert txs[4]["transactionType"] == "CALL"
 def raw(addr, sig, *args):
     return cast("call", addr, sig, *args)
 def u(addr,sig,*args):
@@ -33,6 +42,8 @@ payments=addr(m,"payments()")
 implementation=addr(m,"implementation()")
 eq(addr(m,"metadata()"),md)
 eq(addr(md,"artwork()"),art)
+assert raw(m,"metadataHash()").lower() == subprocess.check_output(["cast","keccak",cast("code",md)],text=True).strip().lower()
+assert raw(md,"artworkHash()").lower() == subprocess.check_output(["cast","keccak",cast("code",art)],text=True).strip().lower()
 eq(addr(f,"market()"),m)
 eq(addr(n,"market()"),m)
 eq(addr(n,"feePolicy()"),f)
@@ -57,7 +68,22 @@ for id_ in ids:
     assert u(action,"commitment()")!=0
 for label, address in {**created,"Payments":payments,"Action":implementation,"Income":accounts[0],"Rate":accounts[1]}.items():
     code=cast("code",address)
-    size=(len(code)-2)//2
+    actual=bytes.fromhex(code.removeprefix("0x"))
+    size=len(actual)
     assert 0<size<=24_576
+    if label in ("Income","Rate"):
+        expected=bytes.fromhex("363d3d373d3d3d363d73"+implementation[2:]+"5af43d82803e903d91602b57fd5bf3")
+        assert actual==expected, label
+    else:
+        artifact=json.loads((Path("out")/(label+".sol")/(label+".json")).read_text())
+        compiled=artifact["deployedBytecode"]
+        expected=bytearray.fromhex(compiled["object"].removeprefix("0x"))
+        assert len(expected)==size, (label,len(expected),size)
+        # Bindings were read from live getters above. Compare every other byte exactly.
+        for refs in compiled.get("immutableReferences",{}).values():
+            for ref in refs:
+                start=ref["start"]; end=start+ref["length"]
+                expected[start:end]=actual[start:end]
+        assert bytes(expected)==actual, ("runtime mismatch",label)
     print("PASS runtime",label,address,size,"bytes")
 print("PASS six signed local transactions; fixed bindings and initial role ownership")
