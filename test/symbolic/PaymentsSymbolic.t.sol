@@ -112,17 +112,28 @@ contract PaymentsSymbolicTest is Test {
         assert(address(p).balance==p.totalCredits());
         assert(p.totalCredits()==uint256(a)+b-amount);
     }
-    function check_NestedOwnWithdrawalConservesCredits(uint96 a,uint96 b,uint96 outer,uint96 inner) public {
-        vm.assume(outer>0 && uint256(outer)+inner<=a);
-        deposit(address(nested),a);deposit(B,b);
-        uint256 before_=OUT.balance;
+    // Parameterize the initial credit as the two withdrawals plus a free
+    // remainder. This covers the earlier admissible domain without asking the
+    // solver to recover a symbolic subtraction from a sum inequality.
+    function check_NestedOwnWithdrawalConservesCredits(uint96 remaining,uint96 b,uint96 outer,uint96 inner) public {
+        vm.assume(outer>0);
+        deposit(address(nested),uint256(outer)+inner+remaining);deposit(B,b);
         (bool ok,)=address(nested).call(abi.encodeCall(nested.collect,(outer,inner)));
         assert(ok);
-        assert(p.creditOf(address(nested))==uint256(a)-outer-inner);
+        assert(p.creditOf(address(nested))==remaining);
         assert(p.creditOf(B)==b);
-        assert(p.totalCredits()==uint256(a)+b-outer-inner);
+        assert(p.totalCredits()==uint256(remaining)+b);
         assert(address(p).balance==p.totalCredits());
-        assert(OUT.balance==before_+inner);
+    }
+    function check_NestedOwnWithdrawalDeliversExactETH(uint96 remaining,uint96 b,uint96 outer,uint96 inner) public {
+        vm.assume(outer>0);
+        deposit(address(nested),uint256(outer)+inner+remaining);deposit(B,b);
+        uint256 receiverBefore=address(nested).balance;
+        uint256 outputBefore=OUT.balance;
+        (bool ok,)=address(nested).call(abi.encodeCall(nested.collect,(outer,inner)));
+        assert(ok);
+        assert(address(nested).balance==receiverBefore+outer);
+        assert(OUT.balance==outputBefore+inner);
     }
     function check_NestedRejectionRollsBackWholeWithdrawal(uint96 a,uint96 b,uint96 outer,uint96 inner) public {
         vm.assume(outer>0 && uint256(outer)+inner<=a);
