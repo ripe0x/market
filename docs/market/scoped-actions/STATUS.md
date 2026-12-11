@@ -1,5 +1,7 @@
 # Scoped Market: implementation and qualification record
 
+**Current qualification:** [SIMPLIFICATION-QUALIFICATION.md](SIMPLIFICATION-QUALIFICATION.md) records the adopted reductions and green run 21 at `60b7dc2117c0c92ab49c509a25bbe39a9567d816`. Earlier records below are historical; use the current [API](API.md) and [decisions](DECISIONS.md).
+
 **Latest pre-audit qualification:** [RELEASE-PREP.md](RELEASE-PREP.md), exact tested revision `cfde65932ae619f14de24b7d9427c848df5fbe60`, successful run 15. See [API](API.md), [independent review instructions](AUDIT.md) and [artifact hashes](qualification-run15.json). The remainder of this file is the historical run-8 prototype record; later fixes, tests and limits are in the new qualification record.
 
 ## Verdict, December 10–11, 2026

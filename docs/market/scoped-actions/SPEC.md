@@ -1,5 +1,7 @@
 # Market v1: scoped actions, native trading, and security qualification
 
+**Historical design proposal.** Later implementation decisions and the current ABI are in [DECISIONS.md](DECISIONS.md), [API.md](API.md), and [SIMPLIFICATION-QUALIFICATION.md](SIMPLIFICATION-QUALIFICATION.md). This original proposal is retained for traceability, not as current deployment instructions.
+
 **Design specification and adversarial review — 2026-12-10**
 
 Baseline: `ripe0x/market`, `codex/market-native-fee-rights`, commit `7975940bc56bb6c048991c9a6962cb9b7ab681e8`. This is a proposal for the next implementation, not a description of deployed contracts. No repository changes or transactions were made. The associated Python checks are abstract reference models, not Solidity tests or formal verification.
