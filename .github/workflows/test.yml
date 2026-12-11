@@ -49,8 +49,8 @@ jobs:
           export FOUNDRY_OUT="$PWD/scoped-deploy-out"
           export FOUNDRY_CACHE_PATH="$PWD/scoped-deploy-cache"
           forge script script/market/Deploy.s.sol:Deploy --rpc-url "$RPC" --broadcast --slow --skip test --no-dynamic-test-linking --force 2>&1 | tee scoped-evidence/deploy.log
-          python3 script/market/check_local.py "$RPC" broadcast/Deploy.s.sol/31337/run-latest.json "$FOUNDRY_OUT" | tee scoped-evidence/readback.log
           cp broadcast/Deploy.s.sol/31337/run-latest.json scoped-evidence/deploy-receipts.json
+          python3 script/market/check_local.py "$RPC" broadcast/Deploy.s.sol/31337/run-latest.json "$FOUNDRY_OUT" | tee scoped-evidence/readback.log
           python3 script/market/prepare_release.py "$FOUNDRY_OUT" scoped-evidence/release-package --config script/market/local-plan.json --verify-local-manifest scoped-evidence/deployment-manifest.json | tee scoped-evidence/release-package.log
           export SCOPED_MARKET="$(python3 -c 'import json; print(json.load(open("scoped-evidence/deployment-manifest.json"))["contracts"]["Market"]["address"])')"
           export SCOPED_FEE="$(python3 -c 'import json; print(json.load(open("scoped-evidence/deployment-manifest.json"))["contracts"]["FeePolicy"]["address"])')"
@@ -58,8 +58,8 @@ jobs:
           export FOUNDRY_OUT="$PWD/scoped-lifecycle-out"
           export FOUNDRY_CACHE_PATH="$PWD/scoped-lifecycle-cache"
           forge script script/market/LocalLifecycle.s.sol:LocalLifecycle --rpc-url "$RPC" --broadcast --slow --skip test --no-dynamic-test-linking --force 2>&1 | tee scoped-evidence/lifecycle.log
-          python3 script/market/check_lifecycle.py "$RPC" broadcast/LocalLifecycle.s.sol/31337/run-latest.json | tee scoped-evidence/lifecycle-readback.log
           cp broadcast/LocalLifecycle.s.sol/31337/run-latest.json scoped-evidence/lifecycle-receipts.json
+          python3 script/market/check_lifecycle.py "$RPC" broadcast/LocalLifecycle.s.sol/31337/run-latest.json | tee scoped-evidence/lifecycle-readback.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -64,6 +64,10 @@ assert u(f,"initialized()")==1 and u(f,"rate()")==100
 signer=actual_txs[0]["from"].lower()
 rate_owner="0x70997970c51812dc3a010c7d01b50e0d17dc79c8"  # disposable Anvil account 1
 assert all(t["from"].lower()==signer for t in actual_txs)
+assert [number(t["nonce"]) for t in actual_txs]==list(range(7))
+assert all(number(t["value"])==0 for t in actual_txs)
+assert actual_txs[4]["to"].lower()==f.lower()
+assert actual_txs[4]["input"].lower()==subprocess.check_output(["cast","sig","initialize()"],text=True).strip().lower()
 eq(addr(f,"incomeOwner()"),signer)
 eq(addr(f,"rateOwner()"),rate_owner)
 assert signer.lower()!=rate_owner.lower()
@@ -199,5 +203,6 @@ for label, address in {**created,"Payments":payments,"Action":implementation,"In
             assert opcode not in (0xf2,0xf4,0xff), ("unexpected privileged opcode",label,pos,hex(opcode))
             pos+=1+(opcode-0x5f if 0x60<=opcode<=0x7f else 0)
     print("PASS runtime",label,address,size,"bytes")
+manifest["transactions"]=[{"nonce":number(tx["nonce"]),"from":tx["from"],"to":tx.get("to"),"valueWei":str(number(tx["value"])),"dataSha256":hashlib.sha256(bytes.fromhex((tx.get("input") or tx.get("data") or "0x").removeprefix("0x"))).hexdigest(),"gasLimit":number(tx["gas"])} for tx in actual_txs]
 Path("scoped-evidence/deployment-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
 print("PASS seven signed local transactions; exact constructor, runtime and role configuration readback")

@@ -18,8 +18,8 @@ def checked_transactions(cast, record):
     for t,r in zip(record["transactions"],record["receipts"]):
         txhash=r["transactionHash"]
         assert t["hash"].lower()==txhash.lower()
-        tx=json.loads(cast("tx",txhash,"--json"))
-        live=json.loads(cast("receipt",txhash,"--json"))
+        tx=json.loads(cast("rpc","eth_getTransactionByHash",txhash))
+        live=json.loads(cast("rpc","eth_getTransactionReceipt",txhash))
         assert tx["hash"].lower()==txhash.lower()==live["transactionHash"].lower()
         assert number(tx["chainId"])==CHAIN_ID
         assert number(live["status"])==number(r["status"])==1

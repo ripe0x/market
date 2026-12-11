@@ -116,7 +116,14 @@ def main():
             for label in CONTRACTS:
                 assert local["contracts"][label]["abiSha256"]==artifacts[label]["abiSha256"],label
                 assert local["contracts"][label]["creationSha256"]==artifacts[label]["creationSha256"],label
-            print("PASS offline plan and exact artifact identities match private-chain readback")
+            assert len(local["transactions"])==len(unsigned["steps"])
+            for actual,step in zip(local["transactions"],unsigned["steps"]):
+                assert actual["nonce"]==step["nonce"]
+                assert actual["from"].lower()==unsigned["deployer"]
+                assert actual["valueWei"]==step["valueWei"]
+                assert (actual.get("to") or "").lower()==(step.get("to") or "").lower()
+                assert actual["dataSha256"]==sha(bytes.fromhex(step["data"][2:]))
+            print("PASS all unsigned plan transactions, expected addresses and exact artifact identities match private-chain readback")
     elif args.verify_local_manifest:
         raise ValueError("A config is required for plan verification")
     print("PASS source-bound release package; no signing or network operations")
