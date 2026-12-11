@@ -11,6 +11,12 @@ import {ReservedMint} from "./ReservedMint.sol";
 /// This example chooses the lowest gross ask only when it covers the requested quantity.
 contract MintBuyer is ERC1155Holder {
     error Unavailable();
+    mapping(address market => mapping(uint256 receiptId => address)) public receiptOwner;
+    function claimReceipt(ScopedMarket m,uint256 receiptId,address recipient) external {
+        if(receiptOwner[address(m)][receiptId]!=msg.sender) revert Unavailable();
+        delete receiptOwner[address(m)][receiptId];
+        m.claimReceipt(receiptId,recipient);
+    }
     function acquire(ReservedMint target,uint256 q,uint256 maxGross,address beneficiary)
         external payable returns(uint256 receiptId)
     {
@@ -30,5 +36,7 @@ contract MintBuyer is ERC1155Holder {
         receiptId=m.buyAndExecute{value:gross}(id,seller,q,rev,maxGross,0,q,beneficiary,0);
         if(target.totalMinted()!=first+q-1) revert Unavailable();
         for(uint256 i;i<q;++i) if(target.ownerOf(first+i)!=beneficiary) revert Unavailable();
+        if(receiptId==0 || receiptOwner[address(m)][receiptId]!=address(0)) revert Unavailable();
+        receiptOwner[address(m)][receiptId]=msg.sender;
     }
 }

@@ -1,5 +1,5 @@
 """Independent signed-local receipt and immutable-binding readback. No public RPC or signing."""
-import json, subprocess, sys
+import hashlib, json, subprocess, sys
 from pathlib import Path
 rpc, path, artifact_dir = sys.argv[1:]
 assert rpc == "http://127.0.0.1:18545"
@@ -11,13 +11,13 @@ def number(x):
     return int(x, 0) if isinstance(x, str) else int(x)
 txs = record["transactions"]
 receipts = record["receipts"]
-assert len(receipts) == len(txs) == 6, (len(receipts), len(txs))
+assert len(receipts) == len(txs) == 7, (len(receipts), len(txs))
 for receipt in receipts:
     assert number(receipt["status"]) == 1
     assert number(receipt["gasUsed"]) <= 16_777_216
     print("PASS signed receipt", receipt["transactionHash"], "gas", number(receipt["gasUsed"]))
 # Use ordered actual CREATE receipts, not optional Foundry contract-name annotations.
-names = {0:"RepriseRenderer",1:"ScopedMetadata",2:"ScopedMarket",3:"FeePolicy",5:"NFTPolicy"}
+names = {0:"RepriseRenderer",1:"ScopedMetadata",2:"ScopedMarket",3:"FeePolicy",5:"NFTPolicy",6:"NFTListings"}
 created = {}
 for i, name in names.items():
     assert txs[i]["transactionType"] == "CREATE"
@@ -36,6 +36,7 @@ def eq(a,b):
 m=created["ScopedMarket"]
 f=created["FeePolicy"]
 n=created["NFTPolicy"]
+listings=created["NFTListings"]
 md=created["ScopedMetadata"]
 art=created["RepriseRenderer"]
 payments=addr(m,"payments()")
@@ -47,25 +48,29 @@ assert raw(md,"artworkHash()").lower() == subprocess.check_output(["cast","kecca
 eq(addr(f,"market()"),m)
 eq(addr(n,"market()"),m)
 eq(addr(n,"feePolicy()"),f)
+eq(addr(listings,"market()"),m)
+eq(addr(listings,"policy()"),n)
 eq(addr(payments,"market()"),m)
 eq(addr(implementation,"market()"),m)
 eq(addr(implementation,"payments()"),payments)
 assert u(f,"initialized()")==1 and u(f,"rate()")==100
 signer=addr(f,"incomeOwner()")
-eq(addr(f,"rateOwner()"),signer)
+rate_owner=addr(f,"rateOwner()")
+assert signer.lower()!=rate_owner.lower()
 ids=[u(f,"incomeId()"),u(f,"rateId()")]
 assert ids[0]!=ids[1]
 accounts=[]
-for id_ in ids:
+for id_,owner in zip(ids,[signer,rate_owner]):
     action=f"0x{id_:040x}"
     accounts.append(action)
     assert u(m,"isAction(uint256)",str(id_))==1
     assert u(m,"totalSupply(uint256)",str(id_))==1
-    assert u(m,"balanceOf(address,uint256)",signer,str(id_))==1
+    assert u(m,"balanceOf(address,uint256)",owner,str(id_))==1
     eq(addr(action,"market()"),m)
     eq(addr(action,"payments()"),payments)
     eq(addr(action,"issuer()"),f)
     assert u(action,"commitment()")!=0
+manifest={"chainId":31337,"contracts":{},"incomeOwner":signer,"rateOwner":rate_owner,"incomeId":str(ids[0]),"rateId":str(ids[1]),"revision":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()}
 for label, address in {**created,"Payments":payments,"Action":implementation,"Income":accounts[0],"Rate":accounts[1]}.items():
     code=cast("code",address)
     actual=bytes.fromhex(code.removeprefix("0x"))
@@ -91,7 +96,12 @@ for label, address in {**created,"Payments":payments,"Action":implementation,"In
                 start=ref["start"]; end=start+ref["length"]
                 expected[start:end]=actual[start:end]
         assert bytes(expected)==actual, ("runtime mismatch",label)
-    if label in ("Action","Payments","ScopedMarket"):
+    entry={"address":address,"runtimeBytes":size,"runtimeKeccak":subprocess.check_output(["cast","keccak",code],text=True).strip()}
+    if label not in ("Income","Rate"):
+        entry["abiSha256"]=hashlib.sha256(json.dumps(artifact["abi"],sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        entry["creationSha256"]=hashlib.sha256(bytes.fromhex(artifact["bytecode"]["object"].removeprefix("0x"))).hexdigest()
+    manifest["contracts"][label]=entry
+    if label in ("Action","Payments","ScopedMarket","NFTListings"):
         # Exclude Solidity CBOR trailer and skip PUSH immediate bytes, not arbitrary byte matches.
         metadata_length=int.from_bytes(actual[-2:],"big")
         assert metadata_length+2 < len(actual)
@@ -102,4 +112,5 @@ for label, address in {**created,"Payments":payments,"Action":implementation,"In
             assert opcode not in (0xf2,0xf4,0xff), ("unexpected privileged opcode",label,pos,hex(opcode))
             pos+=1+(opcode-0x5f if 0x60<=opcode<=0x7f else 0)
     print("PASS runtime",label,address,size,"bytes")
-print("PASS six signed local transactions; fixed bindings and initial role ownership")
+Path("scoped-evidence/deployment-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+print("PASS seven signed local transactions; fixed bindings and distinct initial role ownership")

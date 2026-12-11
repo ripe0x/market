@@ -10,7 +10,8 @@ import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
 import {FeePolicy} from "../../contracts/scoped/FeePolicy.sol";
 import {NFTPolicy} from "../../contracts/scoped/NFTPolicy.sol";
 import {NFTListings} from "../../contracts/scoped/NFTListings.sol";
-import {Spec, Word, Context, Payout} from "../../contracts/scoped/Types.sol";
+import {Payments} from "../../contracts/scoped/Payments.sol";
+import {Spec, Word, Source, Context, Payout} from "../../contracts/scoped/Types.sol";
 import {Order} from "../../contracts/scoped/OrderBook.sol";
 
 contract ListingNFT is ERC721,ERC2981 {
@@ -140,6 +141,27 @@ contract ScopedReleaseTest is Test {
         vm.prank(bob); m.buy{value:gross}(id,alice,1,rev,gross,0);
         assertEq(m.payments().creditOf(royalty),0.99 ether);
         assertEq(m.payments().creditOf(address(uint160(fee.incomeId()))),0.01 ether);
+    }
+    function testPrepaidETHRedemptionNeedsNoModuleOrApplicationTarget() public {
+        Payments p=m.payments();
+        Spec memory s;
+        s.target=address(p); s.targetHash=s.target.codehash; s.selector=p.depositFor.selector;
+        s.words=new Word[](1); s.words[0]=Word(Source.Beneficiary,0);
+        s.supply=10; s.maxUnits=10; s.consumable=true; s.cancelable=true;
+        s.backingPerUnit=0.1 ether; s.backingSpentPerUnit=0.1 ether; s.valuePerUnit=0.1 ether;
+        s.surplusTo=alice; s.gasLimit=150_000;
+        vm.prank(alice); uint256 id=m.createAndAsk{value:1 ether}(s,alice,0.12 ether,0.12 ether);
+        uint256 rev=m.askOf(id,alice).revision;
+        vm.prank(bob); m.buyAndExecute{value:0.36 ether}(id,alice,3,rev,0.36 ether,0,2,bob,0);
+        assertEq(m.balanceOf(bob,id),1); assertEq(m.totalSupply(id),8);
+        assertEq(p.creditOf(bob),0.2 ether); assertEq(p.creditOf(alice),0.36 ether);
+        assertEq(address(m.actionOf(id)).balance,0.8 ether);
+        vm.prank(bob); m.cancel(id,1);
+        assertEq(p.creditOf(bob),0.3 ether);
+        assertEq(address(m.actionOf(id)).balance,0.7 ether);
+        vm.prank(alice); m.cancel(id,7);
+        assertEq(p.creditOf(alice),1.06 ether); assertEq(m.totalSupply(id),0);
+        assertEq(address(m.actionOf(id)).balance,0); assertEq(p.totalCredits(),1.36 ether);
     }
     function revocable() private returns(RevocableResource r,uint256 id) {
         r=new RevocableResource();

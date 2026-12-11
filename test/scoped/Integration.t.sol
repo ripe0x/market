@@ -34,7 +34,12 @@ contract ScopedIntegrationTest is Test {
         vm.prank(bob); vm.expectRevert(); t.grant(id);
         vm.prank(alice); t.grant(id);
         vm.prank(alice); m.ask(id,100,0.2 ether,0.2 ether);
-        vm.prank(bob); consumer.acquire{value:0.6 ether}(t,3,0.6 ether,bob);
+        vm.prank(bob); uint256 receiptId=consumer.acquire{value:0.6 ether}(t,3,0.6 ether,bob);
+        assertEq(consumer.receiptOwner(address(m),receiptId),bob);
+        vm.prank(carol); vm.expectRevert(); consumer.claimReceipt(m,receiptId,carol);
+        vm.prank(bob); consumer.claimReceipt(m,receiptId,bob);
+        assertEq(m.balanceOf(bob,receiptId),1);
+        assertEq(consumer.receiptOwner(address(m),receiptId),address(0));
         assertEq(t.ownerOf(1),bob); assertEq(t.ownerOf(3),bob); assertEq(t.totalMinted(),3);
         assertEq(m.totalSupply(id),97); assertEq(t.totalReserved(),97);
         assertEq(address(m.actionOf(id)).balance,9.7 ether);
