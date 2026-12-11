@@ -179,3 +179,8 @@ The owner approved making the ordinary offer receipt a separate claim so an ERC1
 ## Scoped action replacement, 2026-12-10
 
 The owner approved the scoped-action design and instructed its implementation, iterative review and validation. The [decision record](docs/market/scoped-actions/DECISIONS.md) and [specification](docs/market/scoped-actions/SPEC.md) define the replacement direction on `codex/market-scoped-actions`. This supersedes incompatible design decisions for the replacement only, including separate series and offer execution kernels and privileged modules. Shared custody is limited to settled credits; action backing and bid escrow remain segregated. The [qualification record](docs/market/scoped-actions/STATUS.md) distinguishes tested behavior, implementation tradeoffs requiring acceptance and unclosed release gates. Earlier outcomes remain historical evidence for their respective versions. No merge or public deployment is authorized by this decision.
+
+
+## Canonical release preparation, December 11, 2026
+
+The owner instructed completion of the reconciled work. The approved functional reductions are recorded in [docs/market/DECISIONS.md](docs/market/DECISIONS.md). The canonical Market 1.0.0 candidate under contracts/, script/market/, examples/market/, test/market/ and docs/market/ implements the layout portion of R35. Prior files remain exactly accessible at 378901aa3ffa42ea50960521c2558f42e30a92a7 on archive/market-before-canonical-cutover. Historical deployment and evidence records are not current instructions. All public deployment and release approvals remain separate; source relocation requires fresh qualification.

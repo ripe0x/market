@@ -1,227 +1,175 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
-
-import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {Test} from "forge-std/Test.sol";
-import {CoreBase, CoreProbe} from "./helpers/CoreFixtures.sol";
+import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {Market} from "../../contracts/Market.sol";
-import {ActionAccount} from "../../contracts/ActionAccount.sol";
-import {
-    CreateSpec,
-    AskParams,
-    BuyLimits,
-    AccountState,
-    AccountPhase,
-    ExecutionAccess,
-    EthRecoveryMode
-} from "../../contracts/MarketTypes.sol";
+import {Payments} from "../../contracts/Payments.sol";
+import {Spec,Word,Source} from "../../contracts/Types.sol";
+import {Order} from "../../contracts/OrderBook.sol";
 
-/// @dev A small independent ledger model. Every selected operation is valid by construction;
-/// its expected capital, individual credits and holder are updated separately from the kernel.
-contract AccountingSequence is Test, ERC1155Holder {
-    Market public immutable market;
-    CoreProbe public immutable probe;
-    ActionAccount public account;
-    address[4] public participants;
-    mapping(address => uint256) public modeledCredit;
-    uint256 public modeledCapital;
-    uint256 public modeledTotalCredits;
-    address public modeledTokenOwner;
-    address public modeledClosingHolder;
-    AccountState public modeledState;
-    bytes32 public originalCommitment;
-    uint256 public successfulOperations;
-
-    constructor(Market market_, CoreProbe probe_) {
-        market = market_;
-        probe = probe_;
-        participants[0] = address(this);
-        participants[1] = address(0xA11CE);
-        participants[2] = address(0xB0B);
-        participants[3] = address(0xCAFE);
-    }
-
-    function initialize() external payable {
-        require(address(account) == address(0));
-        CoreProbe.Config memory config;
-        config.expectedQuoteCapital = type(uint256).max;
-        CreateSpec memory spec = CreateSpec({
-            module: address(probe),
-            deadline: 0,
-            executionAccess: ExecutionAccess.OwnerOnly,
-            holderMayCancel: true,
-            ethRecoveryMode: EthRecoveryMode.HolderAtClose,
-            fixedEthRecoveryBeneficiary: address(0),
-            config: abi.encode(config)
-        });
-        account = market.create{value: msg.value}(spec, address(this));
-        modeledCapital = msg.value;
-        modeledTokenOwner = address(this);
-        modeledState = AccountState.Active;
-        originalCommitment = account.commitmentHash();
-    }
-
-    function donate(uint96 seed) external {
-        uint256 amount = bound(uint256(seed), 0, 1 ether);
-        vm.deal(address(this), address(this).balance + amount);
-        (bool ok,) = address(account).call{value: amount}("");
-        require(ok);
-        modeledCapital += amount;
-        ++successfulOperations;
-    }
-
-    function allocateCredit(uint96 seed, uint8 who) external {
-        if (modeledState != AccountState.Active) return;
-        uint256 amount = bound(uint256(seed), 0, modeledCapital);
-        address payee = participants[who % 4];
-        bytes memory input = _input(CoreProbe.Operation.Credit, payee, amount, false);
-        vm.prank(modeledTokenOwner);
-        account.execute(input);
-        modeledCapital -= amount;
-        modeledCredit[payee] += amount;
-        modeledTotalCredits += amount;
-        ++successfulOperations;
-    }
-
-    function withdrawCredit(uint8 who) external {
-        address payee = participants[who % 4];
-        uint256 amount = modeledCredit[payee];
-        vm.prank(payee);
-        account.withdrawCredit(payee);
-        modeledCredit[payee] = 0;
-        modeledTotalCredits -= amount;
-        ++successfulOperations;
-    }
-
-    function listAndBuy(uint96 priceSeed, uint96 refundSeed, uint8 who) external {
-        if (modeledState != AccountState.Active) return;
-        uint256 price = bound(uint256(priceSeed), 0, 1 ether);
-        uint256 refund = bound(uint256(refundSeed), 0, 0.1 ether);
-        address seller = modeledTokenOwner;
-        address buyer = participants[1 + who % 2];
-        if (buyer == seller) buyer = buyer == participants[1] ? participants[2] : participants[1];
-        vm.prank(seller);
-        account.setAsk(AskParams(price, 0, price, ""));
-        (,, bytes32 hash) = account.offer();
-        vm.deal(buyer, buyer.balance + price + refund);
-        vm.deal(address(this), address(this).balance + price + refund);
-        vm.prank(buyer);
-        account.buy{value: price + refund}(BuyLimits(hash, price, 0));
-        modeledCredit[seller] += price;
-        modeledCredit[buyer] += refund;
-        modeledTotalCredits += price + refund;
-        modeledTokenOwner = buyer;
-        ++successfulOperations;
-    }
-
-    function transfer(uint8 who) external {
-        if (modeledState != AccountState.Active && modeledState != AccountState.Completed) return;
-        address next = participants[who % 4];
-        address previous = modeledTokenOwner;
-        vm.prank(previous);
-        market.safeTransferFrom(previous, next, uint256(uint160(address(account))), 1, "");
-        modeledTokenOwner = next;
-        ++successfulOperations;
-    }
-
-    function partialExecution() external {
-        if (modeledState != AccountState.Active) return;
-        bytes memory input = _input(CoreProbe.Operation.Observe, address(0), 0, false);
-        vm.prank(modeledTokenOwner);
-        account.execute(input);
-        ++successfulOperations;
-    }
-
-    function close(uint8 seed, bool complete) external {
-        if (modeledState != AccountState.Active || seed % 8 != 0) return;
-        address holder = modeledTokenOwner;
-        bytes memory input = _input(CoreProbe.Operation.Observe, address(0), 0, true);
-        vm.prank(holder);
-        if (complete) account.execute(input);
-        else account.cancel();
-        modeledClosingHolder = holder;
-        modeledState = complete ? AccountState.Completed : AccountState.Canceled;
-        if (!complete) modeledTokenOwner = address(0);
-        ++successfulOperations;
-    }
-
-    function recover(uint96 seed) external {
-        if (modeledState == AccountState.Active) return;
-        uint256 amount = bound(uint256(seed), 0, modeledCapital);
-        address holder = modeledClosingHolder;
-        vm.prank(holder);
-        account.withdrawUnallocatedEth(holder, amount);
-        modeledCapital -= amount;
-        ++successfulOperations;
-    }
-
-    function _input(CoreProbe.Operation op, address payee, uint256 amount, bool complete)
-        private
-        pure
-        returns (bytes memory)
-    {
-        return abi.encode(CoreProbe.Input(op, payee, amount, complete, ""));
-    }
-
-    receive() external payable {}
+contract AccountingTarget {
+    uint256 public units;
+    function run(uint256 q,address) external payable { units+=q; }
 }
 
-contract InvariantTest is StdInvariant, CoreBase {
-    AccountingSequence internal sequence;
+/// @dev Models only known actors, no production code reused for arithmetic or order priority.
+/// Handler calls are valid by construction; any unexpected revert is a failure.
+contract ScopedSequence is Test {
+    Market immutable m;
+    Payments immutable p;
+    AccountingTarget immutable t;
+    uint256[2] public ids;
+    address[3] public actors;
+    struct Ref {uint256 q;uint256 price;uint256 priority;}
+    mapping(uint256=>mapping(address=>Ref)) private asks;
+    mapping(uint256=>mapping(address=>Ref)) private bids;
+    mapping(uint256=>mapping(address=>uint256)) private units;
+    mapping(uint256=>uint256) private supply;
+    mapping(uint256=>uint256) private surplus;
+    mapping(address=>uint256) private credits;
+    uint256 private priority;
+    uint256 private targetValue;
+    uint256 private targetUnits;
 
-    function setUp() public override {
-        super.setUp();
-        sequence = new AccountingSequence(market, probe);
-        sequence.initialize{value: 10 ether}();
-        bytes4[] memory selectors = new bytes4[](8);
-        selectors[0] = sequence.donate.selector;
-        selectors[1] = sequence.allocateCredit.selector;
-        selectors[2] = sequence.withdrawCredit.selector;
-        selectors[3] = sequence.listAndBuy.selector;
-        selectors[4] = sequence.transfer.selector;
-        selectors[5] = sequence.partialExecution.selector;
-        selectors[6] = sequence.close.selector;
-        selectors[7] = sequence.recover.selector;
-        targetContract(address(sequence));
-        targetSelector(FuzzSelector({addr: address(sequence), selectors: selectors}));
+    constructor(Market m_,AccountingTarget t_,uint256[2] memory ids_,address[3] memory actors_) {
+        m=m_; p=m_.payments(); t=t_; ids=ids_; actors=actors_;
+        units[ids[0]][actors[0]]=20; supply[ids[0]]=20;
+        units[ids[1]][actors[0]]=10; supply[ids[1]]=10;
     }
 
+    function step(uint256 seed) external {
+        uint256 id=ids[(seed>>8)%2];
+        address who=actors[(seed>>16)%3];
+        address other=actors[(seed>>24)%3];
+        uint256 r=seed>>32;
+        uint256 price=1+(r%20);
+        uint256 n=units[id][who];
+        uint256 q=n==0?0:1+(r%n);
+        uint256 op=seed%12;
+        if(op==0 && q!=0) {
+            vm.prank(who); m.ask(id,q,price,price);
+            asks[id][who]=Ref(q,price,++priority);
+        } else if(op==1) {
+            vm.prank(who); m.cancelAsk(id); delete asks[id][who];
+        } else if(op==2 && supply[id]!=0 && bids[id][who].q==0) {
+            q=1+(r%supply[id]);
+            vm.prank(who); m.bid{value:q*price}(id,q,price);
+            bids[id][who]=Ref(q,price,++priority);
+        } else if(op==3 && bids[id][who].q!=0) {
+            Ref memory b=bids[id][who];
+            vm.prank(who); m.cancelBid(id);
+            credits[who]+=b.q*b.price; delete bids[id][who];
+        } else if(op==4 && who!=other && asks[id][other].q!=0) {
+            Ref storage a=asks[id][other];
+            q=1+(r%a.q);
+            uint256 gross=q*a.price; uint256 rev=a.priority;
+            vm.prank(who); m.buy{value:gross}(id,other,q,rev,0);
+            units[id][other]-=q; units[id][who]+=q; credits[other]+=gross;
+            a.q-=q; if(a.q==0) delete asks[id][other];
+        } else if(op==5 && who!=other && q!=0 && bids[id][other].q!=0) {
+            Ref storage b=bids[id][other]; if(q>b.q) q=b.q;
+            uint256 gross=q*b.price; uint256 rev=b.priority;
+            vm.prank(who); m.sell(id,other,q,rev,gross,0);
+            units[id][who]-=q; units[id][other]+=q; credits[who]+=gross;
+            b.q-=q; if(b.q==0) delete bids[id][other];
+            delete asks[id][who];
+        } else if(op==6 && q!=0) {
+            vm.prank(who); m.safeTransferFrom(who,other,id,q,"");
+            units[id][who]-=q; units[id][other]+=q; delete asks[id][who];
+        } else if(op==7 && q!=0) {
+            vm.prank(who); m.execute{value:2*q}(id,q,who,0);
+            targetUnits+=q;
+            if(id==ids[0]) {
+                delete asks[id][who];
+                units[id][who]-=q; supply[id]-=q; credits[who]+=q; targetValue+=3*q;
+            } else targetValue+=2*q;
+        } else if(op==8 && q!=0) {
+            vm.prank(who); m.surrender(id,q);
+            units[id][who]-=q; supply[id]-=q; delete asks[id][who];
+            if(id==ids[0]) credits[who]+=2*q;
+            else credits[actors[0]]+=q;
+        } else if(op==9 && credits[who]!=0) {
+            uint256 amount=1+(r%credits[who]);
+            vm.prank(who); p.withdraw(who,amount); credits[who]-=amount;
+        } else if(op==10) {
+            address account=address(m.actionOf(id));
+            vm.prank(who); (bool ok,)=account.call{value:price}(""); require(ok);
+            surplus[id]+=price;
+        } else if(op==11) {
+            m.sweepSurplus(id);
+            credits[actors[0]]+=surplus[id]; surplus[id]=0;
+        }
+    }
+
+    function check() external view {
+        uint256 escrow; uint256 creditSum;
+        for(uint256 i;i<3;++i) {
+            address who=actors[i];
+            require(p.creditOf(who)==credits[who],"credit mismatch");
+            creditSum+=credits[who];
+        }
+        for(uint256 j;j<2;++j) {
+            uint256 id=ids[j]; uint256 unitSum;
+            address bestBidder; Ref memory bestBid;
+            address bestSeller; Ref memory bestAsk;
+            for(uint256 i;i<3;++i) {
+                address who=actors[i];
+                uint256 n=units[id][who]; unitSum+=n;
+                require(m.balanceOf(who,id)==n,"holder units");
+                Ref memory a=asks[id][who]; Ref memory b=bids[id][who];
+                Order memory aa=m.askOf(id,who); Order memory bb=m.bidOf(id,who);
+                require(aa.quantity==a.q && bb.quantity==b.q && a.q<=n,"order quantity");
+                if(a.q!=0) {
+                    require(aa.price==a.price && aa.orderId==a.priority,"ask terms");
+                    if(bestSeller==address(0) || a.price<bestAsk.price || (a.price==bestAsk.price && a.priority<bestAsk.priority)) {
+                        bestSeller=who; bestAsk=a;
+                    }
+                }
+                if(b.q!=0) {
+                    require(bb.price==b.price && bb.orderId==b.priority,"bid terms");
+                    escrow+=b.q*b.price;
+                    if(bestBidder==address(0) || b.price>bestBid.price || (b.price==bestBid.price && b.priority<bestBid.priority)) {
+                        bestBidder=who; bestBid=b;
+                    }
+                }
+            }
+            (address actualBuyer,Order memory rootBid)=m.bestBid(id);
+            (address actualSeller,Order memory rootAsk)=m.bestAsk(id);
+            require(actualBuyer==bestBidder && rootBid.quantity==bestBid.q,"best bid");
+            require(actualSeller==bestSeller && rootAsk.quantity==bestAsk.q,"best ask");
+            require(m.totalSupply(id)==unitSum && unitSum==supply[id],"supply");
+            require(address(m.actionOf(id)).balance==unitSum*(j==0?2:1)+surplus[id],"action custody");
+            require(!m.busy(id),"idle");
+        }
+        require(m.totalBidEscrow()==escrow && address(m).balance==escrow,"bid custody");
+        require(p.totalCredits()==creditSum && address(p).balance==creditSum,"credit custody");
+        require(address(t).balance==targetValue && t.units()==targetUnits,"target execution");
+    }
+}
+
+contract ScopedInvariantTest is StdInvariant,Test {
+    ScopedSequence private handler;
+    function setUp() public {
+        Market m=new Market(address(0));
+        AccountingTarget t=new AccountingTarget();
+        address[3] memory actors=[makeAddr("one"),makeAddr("two"),makeAddr("three")];
+        for(uint256 i;i<3;++i) vm.deal(actors[i],100 ether);
+        Spec memory s;
+        s.target=address(t); s.targetHash=s.target.codehash; s.selector=t.run.selector;
+        s.words=new Word[](2); s.words[0]=Word(Source.Units,0); s.words[1]=Word(Source.Beneficiary,0);
+        s.supply=20; s.maxUnits=20; s.consumable=true; s.cancelable=true;
+        s.backingPerUnit=2; s.backingSpentPerUnit=1; s.valuePerUnit=3;
+        s.surplusTo=actors[0]; 
+        uint256[2] memory ids;
+        vm.prank(actors[0]); ids[0]=m.create{value:40}(s,actors[0]);
+        s.supply=10; s.maxUnits=10; s.consumable=false; s.backingPerUnit=1; s.backingSpentPerUnit=0; s.valuePerUnit=2;
+        s.refundTo=actors[0];
+        vm.prank(actors[0]); ids[1]=m.create{value:10}(s,actors[0]);
+        handler=new ScopedSequence(m,t,ids,actors);
+        bytes4[] memory selectors=new bytes4[](1); selectors[0]=handler.step.selector;
+        targetContract(address(handler)); targetSelector(FuzzSelector({addr:address(handler),selectors:selectors}));
+    }
     /// forge-config: default.invariant.fail-on-revert = true
-    function invariantAccountingAndAuthorityMatchIndependentModel() public view {
-        ActionAccount account = sequence.account();
-        uint256 credits = sequence.modeledTotalCredits();
-        uint256 capital = sequence.modeledCapital();
-        assertEq(account.totalCredits(), credits);
-        assertEq(account.availableCapital(), capital);
-        assertEq(address(account).balance, credits + capital);
-        uint256 sum;
-        for (uint256 i; i < 4; ++i) {
-            address participant = sequence.participants(i);
-            uint256 expected = sequence.modeledCredit(participant);
-            assertEq(account.creditOf(participant), expected);
-            sum += expected;
-        }
-        assertEq(sum, credits);
-        assertEq(account.creditOf(address(account)), 0);
-        assertEq(account.creditOf(address(0)), 0);
-        assertEq(account.tokenOwner(), sequence.modeledTokenOwner());
-        assertEq(uint256(account.state()), uint256(sequence.modeledState()));
-        if (sequence.modeledState() == AccountState.Active) {
-            assertEq(account.controller(), sequence.modeledTokenOwner());
-        } else {
-            assertEq(account.controller(), address(0));
-            assertEq(account.closingHolder(), sequence.modeledClosingHolder());
-            assertEq(account.resolvedEthRecoveryBeneficiary(), sequence.modeledClosingHolder());
-            (, bool available,) = account.offer();
-            assertFalse(available);
-        }
-        assertEq(account.commitmentHash(), sequence.originalCommitment());
-        assertEq(uint256(account.phase()), uint256(AccountPhase.Idle));
-        assertEq(account.reservedBudget(), 0);
-        assertEq(account.actor(), address(0));
-        assertEq(account.suppliedValue(), 0);
-        assertEq(account.inputHash(), bytes32(0));
-    }
+    function invariantSupplyOrdersAndCustodyMatchIndependentModel() public view { handler.check(); }
 }

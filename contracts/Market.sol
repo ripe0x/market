@@ -2,532 +2,411 @@
 pragma solidity ^0.8.30;
 
 import {ERC1155} from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
-import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
+import {ERC1155Utils} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Utils.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
-import {ActionAccount} from "./ActionAccount.sol";
-import {OfferAccount} from "./OfferAccount.sol";
-import {SeriesAccount} from "./SeriesAccount.sol";
-import {PayoutRelay} from "./PayoutRelay.sol";
-import {IMarket} from "./IMarket.sol";
-import {IOfferMarket} from "./IOfferMarket.sol";
-import {ISeriesMarket} from "./ISeriesMarket.sol";
-import {IMarketPublic} from "./interfaces/IMarketPublic.sol";
-import {IAccountMetadata} from "./interfaces/IAccountMetadata.sol";
-import {StructuralMetadata} from "./metadata/StructuralMetadata.sol";
-import {KernelCodehashes} from "./deployment/KernelCodehashes.sol";
-import {CreateSpec, OfferSpec, AskParams, AccountState, AccountPhase, EthRecoveryMode} from "./MarketTypes.sol";
-import {SeriesSpec, SeriesAskParams, UsageMode} from "./SeriesTypes.sol";
-import {TokenKind, UseReceipt} from "./TokenTypes.sol";
+import {Bounded} from "./Bounded.sol";
+import {Action} from "./Action.sol";
+import {Payments} from "./Payments.sol";
+import {Spec, Context, Payout} from "./Types.sol";
+import {OrderBook, Order} from "./OrderBook.sol";
 
-interface IKernelDeployer {
-    function deploy(PayoutRelay relay) external returns (address);
+interface IScopedMetadata {
+    function uri(address market, uint256 id) external view returns (string memory);
 }
 
-/// @title Market
-/// @notice Immutable factory, provenance and ERC1155 ownership for unique rights, quantity
-/// series and historical receipts. There is no administrator, admission list or protocol fee.
-contract Market is ERC1155, IERC2981, IMarket, ISeriesMarket {
-    string public constant VERSION = "1.0.0";
-    string public constant name = "Market Actions";
-    string public constant symbol = "ACTION";
-    uint256 public constant ROYALTY_GAS = 500_000;
-    uint256 public constant MAX_RENDER_BYTES = 196_608;
+/// @notice Replacement prototype. Native action IDs only; no external NFT orders or privileged modules.
+/// @dev Do not deploy before the scoped-actions qualification gates are satisfied.
+contract Market is ERC1155 {
+    using OrderBook for OrderBook.Book;
 
-    address public immutable implementation;
-    address public immutable offerImplementation;
-    address public immutable seriesImplementation;
-    PayoutRelay public immutable override(IMarket, ISeriesMarket) payoutRelay;
-    address public immutable renderer;
-    StructuralMetadata public immutable structuralMetadata;
-    mapping(address => bool) public override isAccount;
-    mapping(address => bool) public isOffer;
-    mapping(address => bool) public override isSeries;
-    mapping(uint256 => uint256) public override totalSupply;
-    mapping(uint256 => TokenKind) public kindOf;
-    mapping(uint256 => address) private _uniqueOwners;
-    mapping(uint256 => UseReceipt) private _receipts;
-    mapping(address => uint256) private _receiptOrdinal;
+    Payments public immutable payments;
+    address public immutable metadata;
+    bytes32 public immutable metadataHash;
+    Action public immutable implementation;
+    mapping(uint256 => bool) public isAction;
+    mapping(address => uint256) public creationNonce;
+    mapping(uint256 => uint256) public totalSupply;
+    mapping(uint256 => bool) private locked;
+    mapping(uint256 => OrderBook.Book) private asks;
+    mapping(uint256 => OrderBook.Book) private bids;
+    uint256 public totalBidEscrow;
+    uint256 private sequence;
     uint256 public nextReceiptId = uint256(1) << 160;
 
-    event Created(address indexed account, address indexed issuer, address indexed module, CreateSpec spec);
-    event OfferCreated(address indexed offer, address indexed maker, address indexed module, OfferSpec spec);
-    event SeriesCreated(address indexed series, address indexed issuer, address indexed module, SeriesSpec spec);
-    event SeriesReceiptCreated(
-        uint256 indexed id, address indexed series, address indexed holder, uint256 quantity, uint256 ordinal
-    );
-    event RecordMetadataUpdate(uint256 indexed id);
-    event AllMetadataUpdated();
-
-    error NoModuleCode();
-    error DelegatedModule();
-    error BadDeadline();
-    error InvalidRecoveryPolicy();
-    error InvalidOwner();
-    error InvalidInitialAsk();
-    error NotAccount();
-    error NotOffer();
-    error NotSeries();
-    error NotRecord();
-    error NotToken();
-    error NotUnique();
+    struct Receipt {
+        uint256 actionId;
+        address holder;
+        address beneficiary;
+        uint256 quantity;
+        bytes32 resultHash;
+    }
+    mapping(uint256 => Receipt) public receipts;
+    error UnknownAction();
+    error Unavailable();
+    error InvalidQuantity();
+    error InvalidParty();
+    error Busy();
+    error WrongValue();
+    error StaleOrder();
+    error LimitExceeded();
+    error ExistingBid();
+    error InvalidPayout();
     error InvalidTransition();
-    error InvalidTransfer();
-    error InvalidRenderer();
-    error InvalidKernelDeployer();
-    error InvalidStructuralMetadata();
-    error InvalidSupply();
-    error RoyaltyUnavailable();
+    error NotClaimable();
 
-    /// @notice Core helpers have exact source-bound runtimes and no mutable state. Their
-    /// separate deployment transactions leave room under the transaction gas limit.
-    /// None gains authority over the resulting Market.
-    constructor(
-        address renderer_,
-        address structuralMetadata_,
-        address actionDeployer_,
-        address offerDeployer_,
-        address seriesDeployer_
-    ) ERC1155("") {
-        if (renderer_ != address(0) && renderer_.code.length == 0) revert InvalidRenderer();
-        if (structuralMetadata_.codehash != KernelCodehashes.METADATA) revert InvalidStructuralMetadata();
-        if (
-            actionDeployer_.codehash != KernelCodehashes.ACTION || offerDeployer_.codehash != KernelCodehashes.OFFER
-                || seriesDeployer_.codehash != KernelCodehashes.SERIES
-        ) revert InvalidKernelDeployer();
-        renderer = renderer_;
-        PayoutRelay relay = new PayoutRelay();
-        payoutRelay = relay;
-        implementation = IKernelDeployer(actionDeployer_).deploy(relay);
-        offerImplementation = IKernelDeployer(offerDeployer_).deploy(relay);
-        seriesImplementation = IKernelDeployer(seriesDeployer_).deploy(relay);
-        structuralMetadata = StructuralMetadata(structuralMetadata_);
+    event Created(uint256 indexed id, address indexed issuer, address indexed owner, bytes32 commitment);
+    event AskSet(uint256 indexed id, address indexed seller, uint256 quantity, uint256 price, uint256 orderId);
+    event AskRemoved(uint256 indexed id, address indexed seller);
+    event BidSet(uint256 indexed id, address indexed bidder, uint256 quantity, uint256 price, uint256 orderId);
+    event BidCanceled(uint256 indexed id, address indexed bidder, uint256 amount);
+    event Traded(uint256 indexed id, address indexed seller, address indexed buyer, uint256 quantity, uint256 gross, uint256 net, bool againstBid);
+    event Executed(uint256 indexed id, address indexed holder, address indexed beneficiary, uint256 units, bytes32 resultHash, uint256 receiptId);
+    event Surrendered(uint256 indexed id, address indexed holder, uint256 units);
+    event ReceiptClaimed(uint256 indexed receiptId, address indexed recipient);
+
+    constructor(address metadata_) ERC1155("") {
+        if (metadata_ != address(0) && !Bounded.codeMatches(metadata_, metadata_.codehash)) revert Unavailable();
+        metadata = metadata_;
+        metadataHash = metadata_ == address(0) ? bytes32(0) : metadata_.codehash;
+        Payments p = new Payments();
+        payments = p;
+        implementation = new Action(p);
     }
 
-    function create(CreateSpec calldata spec, address owner) external payable returns (ActionAccount account) {
-        AskParams memory empty;
-        return _create(spec, owner, false, empty);
+    function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
+        return interfaceId == type(IERC2981).interfaceId || super.supportsInterface(interfaceId);
     }
 
-    function createAndList(CreateSpec calldata spec, address owner, AskParams calldata ask)
-        external
-        payable
-        returns (ActionAccount account)
+    /// @notice External marketplaces may voluntarily honor the committed royalty, not the native fee.
+    function royaltyInfo(uint256 id, uint256 salePrice) external view returns (address, uint256) {
+        if (!live(id)) return (address(0), 0);
+        return actionOf(id).royaltyInfo(salePrice);
+    }
+
+    function uri(uint256 id) public view override returns (string memory) {
+        if (!isAction[id] && totalSupply[id] != 1) revert UnknownAction();
+        if (metadata != address(0) && Bounded.codeMatches(metadata, metadataHash)) {
+            (bool ok, string memory rendered) = Bounded.stringQuery(
+                metadata, abi.encodeCall(IScopedMetadata.uri,(address(this),id)), 9_200_000, 65_536, 600_000
+            );
+            if (ok) return rendered;
+        }
+        return defaultURI(id);
+    }
+    function defaultURI(uint256 id) public view returns (string memory) {
+        if (!isAction[id] && totalSupply[id] != 1) revert UnknownAction();
+        return "data:application/json;base64,eyJuYW1lIjoiTWFya2V0IHtpZH0iLCJkZXNjcmlwdGlvbiI6Ik1ldGFkYXRhIHVuYXZhaWxhYmxlLiBJbnNwZWN0IGNvbW1pdHRlZCB0ZXJtcyBhbmQgYXV0aG9yaXR5IGluZGVwZW5kZW50bHkuIn0=";
+    }
+
+    function actionOf(uint256 id) public view returns (Action a) {
+        if (!isAction[id]) revert UnknownAction();
+        return Action(payable(address(uint160(id))));
+    }
+    function live(uint256 id) public view returns (bool) {
+        return isAction[id] && totalSupply[id] != 0 && !actionOf(id).expired();
+    }
+    function busy(uint256 id) external view returns (bool) { return locked[id]; }
+    // Predictions bind the actual issuer and the entire spec. Another issuer cannot front-run
+    // CREATE to substitute different authority at a pre-announced address.
+    function _salt(address issuer, address owner, Spec calldata spec, uint256 nonce) private pure returns (bytes32) {
+        return keccak256(abi.encode(issuer, owner, nonce, keccak256(abi.encode(spec))));
+    }
+    function _listedSalt(bytes32 salt, uint256 price, uint256 minNetPerUnit) private pure returns (bytes32) {
+        return keccak256(abi.encode("MARKET_INITIAL_ASK", salt, price, minNetPerUnit));
+    }
+    function predictListedAction(address issuer, address owner, Spec calldata spec, uint256 nonce, uint256 price, uint256 minNetPerUnit)
+        external view returns (address)
     {
-        _initialAskOwner(owner);
-        return _create(spec, owner, true, ask);
+        return Clones.predictDeterministicAddressWithImmutableArgs(address(implementation), abi.encode(issuer, block.chainid, spec),
+            _listedSalt(_salt(issuer, owner, spec, nonce), price, minNetPerUnit), address(this));
+    }
+    function predictAction(address issuer, address owner, Spec calldata spec, uint256 nonce) external view returns (address) {
+        return Clones.predictDeterministicAddressWithImmutableArgs(address(implementation), abi.encode(issuer, block.chainid, spec), _salt(issuer, owner, spec, nonce), address(this));
+    }
+    function create(Spec calldata spec, address owner) external payable returns (uint256 id) {
+        id = _create(spec, owner, _salt(msg.sender, owner, spec, creationNonce[msg.sender]));
+        _unlock(id);
     }
 
-    function createOffer(OfferSpec calldata spec) external payable returns (OfferAccount offer) {
-        _checkModule(spec.module, spec.deadline);
-        address recipient = spec.recipient == address(0) ? msg.sender : spec.recipient;
-        if (msg.sender == address(payoutRelay) || recipient == address(payoutRelay)) revert InvalidOwner();
-        offer = OfferAccount(
-            payable(Clones.cloneWithImmutableArgs(
-                    offerImplementation,
-                    abi.encodePacked(
-                        msg.sender, recipient, spec.module, spec.module.codehash, spec.deadline, spec.config
-                    ),
-                    msg.value
-                ))
-        );
-        if (msg.sender == address(offer) || recipient == address(offer)) revert InvalidOwner();
-        isOffer[address(offer)] = true;
-        kindOf[uint256(uint160(address(offer)))] = TokenKind.OfferReceipt;
-        emit OfferCreated(address(offer), msg.sender, spec.module, spec);
-        offer.beginActivation(msg.value);
-        offer.finishActivation();
-    }
-
-    function createSeries(SeriesSpec calldata spec, address owner) external payable returns (SeriesAccount series) {
-        SeriesAskParams memory empty;
-        return _createSeries(spec, owner, false, empty);
-    }
-
-    function createSeriesAndList(SeriesSpec calldata spec, address owner, SeriesAskParams calldata ask)
-        external
-        payable
-        returns (SeriesAccount series)
+    /// @notice Issue fresh units with an initial ask. Issuer selects the initial terms only
+    /// for the newly minted supply, never an existing holder's balance. A third-party helper
+    /// must obtain its recipient's consent. After issuance only the holder controls the ask.
+    function createAndAsk(Spec calldata spec, address owner, uint256 price, uint256 minNetPerUnit)
+        external payable returns (uint256 id)
     {
-        _initialAskOwner(owner);
-        return _createSeries(spec, owner, true, ask);
+        id = _create(spec, owner, _listedSalt(_salt(msg.sender, owner, spec, creationNonce[msg.sender]), price, minNetPerUnit));
+        _setAsk(id, owner, spec.supply, price, minNetPerUnit);
+        _unlock(id);
     }
 
-    function _create(CreateSpec calldata spec, address owner, bool listed, AskParams memory ask)
+    function _create(Spec calldata spec, address owner, bytes32 salt) private returns (uint256 id) {
+        _party(owner);
+        ++creationNonce[msg.sender];
+        Action a = Action(payable(Clones.cloneDeterministicWithImmutableArgs(address(implementation), abi.encode(msg.sender, block.chainid, spec), salt)));
+        id = uint256(uint160(address(a)));
+        if (owner == address(a)) revert InvalidParty();
+        isAction[id] = true;
+        _lock(id);
+        a.validateCreation{value: msg.value}();
+        _move(id, address(0), owner, spec.supply, false);
+        emit Created(id, msg.sender, owner, a.commitment());
+    }
+
+    function askOf(uint256 id, address seller) external view returns (Order memory) { return asks[id].get(seller); }
+    function bidOf(uint256 id, address bidder) external view returns (Order memory) { return bids[id].get(bidder); }
+    // Raw funded/listed roots. Live status, backing and receiver acceptance are separate.
+    function bestAsk(uint256 id) external view returns (address, Order memory) { return asks[id].best(); }
+    function bestBid(uint256 id) external view returns (address, Order memory) { return bids[id].best(); }
+    // Heap order is not sorted; pages are snapshots, not a stable cursor across mutations.
+    function sellers(uint256 id, uint256 cursor, uint256 limit) external view returns (address[] memory, uint256) {
+        return asks[id].page(cursor, limit);
+    }
+    function bidders(uint256 id, uint256 cursor, uint256 limit) external view returns (address[] memory, uint256) {
+        return bids[id].page(cursor, limit);
+    }
+    function ask(uint256 id, uint256 q, uint256 price, uint256 minNetPerUnit) external {
+        _lock(id);
+        _setAsk(id, msg.sender, q, price, minNetPerUnit);
+        _unlock(id);
+    }
+    function _setAsk(uint256 id, address seller, uint256 q, uint256 price, uint256 minNetPerUnit) private {
+        Action a = _requireLive(id);
+        _balance(id, seller, q);
+        _party(seller);
+        if (minNetPerUnit > price || (price != 0 && q > type(uint256).max / price)) revert LimitExceeded();
+        a.requireBacked();
+        uint256 orderId = ++sequence;
+        asks[id].put(seller, Order(q, price, minNetPerUnit, orderId), false);
+        emit AskSet(id, seller, q, price, orderId);
+    }
+    function cancelAsk(uint256 id) external {
+        actionOf(id);
+        _lock(id);
+        _removeAsk(id, msg.sender);
+        _unlock(id);
+    }
+    function bid(uint256 id, uint256 q, uint256 price) external payable {
+        _lock(id);
+        _requireLive(id);
+        _party(msg.sender);
+        if (q == 0 || q > totalSupply[id] || price == 0 || q > type(uint256).max / price) revert InvalidQuantity();
+        if (bids[id].get(msg.sender).quantity != 0) revert ExistingBid();
+        if (msg.value != q * price) revert WrongValue();
+        uint256 orderId = ++sequence;
+        bids[id].put(msg.sender, Order(q, price, 0, orderId), true);
+        totalBidEscrow += msg.value;
+        _unlock(id);
+        emit BidSet(id, msg.sender, q, price, orderId);
+    }
+    function cancelBid(uint256 id) external {
+        actionOf(id);
+        _lock(id);
+        Order memory o = bids[id].get(msg.sender);
+        if (o.quantity == 0) revert StaleOrder();
+        uint256 amount = o.quantity * o.price;
+        bids[id].remove(msg.sender, true);
+        totalBidEscrow -= amount;
+        payments.depositFor{value: amount}(msg.sender);
+        _unlock(id);
+        emit BidCanceled(id, msg.sender, amount);
+    }
+
+    function quoteBuy(uint256 id, address seller, address buyer, uint256 q)
+        external view returns (uint256 gross, uint256 net, uint256 orderId)
+    {
+        Order memory o;
+        (, o, gross, net,) = _quote(id, seller, buyer, q, false);
+        orderId = o.orderId;
+    }
+    function quoteSell(uint256 id, address seller, address bidder, uint256 q)
+        external view returns (uint256 gross, uint256 net, uint256 orderId)
+    {
+        Order memory o;
+        (, o, gross, net,) = _quote(id, seller, bidder, q, true);
+        orderId = o.orderId;
+    }
+    function buy(uint256 id, address seller, uint256 q, uint256 orderId, uint64 validUntil)
+        external payable
+    {
+        _lock(id);
+        _buy(id, seller, q, orderId, validUntil, 0);
+        actionOf(id).requireBacked();
+        _unlock(id);
+    }
+    function buyAndExecute(
+        uint256 id, address seller, uint256 q, uint256 orderId, uint64 validUntil,
+        uint256 useUnits, address beneficiary, uint256 number
+    ) external payable returns (uint256 receiptId) {
+        _lock(id);
+        if (useUnits == 0 || useUnits > q) revert InvalidQuantity();
+        (uint256 value,) = actionOf(id).funding(useUnits);
+        _buy(id, seller, q, orderId, validUntil, value);
+        receiptId = _execute(id, Context(msg.sender, beneficiary, useUnits, number), value);
+        _unlock(id);
+    }
+    function _buy(uint256 id, address seller, uint256 q, uint256 orderId, uint64 validUntil, uint256 exerciseValue)
         private
-        returns (ActionAccount account)
     {
-        _checkModule(spec.module, spec.deadline);
-        if (
-            (spec.ethRecoveryMode == EthRecoveryMode.HolderAtClose && spec.fixedEthRecoveryBeneficiary != address(0))
-                || (spec.ethRecoveryMode == EthRecoveryMode.FixedBeneficiary
-                    && (spec.fixedEthRecoveryBeneficiary == address(0)
-                        || spec.fixedEthRecoveryBeneficiary == address(payoutRelay)))
-        ) {
-            revert InvalidRecoveryPolicy();
-        }
-        owner = _initialOwner(owner);
-        account = ActionAccount(
-            payable(Clones.cloneWithImmutableArgs(
-                    implementation,
-                    abi.encodePacked(
-                        msg.sender,
-                        spec.module,
-                        spec.module.codehash,
-                        spec.deadline,
-                        uint8(spec.executionAccess),
-                        uint8(spec.holderMayCancel ? 1 : 0),
-                        uint8(spec.ethRecoveryMode),
-                        spec.fixedEthRecoveryBeneficiary,
-                        spec.config
-                    ),
-                    msg.value
-                ))
-        );
-        if (owner == address(account)) revert InvalidOwner();
-        if (spec.fixedEthRecoveryBeneficiary == address(account)) revert InvalidRecoveryPolicy();
-        isAccount[address(account)] = true;
-        uint256 id = uint256(uint160(address(account)));
-        kindOf[id] = TokenKind.Unique;
-        emit Created(address(account), msg.sender, spec.module, spec);
-        account.beginActivation(owner, msg.value);
-        _mint(owner, id, 1, "");
-        if (listed) account.initializeAsk(ask);
-        account.finishActivation();
+        _limit(validUntil);
+        (, Order memory o, uint256 gross, uint256 net, Payout[2] memory p) = _quote(id, seller, msg.sender, q, false);
+        if (o.orderId != orderId) revert StaleOrder();
+        if (msg.value != gross + exerciseValue) revert WrongValue();
+        asks[id].fill(seller, q, false);
+        _creditSale(seller, net, p);
+        _move(id, seller, msg.sender, q, true);
+        emit Traded(id, seller, msg.sender, q, gross, net, false);
     }
-
-    function _createSeries(SeriesSpec calldata spec, address owner, bool listed, SeriesAskParams memory ask)
-        private
-        returns (SeriesAccount series)
+    function sell(uint256 id, address bidder, uint256 q, uint256 orderId, uint256 minNet, uint64 validUntil)
+        external
     {
-        _checkModule(spec.module, spec.deadline);
-        if (spec.supply == 0 || (spec.refundPerUnit != 0 && spec.supply > type(uint256).max / spec.refundPerUnit)) {
-            revert InvalidSupply();
+        _lock(id);
+        _limit(validUntil);
+        (Action a, Order memory o, uint256 gross, uint256 net, Payout[2] memory p) = _quote(id, msg.sender, bidder, q, true);
+        if (o.orderId != orderId) revert StaleOrder();
+        if (net < minNet) revert LimitExceeded();
+        bids[id].fill(bidder, q, true);
+        totalBidEscrow -= gross;
+        _creditSale(msg.sender, net, p);
+        _move(id, msg.sender, bidder, q, false);
+        a.requireBacked();
+        _unlock(id);
+        emit Traded(id, msg.sender, bidder, q, gross, net, true);
+    }
+
+    // Shared order, backing and price checks for quotes and settlement. The caller
+    // additionally commits the order identity, transaction deadline and payment limits.
+    function _quote(uint256 id, address seller, address buyer, uint256 q, bool againstBid)
+        private view returns (Action a, Order memory o, uint256 gross, uint256 net, Payout[2] memory p)
+    {
+        a = _requireLive(id);
+        _balance(id, seller, q);
+        _party(seller);
+        _party(buyer);
+        o = againstBid ? bids[id].get(buyer) : asks[id].get(seller);
+        if (seller == buyer || q > o.quantity) revert StaleOrder();
+        gross = q * o.price;
+        a.requireBacked();
+        p = a.salePayouts(q, gross);
+        net = gross;
+        for (uint256 i; i < 2; ++i) {
+            if (p[i].amount > net || (p[i].amount != 0 && !payments.validRecipient(p[i].recipient))) revert InvalidPayout();
+            net -= p[i].amount;
         }
-        if (
-            spec.residualBeneficiary == address(0) || spec.residualBeneficiary == address(payoutRelay)
-                || (spec.refundPerUnit != 0 && spec.deadline == 0 && !spec.holderMayCancel)
-        ) revert InvalidRecoveryPolicy();
-        owner = _initialOwner(owner);
-        series = SeriesAccount(
-            payable(Clones.cloneWithImmutableArgs(
-                    seriesImplementation,
-                    abi.encodePacked(
-                        msg.sender,
-                        spec.module,
-                        spec.module.codehash,
-                        spec.deadline,
-                        uint8(spec.executionAccess),
-                        uint8(spec.usageMode),
-                        uint8(spec.holderMayCancel ? 1 : 0),
-                        spec.supply,
-                        spec.refundPerUnit,
-                        spec.residualBeneficiary,
-                        spec.config
-                    ),
-                    msg.value
-                ))
-        );
-        if (owner == address(series)) revert InvalidOwner();
-        if (spec.residualBeneficiary == address(series)) revert InvalidRecoveryPolicy();
-        isSeries[address(series)] = true;
-        uint256 id = uint256(uint160(address(series)));
-        kindOf[id] = TokenKind.Series;
-        emit SeriesCreated(address(series), msg.sender, spec.module, spec);
-        series.beginActivation(owner, msg.value);
-        _mint(owner, id, spec.supply, "");
-        if (listed) series.initializeAsk(ask);
-        series.finishActivation();
+        if (!againstBid && net < q * o.minNetPerUnit) revert LimitExceeded();
+    }
+    function _creditSale(address seller, uint256 net, Payout[2] memory p) private {
+        if (net != 0) payments.depositFor{value: net}(seller);
+        for (uint256 i; i < 2; ++i) {
+            if (p[i].amount != 0) payments.depositFor{value: p[i].amount}(p[i].recipient);
+        }
     }
 
-    function _checkModule(address module, uint64 end) private view {
-        if (end != 0 && end <= block.timestamp) revert BadDeadline();
-        uint256 size = module.code.length;
-        if (size == 0) revert NoModuleCode();
-        if (size == 23 && bytes3(module.code) == 0xef0100) revert DelegatedModule();
+    function execute(uint256 id, uint256 q, address beneficiary, uint256 number)
+        external payable returns (uint256 receiptId)
+    {
+        _lock(id);
+        receiptId = _execute(id, Context(msg.sender, beneficiary, q, number), msg.value);
+        _unlock(id);
+    }
+    function _execute(uint256 id, Context memory c, uint256 value) private returns (uint256 receiptId) {
+        Action a = _requireLive(id);
+        _balance(id, c.holder, c.units);
+        a.requireBacked();
+        bool consume = a.consumable();
+        if (consume) _move(id, c.holder, address(0), c.units, false);
+        bytes32 result = a.perform{value: value}(c);
+        if (consume) {
+            receiptId = nextReceiptId++;
+            receipts[receiptId] = Receipt(id, c.holder, c.beneficiary, c.units, result);
+        }
+        emit Executed(id, c.holder, c.beneficiary, c.units, result, receiptId);
+    }
+    function surrender(uint256 id, uint256 q) external {
+        _lock(id);
+        Action a = actionOf(id);
+        if (!a.maySurrender()) revert Unavailable();
+        _balance(id, msg.sender, q);
+        _move(id, msg.sender, address(0), q, false);
+        a.refund(msg.sender, q);
+        _unlock(id);
+        emit Surrendered(id, msg.sender, q);
+    }
+    function sweepSurplus(uint256 id) external {
+        _lock(id);
+        actionOf(id).sweepSurplus();
+        _unlock(id);
+    }
+    function claimReceipt(uint256 id, address recipient) external {
+        _lock(id);
+        Receipt storage r = receipts[id];
+        if (r.actionId == 0 || r.holder != msg.sender || totalSupply[id] != 0) revert NotClaimable();
+        _party(recipient);
+        _move(id, address(0), recipient, 1, false);
+        _unlock(id);
+        emit ReceiptClaimed(id, recipient);
     }
 
-    function _initialOwner(address owner) private view returns (address) {
-        if (owner == address(0)) owner = msg.sender;
-        if (owner == address(0) || owner == address(payoutRelay)) revert InvalidOwner();
-        return owner;
-    }
-
-    function _initialAskOwner(address owner) private view {
-        if (owner != address(0) && owner != msg.sender) revert InvalidInitialAsk();
-    }
-
-    function accountOf(uint256 id) public view returns (ActionAccount) {
-        if (kindOf[id] != TokenKind.Unique) revert NotAccount();
-        return ActionAccount(payable(address(uint160(id))));
-    }
-
-    function offerOf(uint256 id) public view returns (OfferAccount) {
-        if (kindOf[id] != TokenKind.OfferReceipt) revert NotOffer();
-        return OfferAccount(payable(address(uint160(id))));
-    }
-
-    function seriesOf(uint256 id) public view returns (SeriesAccount) {
-        if (kindOf[id] != TokenKind.Series) revert NotSeries();
-        return SeriesAccount(payable(address(uint160(id))));
-    }
-
-    function recordOf(uint256 id) public view returns (address) {
-        TokenKind kind = kindOf[id];
-        if (kind == TokenKind.None) revert NotRecord();
-        return kind == TokenKind.UseReceipt ? _receipts[id].series : address(uint160(id));
-    }
-
-    function receiptOf(uint256 id) external view returns (UseReceipt memory) {
-        if (kindOf[id] != TokenKind.UseReceipt) revert NotRecord();
-        return _receipts[id];
-    }
-
-    /// @notice Convenience for exclusive IDs only. This is not an ERC721 ownership surface.
-    function ownerOf(uint256 id) public view returns (address owner) {
-        if (kindOf[id] == TokenKind.Series) revert NotUnique();
-        owner = _uniqueOwners[id];
-        if (owner == address(0)) revert NotToken();
-    }
-
-    function tokenOwner(address record) external view override returns (address) {
-        if (!isAccount[record] && !isOffer[record]) return address(0);
-        return _uniqueOwners[uint256(uint160(record))];
-    }
-
-    function balanceOf(address holder, uint256 id) public view override(ERC1155, ISeriesMarket) returns (uint256) {
-        return super.balanceOf(holder, id);
-    }
-
-    function coreTransfer(address to) external override {
-        if (!isAccount[msg.sender]) revert NotAccount();
-        ActionAccount a = ActionAccount(payable(msg.sender));
-        uint256 id = uint256(uint160(msg.sender));
-        if (
-            a.phase() != AccountPhase.Acquiring || !a.isActive() || a.pendingFrom() != _uniqueOwners[id]
-                || a.pendingTo() != to
-        ) {
+    // Native movements are private, reachable only from authenticated, per-ID locked
+    // lifecycle and settlement operations. Direct ERC1155 transfers use _update below.
+    // No persistent or transient bypass flag, pending transition or external mover.
+    function _move(uint256 id, address from, address to, uint256 q, bool keepAsk) private {
+        if (!locked[id] || q == 0 || (from == address(0) && to == address(0))) revert InvalidTransition();
+        // A receipt has exactly one mint and no burn path. Supply is its claimed flag.
+        if (!isAction[id] && (receipts[id].actionId == 0 || from != address(0) || totalSupply[id] != 0 || q != 1))
             revert InvalidTransition();
+        if (to != address(0)) _party(to);
+        uint256[] memory ids = new uint256[](1);
+        uint256[] memory amounts = new uint256[](1);
+        ids[0] = id; amounts[0] = q;
+        // The pinned ERC1155 balance/event update contains no external interactions.
+        super._update(from, to, ids, amounts);
+        if (from == address(0)) totalSupply[id] += q;
+        else {
+            if (to == address(0)) totalSupply[id] -= q;
+            if (isAction[id] && !keepAsk) _removeAsk(id, from);
         }
-        _safeTransferFrom(_uniqueOwners[id], to, id, 1, "");
+        // Supply, balances and orders are coherent before the standard receiver hook.
+        if (to != address(0)) ERC1155Utils.checkOnERC1155Received(_msgSender(), from, to, id, q, "");
     }
 
-    function finalizeAccount() external override {
-        if (!isAccount[msg.sender]) revert NotAccount();
-        ActionAccount a = ActionAccount(payable(msg.sender));
-        uint256 id = uint256(uint160(msg.sender));
-        address owner = _uniqueOwners[id];
-        if (
-            a.phase() != AccountPhase.Finalizing || owner == address(0) || a.closingHolder() != owner
-                || a.pendingFrom() != owner || a.pendingTo() != address(0)
-        ) revert InvalidTransition();
-        AccountState state = a.state();
-        if (state == AccountState.Completed) emit RecordMetadataUpdate(id);
-        else if (state == AccountState.Canceled || state == AccountState.Expired) _burn(owner, id, 1);
-        else revert InvalidTransition();
-    }
-
-    function mintOfferReceipt(address recipient) external {
-        if (!isOffer[msg.sender]) revert NotOffer();
-        OfferAccount o = OfferAccount(payable(msg.sender));
-        uint256 id = uint256(uint160(msg.sender));
-        if (o.phase() != AccountPhase.Finalizing || o.state() != AccountState.Completed || totalSupply[id] != 0) {
-            revert InvalidTransition();
-        }
-        _mint(recipient, id, 1, "");
-    }
-
-    function coreSeriesTransfer(address from, address to, uint256 amount) external override {
-        if (!isSeries[msg.sender]) revert NotSeries();
-        SeriesAccount s = SeriesAccount(payable(msg.sender));
-        if (
-            s.phase() != AccountPhase.Acquiring || !s.isActive() || s.pendingFrom() != from || s.pendingTo() != to
-                || s.pendingQuantity() != amount
-        ) revert InvalidTransition();
-        _safeTransferFrom(from, to, uint256(uint160(msg.sender)), amount, "");
-    }
-
-    function coreSeriesBurn(address holder, uint256 amount) external override {
-        if (!isSeries[msg.sender]) revert NotSeries();
-        SeriesAccount s = SeriesAccount(payable(msg.sender));
-        if (
-            s.phase() != AccountPhase.Finalizing || s.pendingFrom() != holder || s.pendingTo() != address(0)
-                || amount == 0 || s.pendingQuantity() != amount
-        ) revert InvalidTransition();
-        _burn(holder, uint256(uint160(msg.sender)), amount);
-    }
-
-    function mintSeriesReceipt(address recipient, uint256 amount) external override returns (uint256 id) {
-        if (!isSeries[msg.sender]) revert NotSeries();
-        SeriesAccount s = SeriesAccount(payable(msg.sender));
-        uint256 ordinal = s.completedUses();
-        if (
-            s.phase() != AccountPhase.Finalizing || s.usageMode() != UsageMode.Consumable || recipient == address(0)
-                || amount == 0 || s.receiptRecipient() != recipient || s.receiptQuantity() != amount
-                || s.holder() != recipient || ordinal != _receiptOrdinal[msg.sender] + 1
-        ) revert InvalidTransition();
-        _receiptOrdinal[msg.sender] = ordinal;
-        id = nextReceiptId++;
-        kindOf[id] = TokenKind.UseReceipt;
-        _receipts[id] = UseReceipt(msg.sender, recipient, s.actor(), s.beneficiary(), amount, ordinal);
-        _mint(recipient, id, 1, "");
-        emit SeriesReceiptCreated(id, msg.sender, recipient, amount, ordinal);
-    }
-
-    /// @dev All balances update before any receiver hook. Hooks are fixed kernel calls; they
-    /// clear stale asks and update claim supply without invoking third party modules.
+    // Only ordinary holder/operator transfers arrive here; the inherited
+    // _updateWithAcceptanceCheck performs the standard single or batch receiver hook.
     function _update(address from, address to, uint256[] memory ids, uint256[] memory amounts) internal override {
-        if (ids.length != amounts.length) revert ERC1155InvalidArrayLength(ids.length, amounts.length);
-        if (to == address(payoutRelay)) revert InvalidTransfer();
+        if (ids.length != amounts.length || from == address(0) || to == address(0)) revert InvalidTransition();
+        _party(to);
         for (uint256 i; i < ids.length; ++i) {
-            _validateUpdate(from, to, ids[i], amounts[i]);
+            uint256 id = ids[i];
+            if (locked[id]) revert Busy();
+            if (!isAction[id] && totalSupply[id] != 1) revert UnknownAction();
         }
         super._update(from, to, ids, amounts);
         for (uint256 i; i < ids.length; ++i) {
-            uint256 amount = amounts[i];
-            if (amount == 0) continue;
-            uint256 id = ids[i];
-            if (from == address(0)) totalSupply[id] += amount;
-            if (to == address(0)) totalSupply[id] -= amount;
-            TokenKind kind = kindOf[id];
-            if (kind == TokenKind.Series) {
-                SeriesAccount(payable(address(uint160(id)))).onBalanceChanged(from, to, amount);
-            } else {
-                _uniqueOwners[id] = to;
-                if (kind == TokenKind.Unique) {
-                    ActionAccount(payable(address(uint160(id)))).onOwnershipChanged(from, to);
-                }
-            }
-            emit RecordMetadataUpdate(id);
+            if (amounts[i] != 0 && isAction[ids[i]]) _removeAsk(ids[i], from);
         }
     }
-
-    function _validateUpdate(address from, address to, uint256 id, uint256 amount) private view {
-        address record = recordOf(id);
-        TokenKind kind = kindOf[id];
-        if (to == record) revert InvalidTransfer();
-        if (kind != TokenKind.Series && amount > 1) revert InvalidTransfer();
-        if (amount == 0) {
-            if (from == address(0) || to == address(0)) revert InvalidTransfer();
-            if (kind != TokenKind.UseReceipt && IAccountMetadata(record).phase() != AccountPhase.Idle) {
-                revert InvalidTransfer();
-            }
-            return;
-        }
-        if (kind == TokenKind.UseReceipt) {
-            if (to == address(0)) revert InvalidTransfer();
-            if (from == address(0)) {
-                SeriesAccount s = SeriesAccount(payable(record));
-                if (
-                    msg.sender != record || totalSupply[id] != 0 || s.phase() != AccountPhase.Finalizing
-                        || s.receiptRecipient() != to
-                ) revert InvalidTransition();
-            } else if (_uniqueOwners[id] != from) {
-                revert InvalidTransfer();
-            }
-            return;
-        }
-        if (kind == TokenKind.Series) {
-            SeriesAccount s = SeriesAccount(payable(record));
-            AccountPhase p = s.phase();
-            if (from == address(0)) {
-                if (
-                    totalSupply[id] != 0 || p != AccountPhase.Finalizing || s.state() != AccountState.None
-                        || s.activationOwner() != to || amount != s.initialSupply()
-                ) revert InvalidTransition();
-            } else if (to == address(0)) {
-                if (
-                    msg.sender != record || p != AccountPhase.Finalizing || s.pendingFrom() != from
-                        || s.pendingTo() != address(0) || s.pendingQuantity() != amount
-                ) revert InvalidTransition();
-            } else if (p == AccountPhase.Acquiring) {
-                if (
-                    msg.sender != record || !s.isActive() || s.pendingFrom() != from || s.pendingTo() != to
-                        || s.pendingQuantity() != amount
-                ) revert InvalidTransition();
-            } else if (
-                p != AccountPhase.Idle || (s.state() != AccountState.Active && s.state() != AccountState.Expired)
-            ) {
-                revert InvalidTransfer();
-            }
-            return;
-        }
-        if (kind == TokenKind.OfferReceipt) {
-            OfferAccount o = OfferAccount(payable(record));
-            if (to == address(0)) revert InvalidTransfer();
-            if (from == address(0)) {
-                if (
-                    msg.sender != record || totalSupply[id] != 0 || o.phase() != AccountPhase.Finalizing
-                        || o.state() != AccountState.Completed
-                ) revert InvalidTransition();
-            } else if (
-                _uniqueOwners[id] != from || o.phase() != AccountPhase.Idle || o.state() != AccountState.Completed
-            ) {
-                revert InvalidTransfer();
-            }
-            return;
-        }
-        ActionAccount a = ActionAccount(payable(record));
-        AccountPhase phase = a.phase();
-        AccountState state = a.state();
-        if (from == address(0)) {
-            if (
-                totalSupply[id] != 0 || phase != AccountPhase.Finalizing || state != AccountState.None
-                    || a.activationOwner() != to
-            ) revert InvalidTransition();
-        } else if (_uniqueOwners[id] != from) {
-            revert InvalidTransfer();
-        } else if (to == address(0)) {
-            if (
-                msg.sender != record || phase != AccountPhase.Finalizing
-                    || (state != AccountState.Canceled && state != AccountState.Expired) || a.closingHolder() != from
-                    || a.pendingFrom() != from || a.pendingTo() != address(0)
-            ) revert InvalidTransition();
-        } else if (phase == AccountPhase.Acquiring) {
-            if (msg.sender != record || !a.isActive() || a.pendingFrom() != from || a.pendingTo() != to) {
-                revert InvalidTransition();
-            }
-        } else if (phase != AccountPhase.Idle || !(a.isActive() || state == AccountState.Completed)) {
-            revert InvalidTransfer();
+    function _removeAsk(uint256 id, address seller) private {
+        if (asks[id].get(seller).quantity != 0) {
+            asks[id].remove(seller, false);
+            emit AskRemoved(id, seller);
         }
     }
-
-    function royaltyInfo(uint256 id, uint256 price) external view override returns (address receiver, uint256 amount) {
-        return structuralMetadata.royaltyInfo(address(this), id, price);
+    function _requireLive(uint256 id) private view returns (Action a) {
+        a = actionOf(id);
+        if (totalSupply[id] == 0 || a.expired()) revert Unavailable();
     }
-
-    function supportsInterface(bytes4 id) public view override(ERC1155, IERC165) returns (bool) {
-        return id == type(IMarket).interfaceId || id == type(IOfferMarket).interfaceId
-            || id == type(ISeriesMarket).interfaceId || id == type(IMarketPublic).interfaceId
-            || id == type(IERC2981).interfaceId || super.supportsInterface(id);
+    function _balance(uint256 id, address who, uint256 q) private view {
+        if (q == 0 || q > balanceOf(who, id)) revert InvalidQuantity();
     }
-
-    function refreshMetadata() external {
-        emit AllMetadataUpdated();
+    function _party(address who) private view {
+        if (!payments.validRecipient(who) || who == address(implementation) || isAction[uint256(uint160(who))]) revert InvalidParty();
     }
-
-    /// @notice ERC1155 metadata. Series records remain inspectable after their last unit is used.
-    function uri(uint256 id) public view override returns (string memory) {
-        _requireToken(id);
-        // Keep enough gas here to decode and return the largest accepted metadata response.
-        // The fixed helper separately reserves its own decoding and fallback budget.
-        if (gasleft() <= 600_000) return defaultURI(id);
-        return structuralMetadata.render{gas: gasleft() - 600_000}(renderer, address(this), id);
+    function _limit(uint64 validUntil) private view {
+        if (validUntil != 0 && block.timestamp > validUntil) revert LimitExceeded();
     }
-
-    /// @notice Optional read alias; Market does not advertise ERC721 or ERC4906 support.
-    function tokenURI(uint256 id) external view returns (string memory) {
-        return uri(id);
+    function _lock(uint256 id) private {
+        if (locked[id]) revert Busy();
+        locked[id] = true;
     }
-
-    function defaultURI(uint256 id) public view returns (string memory) {
-        _requireToken(id);
-        return structuralMetadata.tokenURI(address(this), id);
-    }
-
-    function _requireToken(uint256 id) private view {
-        if (kindOf[id] == TokenKind.None || (kindOf[id] != TokenKind.Series && totalSupply[id] == 0)) {
-            revert NotToken();
-        }
-    }
+    function _unlock(uint256 id) private { locked[id] = false; }
 }

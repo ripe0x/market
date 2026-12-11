@@ -1,192 +1,77 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {Script, console} from "forge-std/Script.sol";
+import {Script,console2} from "forge-std/Script.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+import {ERC2981} from "@openzeppelin/contracts/token/common/ERC2981.sol";
 import {Market} from "../../contracts/Market.sol";
-import {StructuralMetadata} from "../../contracts/metadata/StructuralMetadata.sol";
-import {ActionKernelDeployer} from "../../contracts/deployment/ActionKernelDeployer.sol";
-import {OfferKernelDeployer} from "../../contracts/deployment/OfferKernelDeployer.sol";
-import {SeriesKernelDeployer} from "../../contracts/deployment/SeriesKernelDeployer.sol";
-import {IMarket} from "../../contracts/IMarket.sol";
-import {ActionAccount} from "../../contracts/ActionAccount.sol";
-import {NFTFeeRights} from "../../contracts/actions/NFTFeeRights.sol";
-import {NFTDeliveryAction} from "../../contracts/actions/NFTDeliveryAction.sol";
-import {
-    CreateSpec,
-    AskParams,
-    BuyLimits,
-    ExecutionAccess,
-    EthRecoveryMode,
-    AccountState
-} from "../../contracts/MarketTypes.sol";
+import {FeePolicy} from "../../contracts/FeePolicy.sol";
+import {NFTListings} from "../../contracts/NFTListings.sol";
+import {Payments} from "../../contracts/Payments.sol";
 
-contract LifecycleNFT is ERC721 {
-    constructor() ERC721("Local lifecycle fixture", "LOCAL") {}
-
-    function mint(address to, uint256 id) external {
-        _mint(to, id);
+contract LocalNFT is ERC721, ERC2981 {
+    constructor(address royalty) ERC721("Private rehearsal","LOCAL") { _setDefaultRoyalty(royalty,500); }
+    function mint(address to,uint256 id) external { _mint(to,id); }
+    function supportsInterface(bytes4 id) public view override(ERC721,ERC2981) returns(bool) {
+        return super.supportsInterface(id);
     }
 }
 
-/// @notice Entirely local simulation with no broadcast or live assets. Trades the actual
-/// fee rights, preserves existing trading terms, and separates protected claims from new income.
+/// @notice Only disposable Anvil wallets and a local fixture NFT. Never a public deployment script.
 contract LocalLifecycle is Script {
-    address private constant ISSUER = address(0xA11CE);
-    address private constant BUYER = address(0xB0B);
-    address private constant INCOME_OWNER = address(0xFEE);
-    address private constant RATE_OWNER = address(0xFACE);
-    address private constant COLLECTOR = address(0xCAFE);
-
-    Market private market;
-    NFTFeeRights private policy;
-    NFTDeliveryAction private delivery;
-    LifecycleNFT private nft;
-    ActionAccount private income;
-    ActionAccount private rate;
-
+    address constant ROYALTY=address(0xBEEF);
+    // Private rehearsal allowance, not gas consumed. Foundry must not infer this
+    // solely from the gas used by inexpensive targets: the committed call caps
+    // require unused headroom at each nested forwarding boundary.
+    uint256 constant ALLOWANCE=3_000_000;
     function run() external {
-        vm.deal(ISSUER, 5 ether);
-        vm.deal(BUYER, 10 ether);
-        StructuralMetadata metadata = new StructuralMetadata();
-        ActionKernelDeployer actionDeployer = new ActionKernelDeployer();
-        OfferKernelDeployer offerDeployer = new OfferKernelDeployer();
-        SeriesKernelDeployer seriesDeployer = new SeriesKernelDeployer();
-        market = new Market(
-            address(0), address(metadata), address(actionDeployer), address(offerDeployer), address(seriesDeployer)
-        );
-        policy = new NFTFeeRights(IMarket(address(market)), 100, INCOME_OWNER, RATE_OWNER);
-        (address incomeAddress, address rateAddress) = policy.initialize();
-        income = ActionAccount(payable(incomeAddress));
-        rate = ActionAccount(payable(rateAddress));
-        require(income.controller() == INCOME_OWNER && rate.controller() == RATE_OWNER, "fixed initial owners");
-        delivery = new NFTDeliveryAction(IMarket(address(market)), policy);
-        nft = new LifecycleNFT();
+        require(block.chainid==31337,"local chain only");
+        uint256 sellerKey=vm.envUint("SCOPED_LOCAL_KEY");
+        uint256 buyerKey=vm.deriveKey("test test test test test test test test test test test junk",1);
+        address seller=vm.addr(sellerKey); address buyer=vm.addr(buyerKey);
+        Market m=Market(vm.envAddress("SCOPED_MARKET"));
+        FeePolicy f=FeePolicy(vm.envAddress("SCOPED_FEE"));
+        NFTListings helper=NFTListings(vm.envAddress("SCOPED_LISTINGS"));
+        require(address(f.market())==address(m) && address(helper.market())==address(m)
+            && f.incomeOwner()==seller && f.rateOwner()==buyer,"local binding mismatch");
+        Payments p=m.payments();
+        vm.startBroadcast(sellerKey);
+        LocalNFT nft=new LocalNFT(ROYALTY);
+        nft.mint(seller,1);
+        nft.approve(address(helper),1);
+        uint256 first=helper.list{gas:ALLOWANCE}(nft,1,100,1 ether,0.94 ether);
+        vm.stopBroadcast();
 
-        ActionAccount original = _createDelivery(7, 100, 0.99 ether);
-        BuyLimits memory rateLimits = _listRight(rate, 0.1 ether);
-        vm.prank(BUYER);
-        rate.buyAndExecute{value: 0.1 ether}(rateLimits, 0, abi.encode(uint16(50)));
-        require(rate.controller() == BUYER && rate.isActive(), "rate right transfer");
-        require(policy.feeBps() == 50 && delivery.feeBps() == 50, "new fee default");
-        require(rate.creditOf(RATE_OWNER) == 0.1 ether, "rate seller proceeds");
-        require(rate.availableCapital() == 0, "rate sale is protected credit");
+        uint256 askRev=m.askOf(first,seller).orderId;
+        vm.startBroadcast(buyerKey);
+        uint256 receipt=m.buyAndExecute{value:1 ether,gas:ALLOWANCE}(first,seller,1,askRev,0,1,buyer,0);
+        m.claimReceipt(receipt,buyer);
+        m.execute{gas:ALLOWANCE}(f.rateId(),1,buyer,25);
+        nft.approve(address(helper),1);
+        uint256 second=helper.list{gas:ALLOWANCE}(nft,1,25,2 ether,0);
+        vm.stopBroadcast();
 
-        ActionAccount subsequent = _createDelivery(8, 50, 0.995 ether);
-        require(delivery.viewOf(address(original)).feeBps == 100, "original accepted fee");
-        require(delivery.viewOf(address(subsequent)).feeBps == 50, "new accepted fee");
-        require(original.quoteOwnershipSale(BUYER).payouts[0].amount == 0.01 ether, "original fee quote");
-        require(subsequent.quoteOwnershipSale(BUYER).payouts[0].amount == 0.005 ether, "new fee quote");
+        vm.startBroadcast(sellerKey);
+        m.bid{value:2 ether}(second,1,2 ether);
+        vm.stopBroadcast();
+        uint256 bidRev=m.bidOf(second,seller).orderId;
+        vm.startBroadcast(buyerKey);
+        m.sell{gas:ALLOWANCE}(second,seller,1,bidRev,1.895 ether,0);
+        vm.stopBroadcast();
 
-        _purchaseDelivery(original, 7, 0.99 ether, 0.01 ether);
-        // Allocate the original fee to its existing owner, leaving that claim outstanding.
-        vm.prank(INCOME_OWNER);
-        income.execute(_claimInput(INCOME_OWNER, 0.01 ether, address(original)));
-        require(income.creditOf(INCOME_OWNER) == 0.01 ether, "previous owner's claim");
-        require(original.creditOf(address(income)) == 0, "original fee collected");
-        _purchaseDelivery(subsequent, 8, 0.995 ether, 0.005 ether);
+        vm.startBroadcast(sellerKey);
+        m.execute{gas:ALLOWANCE}(second,1,seller,0);
+        m.execute{gas:ALLOWANCE}(f.incomeId(),1,seller,0.015 ether);
+        p.withdraw(seller,0.94 ether);
+        vm.stopBroadcast();
 
-        BuyLimits memory incomeLimits = _listRight(income, 0.2 ether);
-        vm.prank(BUYER);
-        income.buyAndExecute{value: 0.2 ether}(incomeLimits, 0, _claimInput(BUYER, 0.005 ether, address(subsequent)));
-        require(income.controller() == BUYER && income.isActive(), "income right transfer");
-        require(income.creditOf(INCOME_OWNER) == 0.21 ether, "previous claim and seller proceeds protected");
-        require(income.creditOf(BUYER) == 0.005 ether, "new owner's collected income");
-        require(income.totalCredits() == 0.215 ether && income.availableCapital() == 0, "income liabilities");
-        require(subsequent.creditOf(address(income)) == 0, "new fee collected");
-        require(original.creditOf(ISSUER) == 0.99 ether, "original NFT seller protected");
-        require(subsequent.creditOf(ISSUER) == 0.995 ether, "new NFT seller protected");
-
-        uint256 receiptId = original.tokenId();
-        vm.prank(BUYER);
-        market.safeTransferFrom(BUYER, COLLECTOR, receiptId, 1, "");
-        require(original.closingHolder() == BUYER, "frozen closing holder");
-        require(original.resolvedEthRecoveryBeneficiary() == BUYER, "frozen recovery");
-        _withdrawAndVerify(original, subsequent);
-
-        console.log("Market", address(market));
-        console.log("NFT fee rights", address(policy));
-        console.log("Rate right", address(rate));
-        console.log("Income right", address(income));
-        console.log("Rate right purchased and exercised: new default is 50 bps; original delivery retained 100 bps.");
-        console.log("Income right purchased and exercised: old claims and sale proceeds stayed protected.");
-        console.log("Both NFT deliveries, income collection, and all credit withdrawals completed.");
-        console.log("Original delivery receipt owner", market.ownerOf(original.tokenId()));
-        console.log("Original delivery closing holder", original.closingHolder());
-    }
-
-    function _createDelivery(uint256 tokenId, uint16 expectedFeeBps, uint256 minProceeds)
-        private
-        returns (ActionAccount account)
-    {
-        nft.mint(ISSUER, tokenId);
-        CreateSpec memory spec = CreateSpec({
-            module: address(delivery),
-            deadline: uint64(block.timestamp + 1 days),
-            executionAccess: ExecutionAccess.OwnerOnly,
-            holderMayCancel: true,
-            ethRecoveryMode: EthRecoveryMode.HolderAtClose,
-            fixedEthRecoveryBeneficiary: address(0),
-            config: abi.encode(NFTDeliveryAction.Config(IERC721(address(nft)), tokenId, expectedFeeBps))
-        });
-        vm.startPrank(ISSUER);
-        nft.approve(address(delivery), tokenId);
-        account = market.createAndList(spec, address(0), AskParams(1 ether, 0, minProceeds, abi.encode(uint16(0))));
-        vm.stopPrank();
-        require(account.issuer() == ISSUER && nft.ownerOf(tokenId) == address(account), "issuer and backing custody");
-        require(delivery.accountForToken(IERC721(address(nft)), tokenId) == address(account), "custody discovery");
-    }
-
-    function _purchaseDelivery(ActionAccount account, uint256 tokenId, uint256 sellerCredit, uint256 feeCredit)
-        private
-    {
-        BuyLimits memory limits = _buyLimits(account, 1 ether);
-        vm.prank(BUYER);
-        account.buyAndExecute{value: 1 ether}(limits, 0, abi.encode(BUYER));
-        require(nft.ownerOf(tokenId) == BUYER, "NFT delivered");
-        require(account.state() == AccountState.Completed && account.controller() == address(0), "delivery completion");
-        require(account.creditOf(ISSUER) == sellerCredit, "NFT seller credit");
-        require(account.creditOf(address(income)) == feeCredit, "assigned module fee");
-        require(account.availableCapital() == 0, "delivery capital isolation");
-    }
-
-    function _listRight(ActionAccount account, uint256 price) private returns (BuyLimits memory) {
-        address owner = account.controller();
-        vm.prank(owner);
-        account.setAsk(AskParams(price, 0, price, ""));
-        return _buyLimits(account, price);
-    }
-
-    function _buyLimits(ActionAccount account, uint256 price) private view returns (BuyLimits memory) {
-        (, bool available, bytes32 offerHash) = account.offer();
-        require(available, "listed account");
-        return BuyLimits(offerHash, price, uint64(block.timestamp + 1 hours));
-    }
-
-    function _claimInput(address recipient, uint256 minimumAmount, address source) private pure returns (bytes memory) {
-        address[] memory sources = new address[](1);
-        sources[0] = source;
-        return abi.encode(recipient, minimumAmount, sources);
-    }
-
-    function _withdrawAndVerify(ActionAccount original, ActionAccount subsequent) private {
-        uint256 issuerBalance = ISSUER.balance;
-        uint256 priorIncomeOwnerBalance = INCOME_OWNER.balance;
-        uint256 buyerBalance = BUYER.balance;
-        uint256 priorRateOwnerBalance = RATE_OWNER.balance;
-        original.releaseCredit(ISSUER);
-        subsequent.releaseCredit(ISSUER);
-        income.releaseCredit(INCOME_OWNER);
-        income.releaseCredit(BUYER);
-        rate.releaseCredit(RATE_OWNER);
-        require(ISSUER.balance == issuerBalance + 1.985 ether, "NFT seller withdrawal");
-        require(INCOME_OWNER.balance == priorIncomeOwnerBalance + 0.21 ether, "old income claim and sale withdrawal");
-        require(BUYER.balance == buyerBalance + 0.005 ether, "new income withdrawal");
-        require(RATE_OWNER.balance == priorRateOwnerBalance + 0.1 ether, "rate sale withdrawal");
-        require(original.totalCredits() == 0 && address(original).balance == 0, "original account drained");
-        require(subsequent.totalCredits() == 0 && address(subsequent).balance == 0, "new account drained");
-        require(income.totalCredits() == 0 && address(income).balance == 0, "income claims paid");
-        require(rate.totalCredits() == 0 && address(rate).balance == 0, "rate claim paid");
+        require(nft.ownerOf(1)==seller && m.totalSupply(first)==0 && m.totalSupply(second)==0,"delivery");
+        require(m.balanceOf(buyer,receipt)==1 && f.rate()==25 && m.totalBidEscrow()==0,"lifecycle");
+        require(p.creditOf(seller)==0 && p.creditOf(buyer)==1.895 ether && p.creditOf(ROYALTY)==0.15 ether
+            && p.creditOf(address(uint160(f.incomeId())))==0 && p.totalCredits()==2.045 ether,"payments");
+        console2.log("Local NFT",address(nft));
+        console2.log("First action",first);
+        console2.log("Second action",second);
+        console2.log("Claimed receipt",receipt);
     }
 }

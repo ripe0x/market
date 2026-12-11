@@ -1,0 +1,7 @@
+PASS bounded bid/credit state exploration: 4,848 states, 17,179 transitions (depth 7)
+PASS indexed bid heap vs independent sorted reference: 100,000 attempted operations; unrelated orders unchanged
+PASS reserve/accounting model: 200,000 attempted operations, 27,424 rejected uses unchanged
+PASS byte construction model: 10,000 generated NFT invocations, 3 invalid scalar cases rejected
+PASS cross-account payment segregation: 100,000 attempted operations, including exact Income withdrawals and control transfers
+PASS bounded vault debit/deposit/receiver rollback model: 28,800 cases
+Scope: abstract arithmetic, order bookkeeping, byte construction; no EVM, deployment, receiver, gas, or external target behavior tested.

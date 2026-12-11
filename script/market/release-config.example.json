@@ -1,0 +1,8 @@
+{
+  "chainId": null,
+  "deployer": null,
+  "startingNonce": null,
+  "incomeOwner": null,
+  "rateOwner": null,
+  "initialFeeBps": 100
+}
