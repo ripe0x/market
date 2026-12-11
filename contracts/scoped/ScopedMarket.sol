@@ -16,6 +16,7 @@ contract ScopedMarket is ERC1155 {
     Payments public immutable payments;
     Action public immutable implementation;
     mapping(uint256 => bool) public isAction;
+    mapping(address => uint256) public creationNonce;
     mapping(uint256 => uint256) public totalSupply;
     mapping(uint256 => bool) private locked;
     mapping(uint256 => OrderBook.Book) private asks;
@@ -80,9 +81,18 @@ contract ScopedMarket is ERC1155 {
         return isAction[id] && totalSupply[id] != 0 && !actionOf(id).expired();
     }
     function busy(uint256 id) external view returns (bool) { return locked[id]; }
+    // Predictions bind the actual issuer and the entire spec. Another issuer cannot front-run
+    // CREATE to substitute different authority at a pre-announced address.
+    function _salt(address issuer, address owner, Spec calldata spec, uint256 nonce) private pure returns (bytes32) {
+        return keccak256(abi.encode(issuer, owner, nonce, keccak256(abi.encode(spec))));
+    }
+    function predictAction(address issuer, address owner, Spec calldata spec, uint256 nonce) external view returns (address) {
+        return Clones.predictDeterministicAddress(address(implementation), _salt(issuer, owner, spec, nonce), address(this));
+    }
     function create(Spec calldata spec, address owner) external payable returns (uint256 id) {
         _party(owner);
-        Action a = Action(payable(Clones.clone(address(implementation))));
+        uint256 nonce = creationNonce[msg.sender]++;
+        Action a = Action(payable(Clones.cloneDeterministic(address(implementation), _salt(msg.sender, owner, spec, nonce))));
         id = uint256(uint160(address(a)));
         if (owner == address(a)) revert InvalidParty();
         isAction[id] = true;
