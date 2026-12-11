@@ -51,6 +51,14 @@ The symbolic suite uses fixed fixture addresses, symbolic uint96 amounts and exp
 
 Artifact digests are those reported by GitHub, not independently recomputed ZIP hashes.
 
+## Native client follow-up
+
+The separate native inspector now implements read-only exact simulations for all supported native operation types, named and paginated orders, receipts, credits, configured NFT discovery and listing, and gross/net/deduction disclosure. Plans bind the actual account, chain, target, calldata, transaction value, relevant order ID and observed block. Fee and royalty labels require the verified canonical policy identity.
+
+Evidence: [qualified client cf1c0dc](https://github.com/ripe0x/market-client/commit/cf1c0dcdccbc302b07a3e6b1fda60206b1517b96), [successful run](https://github.com/ripe0x/market-client/actions/runs/48832136429). Both TypeScript checks, six unit/compiled ABI tests and two full private-deployment integration tests passed against the qualified core above. The first integration run exposed stale cached block reads following explicit fixture transactions. Native preparation reads now bypass the block-number cache; the regression and full integration suite pass. The NFT fixture verifies a 1 ETH gross, 0.94 ETH seller net, 0.01 ETH native fee and 0.05 ETH royalty.
+
+The preview never broadcasts transactions. Local fixture transactions are separately confined to disposable Anvil. Full legacy app/indexer migration and real-wallet launch qualification remain outside this implementation follow-up.
+
 ## Remaining release gates
 
 Independent qualified security/economic audit, exact reviewed release freeze, production role and signer configuration, full legacy client/indexer migration and separately authorized public-chain qualification remain separate gates. No main merge, public deployment, production signing or real asset movement occurred.
