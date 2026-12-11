@@ -36,7 +36,7 @@ contract NFTListings {
         s.supply=1; s.maxUnits=1; s.consumable=true; s.surplusTo=owner; s.gasLimit=300_000;
         s.policy=address(policy); s.policyHash=address(policy).codehash;
         s.policyConfig=abi.encode(expectedFeeBps,income);
-        address predicted=market.predictAction(address(this),owner,s,market.creationNonce(address(this)));
+        address predicted=market.predictListedAction(address(this),owner,s,market.creationNonce(address(this)),price,minimumNet);
         // Exact owner, collection, token ID and destination, no caller-supplied call payload.
         // If creation, receiver acceptance, backing checks or listing fail, deposit rolls back.
         Bounded.invoke(collection,0,abi.encodeCall(IERC721.transferFrom,(owner,predicted,tokenId)),300_000);

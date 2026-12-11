@@ -120,11 +120,20 @@ contract ScopedMarket is ERC1155 {
     function _salt(address issuer, address owner, Spec calldata spec, uint256 nonce) private pure returns (bytes32) {
         return keccak256(abi.encode(issuer, owner, nonce, keccak256(abi.encode(spec))));
     }
+    function _listedSalt(bytes32 salt, uint256 price, uint256 minNetPerUnit) private pure returns (bytes32) {
+        return keccak256(abi.encode("MARKET_INITIAL_ASK", salt, price, minNetPerUnit));
+    }
+    function predictListedAction(address issuer, address owner, Spec calldata spec, uint256 nonce, uint256 price, uint256 minNetPerUnit)
+        external view returns (address)
+    {
+        return Clones.predictDeterministicAddress(address(implementation),
+            _listedSalt(_salt(issuer, owner, spec, nonce), price, minNetPerUnit), address(this));
+    }
     function predictAction(address issuer, address owner, Spec calldata spec, uint256 nonce) external view returns (address) {
         return Clones.predictDeterministicAddress(address(implementation), _salt(issuer, owner, spec, nonce), address(this));
     }
     function create(Spec calldata spec, address owner) external payable returns (uint256 id) {
-        id = _create(spec, owner);
+        id = _create(spec, owner, _salt(msg.sender, owner, spec, creationNonce[msg.sender]));
         _unlock(id);
     }
 
@@ -134,15 +143,15 @@ contract ScopedMarket is ERC1155 {
     function createAndAsk(Spec calldata spec, address owner, uint256 price, uint256 minNetPerUnit)
         external payable returns (uint256 id)
     {
-        id = _create(spec, owner);
+        id = _create(spec, owner, _listedSalt(_salt(msg.sender, owner, spec, creationNonce[msg.sender]), price, minNetPerUnit));
         _setAsk(id, owner, spec.supply, price, minNetPerUnit);
         _unlock(id);
     }
 
-    function _create(Spec calldata spec, address owner) private returns (uint256 id) {
+    function _create(Spec calldata spec, address owner, bytes32 salt) private returns (uint256 id) {
         _party(owner);
-        uint256 nonce = creationNonce[msg.sender]++;
-        Action a = Action(payable(Clones.cloneDeterministic(address(implementation), _salt(msg.sender, owner, spec, nonce))));
+        ++creationNonce[msg.sender];
+        Action a = Action(payable(Clones.cloneDeterministic(address(implementation), salt)));
         id = uint256(uint160(address(a)));
         if (owner == address(a)) revert InvalidParty();
         isAction[id] = true;

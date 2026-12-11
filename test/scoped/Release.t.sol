@@ -112,6 +112,32 @@ contract ScopedReleaseTest is Test {
         vm.prank(alice); vm.expectRevert(); helper.list(nft,2,100,1 ether,0);
         assertEq(nft.ownerOf(2),alice);
     }
+    function testUnlistedPredictedCustodyCannotBeSubstitutedForInitialAsk() public {
+        // Alice expects to receive an unlisted right issued by Bob. A distinct listing
+        // commitment must not be able to use the NFT deposited to that expected address.
+        Spec memory s;
+        s.target=address(nft); s.targetHash=s.target.codehash; s.selector=nft.transferFrom.selector;
+        s.words=new Word[](3); s.words[0]=Word(Source.Self,0);
+        s.words[1]=Word(Source.Beneficiary,0); s.words[2]=Word(Source.Fixed,bytes32(uint256(1)));
+        s.supply=1; s.maxUnits=1; s.consumable=true; s.surplusTo=alice; s.gasLimit=300_000;
+        s.policy=address(policy); s.policyHash=s.policy.codehash;
+        s.policyConfig=abi.encode(uint16(100),address(uint160(fee.incomeId())));
+        uint256 nonce=m.creationNonce(bob);
+        address unlisted=m.predictAction(bob,alice,s,nonce);
+        address listed=m.predictListedAction(bob,alice,s,nonce,0,0);
+        assertTrue(listed!=unlisted);
+        assertTrue(listed!=m.predictListedAction(bob,alice,s,nonce,1 ether,0));
+        assertTrue(m.predictListedAction(bob,alice,s,nonce,1 ether,0)
+            !=m.predictListedAction(bob,alice,s,nonce,1 ether,1));
+        vm.prank(alice); nft.transferFrom(alice,unlisted,1);
+        vm.prank(bob); vm.expectRevert(); m.createAndAsk(s,alice,0,0);
+        assertEq(nft.ownerOf(1),unlisted); assertEq(m.creationNonce(bob),nonce);
+        vm.prank(bob); uint256 id=m.create(s,alice);
+        assertEq(address(uint160(id)),unlisted); assertEq(m.balanceOf(alice,id),1);
+        assertEq(m.askOf(id,alice).quantity,0);
+        vm.prank(alice); m.execute(id,1,alice,0);
+        assertEq(nft.ownerOf(1),alice);
+    }
     function testInitialAskNeverAuthorizesExistingHolderUnits() public {
         vm.prank(alice); uint256 id=helper.list(nft,1,100,1 ether,0);
         vm.prank(bob); vm.expectRevert(); m.ask(id,1,0,0);
