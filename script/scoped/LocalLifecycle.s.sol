@@ -42,9 +42,9 @@ contract LocalLifecycle is Script {
         uint256 first=helper.list{gas:ALLOWANCE}(nft,1,100,1 ether,0.94 ether);
         vm.stopBroadcast();
 
-        uint256 askRev=m.askOf(first,seller).revision;
+        uint256 askRev=m.askOf(first,seller).orderId;
         vm.startBroadcast(buyerKey);
-        uint256 receipt=m.buyAndExecute{value:1 ether,gas:ALLOWANCE}(first,seller,1,askRev,1 ether,0,1,buyer,0);
+        uint256 receipt=m.buyAndExecute{value:1 ether,gas:ALLOWANCE}(first,seller,1,askRev,0,1,buyer,0);
         m.claimReceipt(receipt,buyer);
         m.execute{gas:ALLOWANCE}(f.rateId(),1,buyer,25);
         nft.approve(address(helper),1);
@@ -54,7 +54,7 @@ contract LocalLifecycle is Script {
         vm.startBroadcast(sellerKey);
         m.bid{value:2 ether}(second,1,2 ether);
         vm.stopBroadcast();
-        uint256 bidRev=m.bidOf(second,seller).revision;
+        uint256 bidRev=m.bidOf(second,seller).orderId;
         vm.startBroadcast(buyerKey);
         m.sell{gas:ALLOWANCE}(second,seller,1,bidRev,1.895 ether,0);
         vm.stopBroadcast();
@@ -62,7 +62,7 @@ contract LocalLifecycle is Script {
         vm.startBroadcast(sellerKey);
         m.execute{gas:ALLOWANCE}(second,1,seller,0);
         m.execute{gas:ALLOWANCE}(f.incomeId(),1,seller,0.015 ether);
-        p.withdraw(seller,0.955 ether);
+        p.withdraw(seller,0.94 ether);
         vm.stopBroadcast();
 
         require(nft.ownerOf(1)==seller && m.totalSupply(first)==0 && m.totalSupply(second)==0,"delivery");

@@ -30,6 +30,8 @@ created=[]; used={}; claimed=[]
 created_topic=topic("Created(uint256,address,address,bytes32)")
 executed_topic=topic("Executed(uint256,address,address,uint256,bytes32,uint256)")
 claimed_topic=topic("ReceiptClaimed(uint256,address)")
+withdrawn_topic=topic("Withdrawn(address,address,uint256)")
+withdrawals=[]
 gas={}
 for label,r in zip(labels,receipts):
     assert number(r["status"])==1
@@ -38,7 +40,10 @@ for label,r in zip(labels,receipts):
     gas[label if label not in gas else label+" 2"]=used_gas
     print("PASS lifecycle receipt",label,r["transactionHash"],"gas",used_gas)
     for log in r["logs"]:
-        if log["address"].lower()!=m or not log["topics"]: continue
+        if not log["topics"]: continue
+        if log["address"].lower()==p.lower() and log["topics"][0].lower()==withdrawn_topic:
+            withdrawals.append((int(log["topics"][1],16),int(log["topics"][2],16),int(log["data"],16)))
+        if log["address"].lower()!=m: continue
         t=log["topics"]
         k=t[0].lower()
         if k==created_topic: created.append(int(t[1],16))
@@ -59,6 +64,8 @@ assert u(p,"creditOf(address)",buyer)==1_895_000_000_000_000_000
 assert u(p,"creditOf(address)",royalty)==150_000_000_000_000_000
 assert u(p,"creditOf(address)",f"0x{int(manifest['incomeId']):040x}")==0
 assert u(p,"totalCredits()")==2_045_000_000_000_000_000
+assert withdrawals==[(int(manifest["incomeId"]),int(seller,16),15_000_000_000_000_000),
+                     (int(seller,16),int(seller,16),940_000_000_000_000_000)], withdrawals
 assert int(cast("balance",p))==u(p,"totalCredits()")
 assert int(cast("balance",m))==0
 Path("scoped-evidence/lifecycle-summary.json").write_text(json.dumps({"revision":manifest["revision"],"transactions":14,"gas":gas,"created":[str(i) for i in created],"claimedReceipt":str(claimed[0]),"vaultCredits":str(u(p,"totalCredits()"))},indent=2)+"\n")

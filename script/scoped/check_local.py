@@ -59,6 +59,26 @@ rate_owner=addr(f,"rateOwner()")
 assert signer.lower()!=rate_owner.lower()
 ids=[u(f,"incomeId()"),u(f,"rateId()")]
 assert ids[0]!=ids[1]
+eq(addr(n,"income()"),f"0x{ids[0]:040x}")
+# Verify complete role configuration from independently constructed ABI encoding.
+# The tuple is dynamic (words and policyConfig), so the outer encoding starts with
+# issuer, creation chain ID and offset. No decoder output is used as expected data.
+def w(x):
+    return int(x,0).to_bytes(32,"big") if isinstance(x,str) else int(x).to_bytes(32,"big")
+def h(data):
+    return subprocess.check_output(["cast","keccak","0x"+data.hex()],text=True).strip().lower()
+def role_spec(target, signature, sources, maximum, owner):
+    target_hash=h(bytes.fromhex(cast("code",target).removeprefix("0x")))
+    sel=bytes.fromhex(subprocess.check_output(["cast","sig",signature],text=True).strip()[2:]).ljust(32,b"\0")
+    words=w(len(sources))+b"".join(w(source)+w(0) for source in sources)
+    head=b"".join([w(target),w(target_hash),sel,w(19*32),
+        w(0),w(maximum),w(1),w(1),w(0),w(0),w(0),
+        w(0),w(0),w(0),w(0),w(owner),w(0),w(0),w(19*32+len(words))])
+    return head+words+w(0)
+role_specs={
+    "Income":role_spec(payments,"withdraw(address,uint256)",[3,5],2**256-1,signer),
+    "Rate":role_spec(f,"setRate(uint16)",[5],100,rate_owner),
+}
 accounts=[]
 for id_,owner in zip(ids,[signer,rate_owner]):
     action=f"0x{id_:040x}"
@@ -78,7 +98,12 @@ for label, address in {**created,"Payments":payments,"Action":implementation,"In
     assert 0<size<=24_576
     if label in ("Income","Rate"):
         expected=bytes.fromhex("363d3d373d3d3d363d73"+implementation[2:]+"5af43d82803e903d91602b57fd5bf3")
-        assert actual==expected, label
+        spec=role_specs[label]
+        payload=w(f)+w(31337)+w(96)+spec
+        assert actual==expected+payload, ("immutable role runtime mismatch",label)
+        assert raw(address,"spec()").lower()=="0x"+(w(32)+spec).hex()
+        commitment=h(w(31337)+w(m)+w(address)+w(f)+w(160)+spec)
+        assert raw(address,"commitment()").lower()==commitment
     else:
         artifact=json.loads((Path(artifact_dir)/(label+".sol")/(label+".json")).read_text())
         compiled=artifact["deployedBytecode"]
