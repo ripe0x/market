@@ -111,3 +111,29 @@ jobs:
           name: scoped-market-art-evidence
           path: scoped-art-evidence/
           if-no-files-found: warn
+  symbolic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1.9.1
+        with:
+          version: v1.10.1
+      - name: Symbolically verify actual Payments transition properties
+        run: |
+          set -euo pipefail
+          mkdir -p symbolic-evidence
+          git rev-parse HEAD | tee symbolic-evidence/revision.txt
+          python3 -m venv /tmp/market-halmos
+          /tmp/market-halmos/bin/pip install halmos==0.3.3
+          export PATH="/tmp/market-halmos/bin:$PATH"
+          halmos --version | tee symbolic-evidence/version.txt
+          halmos --contract PaymentsSymbolicTest --function check_ --solver-timeout-assertion 60000 2>&1 | tee symbolic-evidence/properties.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: market-symbolic-evidence
+          path: symbolic-evidence/
+          if-no-files-found: warn
