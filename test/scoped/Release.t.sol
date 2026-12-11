@@ -100,6 +100,20 @@ contract ScopedReleaseTest is Test {
         (receiver,amount)=m.royaltyInfo(receipt,1 ether); assertEq(receiver,address(0)); assertEq(amount,0);
         assertEq(address(helper).balance,0);
     }
+    function testInsufficientForwardingGasRollsBackThenAdequateAllowanceSucceeds() public {
+        vm.prank(alice); uint256 id=helper.list(nft,1,100,1 ether,0);
+        uint256 rev=m.askOf(id,alice).revision;
+        vm.prank(bob); vm.expectRevert();
+        m.buyAndExecute{value:1 ether,gas:350_000}(id,alice,1,rev,1 ether,0,1,bob,0);
+        assertEq(nft.ownerOf(1),address(uint160(id)));
+        assertEq(m.balanceOf(alice,id),1);
+        assertEq(m.askOf(id,alice).revision,rev);
+        assertEq(m.payments().totalCredits(),0);
+        vm.prank(bob);
+        m.buyAndExecute{value:1 ether,gas:3_000_000}(id,alice,1,rev,1 ether,0,1,bob,0);
+        assertEq(nft.ownerOf(1),bob);
+        assertEq(m.totalSupply(id),0);
+    }
     function testListingFailureRollsBackDepositApprovalAndNonce() public {
         uint256 nonce=m.creationNonce(address(helper));
         vm.prank(alice); vm.expectRevert(); helper.list(nft,1,100,1 ether,2 ether);

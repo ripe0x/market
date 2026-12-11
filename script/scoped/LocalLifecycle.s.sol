@@ -20,6 +20,10 @@ contract LocalNFT is ERC721, ERC2981 {
 /// @notice Only disposable Anvil wallets and a local fixture NFT. Never a public deployment script.
 contract LocalLifecycle is Script {
     address constant ROYALTY=address(0xBEEF);
+    // Private rehearsal allowance, not gas consumed. Foundry must not infer this
+    // solely from the gas used by inexpensive targets: the committed call caps
+    // require unused headroom at each nested forwarding boundary.
+    uint256 constant ALLOWANCE=3_000_000;
     function run() external {
         require(block.chainid==31337,"local chain only");
         uint256 sellerKey=vm.envUint("SCOPED_LOCAL_KEY");
@@ -35,16 +39,16 @@ contract LocalLifecycle is Script {
         LocalNFT nft=new LocalNFT(ROYALTY);
         nft.mint(seller,1);
         nft.approve(address(helper),1);
-        uint256 first=helper.list(nft,1,100,1 ether,0.94 ether);
+        uint256 first=helper.list{gas:ALLOWANCE}(nft,1,100,1 ether,0.94 ether);
         vm.stopBroadcast();
 
         uint256 askRev=m.askOf(first,seller).revision;
         vm.startBroadcast(buyerKey);
-        uint256 receipt=m.buyAndExecute{value:1 ether}(first,seller,1,askRev,1 ether,0,1,buyer,0);
+        uint256 receipt=m.buyAndExecute{value:1 ether,gas:ALLOWANCE}(first,seller,1,askRev,1 ether,0,1,buyer,0);
         m.claimReceipt(receipt,buyer);
-        m.execute(f.rateId(),1,buyer,25);
+        m.execute{gas:ALLOWANCE}(f.rateId(),1,buyer,25);
         nft.approve(address(helper),1);
-        uint256 second=helper.list(nft,1,25,2 ether,0);
+        uint256 second=helper.list{gas:ALLOWANCE}(nft,1,25,2 ether,0);
         vm.stopBroadcast();
 
         vm.startBroadcast(sellerKey);
@@ -52,12 +56,12 @@ contract LocalLifecycle is Script {
         vm.stopBroadcast();
         uint256 bidRev=m.bidOf(second,seller).revision;
         vm.startBroadcast(buyerKey);
-        m.sell(second,seller,1,bidRev,1.895 ether,0);
+        m.sell{gas:ALLOWANCE}(second,seller,1,bidRev,1.895 ether,0);
         vm.stopBroadcast();
 
         vm.startBroadcast(sellerKey);
-        m.execute(second,1,seller,0);
-        m.execute(f.incomeId(),1,seller,0.015 ether);
+        m.execute{gas:ALLOWANCE}(second,1,seller,0);
+        m.execute{gas:ALLOWANCE}(f.incomeId(),1,seller,0.015 ether);
         p.withdraw(seller,0.955 ether);
         vm.stopBroadcast();
 
