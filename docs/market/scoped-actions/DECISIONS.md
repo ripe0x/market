@@ -11,3 +11,17 @@ Approved December 10, 2026 in the architecture discussion following the pinned 7
 - Implement and qualify iteratively on this review branch. Never merge or deploy without separate authorization. No claim of airtight security based on source review or abstract models. Exact EVM validation and independent qualified review are mandatory.
 
 See SPEC.md for the design and unresolved qualification requirements. This decision supersedes conflicting prior architecture choices for the replacement only. Any newly proposed tradeoff not explicitly approved is recorded as such; no silent change to economic guarantees.
+
+## Approved simplification adoption, December 11, 2026
+
+The owner approved implementation of both measured alternatives and asked that the other agreed reductions be incorporated. The experimental evidence is at commit bcc3c1600aa6ae9bb5cb9f793042ecfdbd7e1034 on codex/market-simplification-experiments; the earlier qualified graph remains available at cfde659 and e2edf07.
+
+- Action configuration is ABI-encoded into fixed OpenZeppelin immutable-argument clone bytecode, including original creation chain ID and issuer. No writable configuration or mutating initializer. Validation before mint, factory provenance and existing CREATE2 issuer nonce and listed/unlisted address separation remain. No user salt.
+- Target calls use ordinary EVM forwarding, with strict bounded returndata. Required policy and metadata gas bounds, code identity, native funding, and per-ID locks remain. The NFT listing helper retains its own bounded transfer.
+- Payments supports deposit and beneficiary-controlled withdrawal only. Income invokes withdraw with an exact selected amount. Direct withdrawal may fail when its chosen recipient refuses ETH; native trading settlement and reserve refunds still allocate credits without callbacks.
+- Order IDs are assigned on creation/replacement, stable across partial fills and the equal-price priority key. The buyer commits exact msg.value; remove redundant maxGross from core buy paths. Retain minimum seller net and transaction deadline. Reusable exercise leaves asks intact.
+- Optional policy payout reads take action, quantity and gross only. Canonical NFT policy binds fixed Income address at deployment and snapshots rate only. Keep required royalty and outcome checks.
+- Unify native cancellation/expiry claims as surrender, derive one-time receipt claim state from receipt supply, retain source/holder/beneficiary/quantity/result hash. Constant fallback URI in core; artwork unchanged.
+- Shared quote checks, single lifecycle authority, narrow lifecycle reads and no custom encoding or new wallet-specific infrastructure.
+
+No merge, real funds or public deployment authorized. The complete implementation must pass new source-bound qualification and independent review. Any incomplete release tooling or compatibility work is tracked explicitly rather than silently dropped.
