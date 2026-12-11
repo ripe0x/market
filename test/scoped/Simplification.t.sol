@@ -2,11 +2,11 @@
 pragma solidity ^0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
-import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {ERC2981} from "@openzeppelin/contracts/token/common/ERC2981.sol";
 import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
 import {Action} from "../../contracts/scoped/Action.sol";
+import {Payments} from "../../contracts/scoped/Payments.sol";
 import {FeePolicy} from "../../contracts/scoped/FeePolicy.sol";
 import {NFTPolicy} from "../../contracts/scoped/NFTPolicy.sol";
 import {NFTListings} from "../../contracts/scoped/NFTListings.sol";
@@ -200,7 +200,8 @@ contract ScopedSimplificationTest is Test {
         FeePolicy f=new FeePolicy(m,alice,bob,100); f.initialize();
         uint256 incomeId=f.incomeId();
         address account=address(uint160(incomeId));
-        vm.prank(alice); m.payments().depositFor{value:1 ether}(account);
+        Payments p=m.payments();
+        vm.prank(alice); p.depositFor{value:1 ether}(account);
         RefusesETH refuses=new RefusesETH();
         vm.prank(alice); vm.expectRevert(); m.execute(incomeId,1,address(refuses),0.4 ether);
         assertEq(m.payments().creditOf(account),1 ether);
@@ -242,7 +243,7 @@ contract ScopedSimplificationTest is Test {
         // 0.6 gross + 0.03 exact caller funding = 0.63 ETH.
         logGas("BENCH quantity.buyAndExecute",g);
         vm.prank(bob); g=gasleft(); m.claimReceipt(receipt,bob); logGas("BENCH quantity.claimReceipt",g);
-        vm.prank(alice); g=gasleft(); m.surrender(id,97); logGas("BENCH quantity.cancel",g);
+        vm.prank(alice); g=gasleft(); m.surrender(id,97); logGas("BENCH quantity.surrender",g);
         assertEq(m.totalSupply(id),0); assertEq(address(a).balance,0);
     }
     function testBenchNFT() public {
