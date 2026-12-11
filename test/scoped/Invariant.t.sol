@@ -151,7 +151,7 @@ contract ScopedSequence is Test {
 contract ScopedInvariantTest is StdInvariant,Test {
     ScopedSequence private handler;
     function setUp() public {
-        ScopedMarket m=new ScopedMarket();
+        ScopedMarket m=new ScopedMarket(address(0));
         AccountingTarget t=new AccountingTarget();
         address[3] memory actors=[makeAddr("one"),makeAddr("two"),makeAddr("three")];
         for(uint256 i;i<3;++i) vm.deal(actors[i],100 ether);

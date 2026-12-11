@@ -66,7 +66,7 @@ contract ScopedMarketTest is Test, ERC1155Holder {
     address carol = makeAddr("carol");
     address royalty = makeAddr("royalty");
     function setUp() public {
-        m = new ScopedMarket();
+        m = new ScopedMarket(address(0));
         p = m.payments();
         target = new ScopedTarget();
         vm.deal(alice,100 ether); vm.deal(bob,100 ether); vm.deal(carol,100 ether);

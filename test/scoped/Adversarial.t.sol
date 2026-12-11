@@ -92,7 +92,7 @@ contract ScopedAdversarialTest is Test, ERC1155Holder {
     address carol = makeAddr("carol");
 
     function setUp() public {
-        m = new ScopedMarket(); p = m.payments(); t = new AdversarialTarget();
+        m = new ScopedMarket(address(0)); p = m.payments(); t = new AdversarialTarget();
         vm.deal(alice,100 ether); vm.deal(bob,100 ether); vm.deal(address(this),100 ether);
     }
     function spec(uint256 q) private view returns(Spec memory s) {

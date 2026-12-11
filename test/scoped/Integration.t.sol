@@ -14,7 +14,7 @@ contract ScopedIntegrationTest is Test {
     address bob=makeAddr("buyer");
     address carol=makeAddr("secondary buyer");
     function setUp() public {
-        m=new ScopedMarket();
+        m=new ScopedMarket(address(0));
         vm.deal(alice,100 ether); vm.deal(bob,100 ether); vm.deal(carol,100 ether);
     }
     function mintSpec(ReservedMint t,uint256 supply) private view returns(Spec memory s) {

@@ -3,10 +3,17 @@ pragma solidity ^0.8.30;
 
 import {ERC1155} from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
+import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
+import {Bounded} from "./Bounded.sol";
 import {Action} from "./Action.sol";
 import {Payments} from "./Payments.sol";
 import {Spec, Context, Payout} from "./Types.sol";
 import {OrderBook, Order} from "./OrderBook.sol";
+
+interface IScopedMetadata {
+    function uri(address market, uint256 id) external view returns (string memory);
+}
 
 /// @notice Replacement prototype. Native action IDs only; no external NFT orders or privileged modules.
 /// @dev Do not deploy before the scoped-actions qualification gates are satisfied.
@@ -14,6 +21,8 @@ contract ScopedMarket is ERC1155 {
     using OrderBook for OrderBook.Book;
 
     Payments public immutable payments;
+    address public immutable metadata;
+    bytes32 public immutable metadataHash;
     Action public immutable implementation;
     mapping(uint256 => bool) public isAction;
     mapping(address => uint256) public creationNonce;
@@ -67,10 +76,33 @@ contract ScopedMarket is ERC1155 {
     event Surrendered(uint256 indexed id, address indexed holder, uint256 units);
     event ReceiptClaimed(uint256 indexed receiptId, address indexed recipient);
 
-    constructor() ERC1155("") {
+    constructor(address metadata_) ERC1155("") {
+        if (metadata_ != address(0) && !Bounded.codeMatches(metadata_, metadata_.codehash)) revert Unavailable();
+        metadata = metadata_;
+        metadataHash = metadata_ == address(0) ? bytes32(0) : metadata_.codehash;
         Payments p = new Payments();
         payments = p;
         implementation = new Action(p);
+    }
+
+    function uri(uint256 id) public view override returns (string memory) {
+        if (!isAction[id] && !receipts[id].claimed) revert UnknownAction();
+        if (metadata != address(0) && Bounded.codeMatches(metadata, metadataHash)) {
+            (bool ok, string memory rendered) = Bounded.stringQuery(
+                metadata, abi.encodeCall(IScopedMetadata.uri,(address(this),id)), 9_200_000, 65_536, 600_000
+            );
+            if (ok) return rendered;
+        }
+        return defaultURI(id);
+    }
+    function defaultURI(uint256 id) public view returns (string memory) {
+        if (!isAction[id] && !receipts[id].claimed) revert UnknownAction();
+        string memory status = !isAction[id] ? "receipt" : (live(id) ? "live" : (totalSupply[id] == 0 ? "exhausted" : "expired"));
+        return string.concat("data:application/json;base64,", Base64.encode(abi.encodePacked(
+            '{"name":"Market ',isAction[id] ? "Action " : "Receipt ",Strings.toString(id),
+            '","description":"Inspect committed terms and authority before trading.","attributes":[{"trait_type":"status","value":"',
+            status,'"}]}'
+        )));
     }
 
     function actionOf(uint256 id) public view returns (Action a) {
