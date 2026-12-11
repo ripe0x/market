@@ -1,0 +1,367 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.30;
+
+import {ERC1155} from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
+import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
+import {Action} from "./Action.sol";
+import {Payments} from "./Payments.sol";
+import {Spec, Context, Payout} from "./Types.sol";
+import {OrderBook, Order} from "./OrderBook.sol";
+
+/// @notice Replacement prototype. Native action IDs only; no external NFT orders or privileged modules.
+/// @dev Do not deploy before the scoped-actions qualification gates are satisfied.
+contract ScopedMarket is ERC1155 {
+    using OrderBook for OrderBook.Book;
+
+    Payments public immutable payments;
+    Action public immutable implementation;
+    mapping(uint256 => bool) public isAction;
+    mapping(uint256 => uint256) public totalSupply;
+    mapping(uint256 => bool) private locked;
+    mapping(uint256 => OrderBook.Book) private asks;
+    mapping(uint256 => OrderBook.Book) private bids;
+    uint256 public totalBidEscrow;
+    uint256 private sequence;
+    uint256 public nextReceiptId = uint256(1) << 160;
+
+    struct Receipt {
+        uint256 actionId;
+        address holder;
+        address beneficiary;
+        uint256 quantity;
+        bytes32 resultHash;
+        bool claimed;
+    }
+    mapping(uint256 => Receipt) public receipts;
+    // One exact internal ledger update. Consumed BEFORE any ERC1155 receiver callback.
+    struct Transition {
+        uint256 id;
+        address from;
+        address to;
+        uint256 quantity;
+        bool keepAsk;
+    }
+    Transition private pending;
+
+    error UnknownAction();
+    error Unavailable();
+    error InvalidQuantity();
+    error InvalidParty();
+    error Busy();
+    error WrongValue();
+    error StaleOrder();
+    error LimitExceeded();
+    error ExistingBid();
+    error InvalidPayout();
+    error InvalidTransition();
+    error NotClaimable();
+
+    event Created(uint256 indexed id, address indexed issuer, address indexed owner, bytes32 commitment);
+    event AskSet(uint256 indexed id, address indexed seller, uint256 quantity, uint256 price, uint256 revision);
+    event AskRemoved(uint256 indexed id, address indexed seller);
+    event BidSet(uint256 indexed id, address indexed bidder, uint256 quantity, uint256 price, uint256 revision);
+    event BidCanceled(uint256 indexed id, address indexed bidder, uint256 amount);
+    event Traded(uint256 indexed id, address indexed seller, address indexed buyer, uint256 quantity, uint256 gross, uint256 net, bool againstBid);
+    event Executed(uint256 indexed id, address indexed holder, address indexed beneficiary, uint256 units, bytes32 resultHash, uint256 receiptId);
+    event Surrendered(uint256 indexed id, address indexed holder, uint256 units);
+    event ReceiptClaimed(uint256 indexed receiptId, address indexed recipient);
+
+    constructor() ERC1155("") {
+        Payments p = new Payments();
+        payments = p;
+        implementation = new Action(p);
+    }
+
+    function actionOf(uint256 id) public view returns (Action a) {
+        if (!isAction[id]) revert UnknownAction();
+        return Action(payable(address(uint160(id))));
+    }
+    function live(uint256 id) public view returns (bool) {
+        return isAction[id] && totalSupply[id] != 0 && !actionOf(id).expired();
+    }
+    function busy(uint256 id) external view returns (bool) { return locked[id]; }
+    function create(Spec calldata spec, address owner) external payable returns (uint256 id) {
+        _party(owner);
+        Action a = Action(payable(Clones.clone(address(implementation))));
+        id = uint256(uint160(address(a)));
+        if (owner == address(a)) revert InvalidParty();
+        isAction[id] = true;
+        _lock(id);
+        a.initialize{value: msg.value}(spec, msg.sender);
+        _move(id, address(0), owner, spec.supply, false);
+        _unlock(id);
+        emit Created(id, msg.sender, owner, a.commitment());
+    }
+
+    function askOf(uint256 id, address seller) external view returns (Order memory) { return asks[id].get(seller); }
+    function bidOf(uint256 id, address bidder) external view returns (Order memory) { return bids[id].get(bidder); }
+    // Raw funded/listed roots. Live status, backing and receiver acceptance are separate.
+    function bestAsk(uint256 id) external view returns (address, Order memory) { return asks[id].best(); }
+    function bestBid(uint256 id) external view returns (address, Order memory) { return bids[id].best(); }
+    // Heap order is not sorted; pages are snapshots, not a stable cursor across mutations.
+    function sellers(uint256 id, uint256 cursor, uint256 limit) external view returns (address[] memory, uint256) {
+        return asks[id].page(cursor, limit);
+    }
+    function bidders(uint256 id, uint256 cursor, uint256 limit) external view returns (address[] memory, uint256) {
+        return bids[id].page(cursor, limit);
+    }
+    function ask(uint256 id, uint256 q, uint256 price, uint256 minNetPerUnit) external {
+        _lock(id);
+        Action a = _requireLive(id);
+        _balance(id, msg.sender, q);
+        _party(msg.sender);
+        if (minNetPerUnit > price || (price != 0 && q > type(uint256).max / price)) revert LimitExceeded();
+        a.requireBacked();
+        uint256 rev = ++sequence;
+        asks[id].put(msg.sender, Order(q, price, minNetPerUnit, rev, rev), false);
+        _unlock(id);
+        emit AskSet(id, msg.sender, q, price, rev);
+    }
+    function cancelAsk(uint256 id) external {
+        actionOf(id);
+        _lock(id);
+        _removeAsk(id, msg.sender);
+        _unlock(id);
+    }
+    function bid(uint256 id, uint256 q, uint256 price) external payable {
+        _lock(id);
+        _requireLive(id);
+        _party(msg.sender);
+        if (q == 0 || q > totalSupply[id] || price == 0 || q > type(uint256).max / price) revert InvalidQuantity();
+        if (bids[id].get(msg.sender).quantity != 0) revert ExistingBid();
+        if (msg.value != q * price) revert WrongValue();
+        uint256 rev = ++sequence;
+        bids[id].put(msg.sender, Order(q, price, 0, rev, rev), true);
+        totalBidEscrow += msg.value;
+        _unlock(id);
+        emit BidSet(id, msg.sender, q, price, rev);
+    }
+    function cancelBid(uint256 id) external {
+        actionOf(id);
+        _lock(id);
+        Order memory o = bids[id].get(msg.sender);
+        if (o.quantity == 0) revert StaleOrder();
+        uint256 amount = o.quantity * o.price;
+        bids[id].remove(msg.sender, true);
+        totalBidEscrow -= amount;
+        payments.depositFor{value: amount}(msg.sender);
+        _unlock(id);
+        emit BidCanceled(id, msg.sender, amount);
+    }
+
+    function quoteBuy(uint256 id, address seller, address buyer, uint256 q)
+        external view returns (uint256 gross, uint256 net, uint256 revision)
+    {
+        Action a = _requireLive(id);
+        Order memory o = asks[id].get(seller);
+        _balance(id, seller, q);
+        if (q > o.quantity || seller == buyer) revert StaleOrder();
+        _party(buyer);
+        gross = q * o.price;
+        (, net) = _payouts(a, seller, buyer, q, gross);
+        if (net < q * o.minNetPerUnit) revert LimitExceeded();
+        revision = o.revision;
+    }
+    function quoteSell(uint256 id, address seller, address bidder, uint256 q)
+        external view returns (uint256 gross, uint256 net, uint256 revision)
+    {
+        Action a = _requireLive(id);
+        Order memory o = bids[id].get(bidder);
+        _balance(id, seller, q);
+        if (q > o.quantity || seller == bidder) revert StaleOrder();
+        gross = q * o.price;
+        (, net) = _payouts(a, seller, bidder, q, gross);
+        revision = o.revision;
+    }
+    function buy(uint256 id, address seller, uint256 q, uint256 revision, uint256 maxGross, uint64 validUntil)
+        external payable
+    {
+        _lock(id);
+        _buy(id, seller, q, revision, maxGross, validUntil, 0);
+        _unlock(id);
+    }
+    function buyAndExecute(
+        uint256 id, address seller, uint256 q, uint256 revision, uint256 maxGross, uint64 validUntil,
+        uint256 useUnits, address beneficiary, uint256 number
+    ) external payable returns (uint256 receiptId) {
+        _lock(id);
+        if (useUnits == 0 || useUnits > q) revert InvalidQuantity();
+        (uint256 value,) = actionOf(id).funding(useUnits);
+        _buy(id, seller, q, revision, maxGross, validUntil, value);
+        receiptId = _execute(id, Context(msg.sender, beneficiary, useUnits, number), value);
+        _unlock(id);
+    }
+    function _buy(uint256 id, address seller, uint256 q, uint256 revision, uint256 maxGross, uint64 validUntil, uint256 exerciseValue)
+        private
+    {
+        Action a = _requireLive(id);
+        _balance(id, seller, q);
+        _party(msg.sender);
+        Order memory o = asks[id].get(seller);
+        if (seller == msg.sender || o.revision != revision || q > o.quantity) revert StaleOrder();
+        uint256 gross = q * o.price;
+        _limit(validUntil);
+        if (gross > maxGross) revert LimitExceeded();
+        if (msg.value != gross + exerciseValue) revert WrongValue();
+        (Payout[2] memory p, uint256 net) = _payouts(a, seller, msg.sender, q, gross);
+        if (net < q * o.minNetPerUnit) revert LimitExceeded();
+        asks[id].fill(seller, q, ++sequence, false);
+        _creditSale(seller, net, p);
+        _move(id, seller, msg.sender, q, true);
+        emit Traded(id, seller, msg.sender, q, gross, net, false);
+    }
+    function sell(uint256 id, address bidder, uint256 q, uint256 revision, uint256 minNet, uint64 validUntil)
+        external
+    {
+        _lock(id);
+        Action a = _requireLive(id);
+        _balance(id, msg.sender, q);
+        _party(msg.sender);
+        Order memory o = bids[id].get(bidder);
+        if (bidder == msg.sender || o.revision != revision || q > o.quantity) revert StaleOrder();
+        _limit(validUntil);
+        uint256 gross = q * o.price;
+        (Payout[2] memory p, uint256 net) = _payouts(a, msg.sender, bidder, q, gross);
+        if (net < minNet) revert LimitExceeded();
+        bids[id].fill(bidder, q, ++sequence, true);
+        totalBidEscrow -= gross;
+        _creditSale(msg.sender, net, p);
+        _move(id, msg.sender, bidder, q, false);
+        _unlock(id);
+        emit Traded(id, msg.sender, bidder, q, gross, net, true);
+    }
+    function _payouts(Action a, address seller, address buyer, uint256 q, uint256 gross)
+        private view returns (Payout[2] memory p, uint256 net)
+    {
+        a.requireBacked();
+        p = a.salePayouts(seller, buyer, q, gross);
+        net = gross;
+        for (uint256 i; i < 2; ++i) {
+            if (p[i].amount > net || (p[i].amount != 0 && !payments.validRecipient(p[i].recipient))) revert InvalidPayout();
+            net -= p[i].amount;
+        }
+    }
+    function _creditSale(address seller, uint256 net, Payout[2] memory p) private {
+        if (net != 0) payments.depositFor{value: net}(seller);
+        for (uint256 i; i < 2; ++i) {
+            if (p[i].amount != 0) payments.depositFor{value: p[i].amount}(p[i].recipient);
+        }
+    }
+
+    function execute(uint256 id, uint256 q, address beneficiary, uint256 number)
+        external payable returns (uint256 receiptId)
+    {
+        _lock(id);
+        receiptId = _execute(id, Context(msg.sender, beneficiary, q, number), msg.value);
+        _unlock(id);
+    }
+    function _execute(uint256 id, Context memory c, uint256 value) private returns (uint256 receiptId) {
+        Action a = _requireLive(id);
+        _balance(id, c.holder, c.units);
+        (uint256 expected,) = a.funding(c.units);
+        if (value != expected) revert WrongValue();
+        a.requireBacked();
+        Spec memory s = a.spec();
+        if (s.consumable) _move(id, c.holder, address(0), c.units, false);
+        else _removeAsk(id, c.holder);
+        bytes32 result = a.perform{value: value}(c);
+        if (s.consumable) {
+            receiptId = nextReceiptId++;
+            receipts[receiptId] = Receipt(id, c.holder, c.beneficiary, c.units, result, false);
+        }
+        emit Executed(id, c.holder, c.beneficiary, c.units, result, receiptId);
+    }
+    function cancel(uint256 id, uint256 q) external {
+        _lock(id);
+        Action a = _requireLive(id);
+        if (!a.spec().cancelable) revert Unavailable();
+        _surrender(a, id, q);
+        _unlock(id);
+    }
+    function claim(uint256 id, uint256 q) external {
+        _lock(id);
+        Action a = actionOf(id);
+        if (!a.expired()) revert Unavailable();
+        _surrender(a, id, q);
+        _unlock(id);
+    }
+    function _surrender(Action a, uint256 id, uint256 q) private {
+        _balance(id, msg.sender, q);
+        _move(id, msg.sender, address(0), q, false);
+        a.refund(msg.sender, q);
+        emit Surrendered(id, msg.sender, q);
+    }
+    function sweepSurplus(uint256 id) external {
+        _lock(id);
+        actionOf(id).sweepSurplus();
+        _unlock(id);
+    }
+    function claimReceipt(uint256 id, address recipient) external {
+        _lock(id);
+        Receipt storage r = receipts[id];
+        if (r.holder != msg.sender || r.claimed) revert NotClaimable();
+        _party(recipient);
+        r.claimed = true;
+        _move(id, address(0), recipient, 1, false);
+        _unlock(id);
+        emit ReceiptClaimed(id, recipient);
+    }
+
+    function _move(uint256 id, address from, address to, uint256 q, bool keepAsk) private {
+        if (!locked[id] || pending.quantity != 0 || q == 0) revert InvalidTransition();
+        pending = Transition(id, from, to, q, keepAsk);
+        if (from == address(0)) _mint(to, id, q, "");
+        else if (to == address(0)) _burn(from, id, q);
+        else _safeTransferFrom(from, to, id, q, "");
+        if (pending.quantity != 0) revert InvalidTransition();
+    }
+    function _update(address from, address to, uint256[] memory ids, uint256[] memory amounts) internal override {
+        if (ids.length != amounts.length) revert InvalidTransition();
+        Transition memory t = pending;
+        bool internalMove = t.quantity != 0;
+        if (internalMove) {
+            if (ids.length != 1 || ids[0] != t.id || amounts[0] != t.quantity || from != t.from || to != t.to
+                || !locked[t.id]) revert InvalidTransition();
+            delete pending; // receiver hooks run only after this function returns
+        } else if (from == address(0) || to == address(0)) revert InvalidTransition();
+        if (to != address(0)) _party(to);
+        for (uint256 i; i < ids.length; ++i) {
+            uint256 id = ids[i];
+            if (!internalMove && locked[id]) revert Busy();
+            if (!isAction[id] && !receipts[id].claimed) revert UnknownAction();
+        }
+        super._update(from, to, ids, amounts);
+        for (uint256 i; i < ids.length; ++i) {
+            uint256 q = amounts[i];
+            if (q == 0) continue;
+            uint256 id = ids[i];
+            if (from == address(0)) totalSupply[id] += q;
+            else if (to == address(0)) totalSupply[id] -= q;
+            if (from != address(0) && isAction[id] && !(internalMove && t.keepAsk)) _removeAsk(id, from);
+        }
+    }
+    function _removeAsk(uint256 id, address seller) private {
+        if (asks[id].get(seller).quantity != 0) {
+            asks[id].remove(seller, false);
+            emit AskRemoved(id, seller);
+        }
+    }
+    function _requireLive(uint256 id) private view returns (Action a) {
+        a = actionOf(id);
+        if (totalSupply[id] == 0 || a.expired()) revert Unavailable();
+    }
+    function _balance(uint256 id, address who, uint256 q) private view {
+        if (q == 0 || q > balanceOf(who, id)) revert InvalidQuantity();
+    }
+    function _party(address who) private view {
+        if (!payments.validRecipient(who) || who == address(implementation) || isAction[uint256(uint160(who))]) revert InvalidParty();
+    }
+    function _limit(uint64 validUntil) private view {
+        if (validUntil != 0 && block.timestamp > validUntil) revert LimitExceeded();
+    }
+    function _lock(uint256 id) private {
+        if (locked[id]) revert Busy();
+        locked[id] = true;
+    }
+    function _unlock(uint256 id) private { locked[id] = false; }
+}
