@@ -1,0 +1,45 @@
+name: Scoped Market simplification comparison
+on:
+  push:
+    branches: [codex/market-simplification-experiments]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, immutable, uncapped, combined]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MARKET_IMMUTABLE: ${{ matrix.variant == 'immutable' || matrix.variant == 'combined' }}
+      MARKET_UNCAPPED: ${{ matrix.variant == 'uncapped' || matrix.variant == 'combined' }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1.9.1
+        with:
+          version: v1.10.1
+      - name: Apply experimental source and qualify
+        run: |
+          set -euo pipefail
+          mkdir -p comparison
+          git rev-parse HEAD | tee comparison/revision.txt
+          forge --version | tee comparison/forge.txt
+          python3 experiments/scoped/apply.py "${{ matrix.variant }}"
+          git diff -- contracts/scoped test/scoped test/scoped-fork examples/scoped script/scoped > comparison/variant.diff
+          sha256sum contracts/scoped/*.sol > comparison/source-hashes.txt
+          forge build contracts/scoped --sizes --skip test --skip script --no-dynamic-test-linking 2>&1 | tee comparison/build.log
+          forge test --match-path 'test/scoped/*.t.sol' --skip script --no-dynamic-test-linking -vv 2>&1 | tee comparison/tests.log
+          FOUNDRY_PROFILE=invariant forge test --match-path 'test/scoped/Invariant.t.sol' --skip script --no-dynamic-test-linking -vv 2>&1 | tee comparison/invariant.log
+          forge test --match-path 'test/scoped-fork/*.t.sol' --skip script --no-dynamic-test-linking -vv 2>&1 | tee comparison/fork.log
+          forge test --match-path 'test/scoped/Experiments.t.sol' --match-test '^testBench' --isolate --skip script --no-dynamic-test-linking -vv 2>&1 | tee comparison/benchmarks.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scoped-comparison-${{ matrix.variant }}
+          path: comparison/
+          if-no-files-found: warn

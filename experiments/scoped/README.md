@@ -1,0 +1,7 @@
+# Scoped Market controlled experiments
+
+Research branch based on e2edf076e7de0e889403052580b4a0ee572dcf5c. Neither alternative has been adopted in the qualified candidate.
+
+Run the four-way workflow to compare baseline, immutable configuration only, uncapped target invocation only, and combined. Each job uses identical source revision, toolchain, dependency pins and fixture scenarios. The immutable variant uses the repository's pinned OpenZeppelin clone immutable arguments; keeps the existing issuer nonce, separate listed address domain, and external public creation API. It replaces mutable initialization with a read-only-in-effect validation before minting. The gas variant removes only the issuer-selected action target gas field and headroom check; it preserves all required policy checks, bounded return data, exact funding, locks and target scope. The NFT helper's own bounded calls remain unchanged. No new execution endpoints. The patch script is applied only in disposable CI checkouts, and records the resulting diff and source hashes. Benchmarks are EVM call-frame measurements, not live mainnet fee forecasts. The --isolate benchmark pass improves transaction isolation; check logs for actual behavior.
+
+This is a comparative prototype, not release approval. No public deployment or signing. If any build, regression, invariant or fork fails, report it rather than treating a conceptual argument as validation.
