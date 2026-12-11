@@ -96,7 +96,7 @@ contract Action {
     }
     function _requireTrue(bytes memory data) private view {
         if (!Bounded.codeMatches(terms.policy, terms.policyHash)) revert Unavailable();
-        bytes memory out = Bounded.query(terms.policy, data, 250_000, 32);
+        bytes memory out = Bounded.query(terms.policy, data, 500_000, 32);
         if (abi.decode(out, (uint256)) != 1) revert PolicyRejected();
     }
     // No policy means unknown external backing, not a certification.
@@ -110,7 +110,7 @@ contract Action {
         if (terms.policy == address(0)) return p;
         if (!Bounded.codeMatches(terms.policy, terms.policyHash)) revert Unavailable();
         p = abi.decode(Bounded.query(
-            terms.policy, abi.encodeCall(IPolicy.payouts, (address(this), seller, buyer, q, gross)), 250_000, 128
+            terms.policy, abi.encodeCall(IPolicy.payouts, (address(this), seller, buyer, q, gross)), 500_000, 128
         ), (Payout[2]));
     }
     // For consumable use the ledger has already burned exactly c.units.
