@@ -22,7 +22,7 @@ contract ScopedIntegrationTest is Test {
         s.words=new Word[](2); s.words[0]=Word(Source.Units,0); s.words[1]=Word(Source.Beneficiary,0);
         s.supply=supply; s.maxUnits=supply>16?16:supply; s.consumable=true; s.cancelable=true;
         s.deadline=uint64(block.timestamp+1000); s.backingPerUnit=t.price(); s.backingSpentPerUnit=t.price();
-        s.valuePerUnit=t.price(); s.surplusTo=alice; s.gasLimit=1_500_000;
+        s.valuePerUnit=t.price(); s.surplusTo=alice; 
         s.policy=address(t); s.policyHash=s.policy.codehash;
     }
     function testKnownResourceToNativeBuyAndMintWithNoModule() public {
@@ -44,13 +44,13 @@ contract ScopedIntegrationTest is Test {
         assertEq(m.totalSupply(id),97); assertEq(t.totalReserved(),97);
         assertEq(address(m.actionOf(id)).balance,9.7 ether);
         assertEq(m.payments().creditOf(alice),0.6 ether);
-        vm.prank(alice); m.cancel(id,30);
+        vm.prank(alice); m.surrender(id,30);
         assertEq(m.totalSupply(id),67);
         assertEq(m.payments().creditOf(alice),3.6 ether);
         t.reconcile(id); assertEq(t.totalReserved(),67);
         vm.warp(s.deadline);
         t.reconcile(id); assertEq(t.totalReserved(),0);
-        vm.prank(alice); m.claim(id,67);
+        vm.prank(alice); m.surrender(id,67);
         assertEq(m.payments().creditOf(alice),10.3 ether);
         assertEq(address(m.actionOf(id)).balance,0);
     }
@@ -75,13 +75,13 @@ contract ScopedIntegrationTest is Test {
         s.target=address(t); s.targetHash=s.target.codehash; s.selector=t.update.selector;
         s.words=new Word[](3); s.words[0]=Word(Source.Fixed,key); s.words[1]=Word(Source.Number,0); s.words[2]=Word(Source.Holder,0);
         s.maxNumber=1000; s.supply=100; s.maxUnits=1; s.cancelable=true;
-        s.deadline=uint64(block.timestamp+1000); s.surplusTo=alice; s.gasLimit=200_000;
+        s.deadline=uint64(block.timestamp+1000); s.surplusTo=alice; 
         s.policy=address(t); s.policyHash=s.policy.codehash;
         vm.prank(alice); uint256 id=m.create(s,alice);
         vm.prank(alice); t.grant(id);
         vm.prank(alice); m.ask(id,100,0.1 ether,0);
-        uint256 rev=m.askOf(id,alice).revision;
-        vm.prank(bob); m.buy{value:0.1 ether}(id,alice,1,rev,0.1 ether,0);
+        uint256 rev=m.askOf(id,alice).orderId;
+        vm.prank(bob); m.buy{value:0.1 ether}(id,alice,1,rev,0);
         vm.prank(bob); m.execute(id,1,bob,123);
         vm.prank(bob); m.execute(id,1,bob,456);
         assertEq(t.valueOf(key),456); assertEq(t.lastHolder(key),bob);

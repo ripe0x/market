@@ -33,7 +33,7 @@ contract MintBuyer is ERC1155Holder {
         (uint256 gross,,uint256 rev)=m.quoteBuy(id,seller,address(this),q);
         if(gross>maxGross || msg.value!=gross) revert Unavailable();
         uint256 first=target.totalMinted()+1;
-        receiptId=m.buyAndExecute{value:gross}(id,seller,q,rev,maxGross,0,q,beneficiary,0);
+        receiptId=m.buyAndExecute{value:gross}(id,seller,q,rev,0,q,beneficiary,0);
         if(target.totalMinted()!=first+q-1) revert Unavailable();
         for(uint256 i;i<q;++i) if(target.ownerOf(first+i)!=beneficiary) revert Unavailable();
         if(receiptId==0 || receiptOwner[address(m)][receiptId]!=address(0)) revert Unavailable();

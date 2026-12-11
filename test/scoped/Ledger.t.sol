@@ -22,7 +22,7 @@ contract LedgerObserver is ERC1155Holder {
     bytes32 public dataHash;
     constructor(ScopedMarket m) { market=m; }
     function buy(uint256 id,address seller,uint256 quantity,uint256 revision) external payable {
-        market.buy{value:msg.value}(id,seller,quantity,revision,msg.value,0);
+        market.buy{value:msg.value}(id,seller,quantity,revision,0);
     }
     function onERC1155Received(address operator,address from,uint256 id,uint256 quantity,bytes memory data)
         public override returns(bytes4)
@@ -58,12 +58,12 @@ contract ScopedLedgerTest is Test {
     function spec() private view returns(Spec memory s) {
         s.target=address(t); s.targetHash=s.target.codehash; s.selector=t.run.selector; s.words=new Word[](0);
         s.supply=3; s.maxUnits=1; s.consumable=true; s.cancelable=true;
-        s.surplusTo=alice; s.gasLimit=100_000;
+        s.surplusTo=alice; 
     }
     function testNativePurchaseCallbackObservesSettledLedgerAndRemainingAsk() public {
         vm.prank(alice); uint256 id=m.createAndAsk(spec(),alice,1 ether,1 ether);
         LedgerObserver r=new LedgerObserver(m);
-        r.buy{value:1 ether}(id,alice,1,m.askOf(id,alice).revision);
+        r.buy{value:1 ether}(id,alice,1,m.askOf(id,alice).orderId);
         assertEq(r.lastOperator(),address(r)); assertEq(r.lastFrom(),alice);
         assertEq(r.lastId(),id); assertEq(r.lastQuantity(),1);
         assertEq(r.observedBalance(),1); assertEq(r.observedSupply(),3);

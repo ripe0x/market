@@ -41,13 +41,13 @@ contract RevocableResource {
     function backed(address) external view returns(bool) { return available; }
     function verify(address,Context calldata,bytes32) external pure returns(bool) { return true; }
     function royaltyInfo(address,uint256) external pure returns(address,uint256) { return (address(0),0); }
-    function payouts(address,address,address,uint256,uint256) external pure returns(Payout[2] memory p) { return p; }
+    function payouts(address,uint256,uint256) external pure returns(Payout[2] memory p) { return p; }
 }
 contract BackingReceiver is ERC1155Holder {
     RevocableResource immutable resource;
     constructor(RevocableResource t) { resource=t; }
     function buy(ScopedMarket m,uint256 id,address seller,uint256 rev) external payable {
-        m.buy{value:msg.value}(id,seller,1,rev,msg.value,0);
+        m.buy{value:msg.value}(id,seller,1,rev,0);
     }
     function bid(ScopedMarket m,uint256 id) external payable { m.bid{value:msg.value}(id,1,msg.value); }
     function cancel(ScopedMarket m,uint256 id) external { m.cancelBid(id); }
@@ -90,7 +90,7 @@ contract ScopedReleaseTest is Test {
         (address receiver,uint256 amount)=m.royaltyInfo(id,1 ether);
         assertEq(receiver,royalty); assertEq(amount,0.05 ether);
         (,amount)=m.royaltyInfo(id,20000); assertEq(amount,1000); // same unit, no native fee included
-        vm.prank(bob); uint256 receipt=m.buyAndExecute{value:1 ether}(id,alice,1,order.revision,1 ether,0,1,bob,0);
+        vm.prank(bob); uint256 receipt=m.buyAndExecute{value:1 ether}(id,alice,1,order.orderId,0,1,bob,0);
         assertEq(nft.ownerOf(1),bob);
         assertEq(m.payments().creditOf(alice),0.94 ether);
         assertEq(m.payments().creditOf(royalty),0.05 ether);
@@ -102,15 +102,15 @@ contract ScopedReleaseTest is Test {
     }
     function testInsufficientForwardingGasRollsBackThenAdequateAllowanceSucceeds() public {
         vm.prank(alice); uint256 id=helper.list(nft,1,100,1 ether,0);
-        uint256 rev=m.askOf(id,alice).revision;
+        uint256 rev=m.askOf(id,alice).orderId;
         vm.prank(bob); vm.expectRevert();
-        m.buyAndExecute{value:1 ether,gas:350_000}(id,alice,1,rev,1 ether,0,1,bob,0);
+        m.buyAndExecute{value:1 ether,gas:350_000}(id,alice,1,rev,0,1,bob,0);
         assertEq(nft.ownerOf(1),address(uint160(id)));
         assertEq(m.balanceOf(alice,id),1);
-        assertEq(m.askOf(id,alice).revision,rev);
+        assertEq(m.askOf(id,alice).orderId,rev);
         assertEq(m.payments().totalCredits(),0);
         vm.prank(bob);
-        m.buyAndExecute{value:1 ether,gas:3_000_000}(id,alice,1,rev,1 ether,0,1,bob,0);
+        m.buyAndExecute{value:1 ether,gas:3_000_000}(id,alice,1,rev,0,1,bob,0);
         assertEq(nft.ownerOf(1),bob);
         assertEq(m.totalSupply(id),0);
     }
@@ -133,9 +133,9 @@ contract ScopedReleaseTest is Test {
         s.target=address(nft); s.targetHash=s.target.codehash; s.selector=nft.transferFrom.selector;
         s.words=new Word[](3); s.words[0]=Word(Source.Self,0);
         s.words[1]=Word(Source.Beneficiary,0); s.words[2]=Word(Source.Fixed,bytes32(uint256(1)));
-        s.supply=1; s.maxUnits=1; s.consumable=true; s.surplusTo=alice; s.gasLimit=300_000;
+        s.supply=1; s.maxUnits=1; s.consumable=true; s.surplusTo=alice; 
         s.policy=address(policy); s.policyHash=s.policy.codehash;
-        s.policyConfig=abi.encode(uint16(100),address(uint160(fee.incomeId())));
+        s.policyConfig=abi.encode(uint16(100));
         uint256 nonce=m.creationNonce(bob);
         address unlisted=m.predictAction(bob,alice,s,nonce);
         address listed=m.predictListedAction(bob,alice,s,nonce,0,0);
@@ -178,7 +178,7 @@ contract ScopedReleaseTest is Test {
         (,uint256 amount)=m.royaltyInfo(id,1 ether); assertEq(amount,1 ether);
         (uint256 gross,uint256 net,uint256 rev)=m.quoteBuy(id,alice,bob,1);
         assertEq(gross,1 ether); assertEq(net,0);
-        vm.prank(bob); m.buy{value:gross}(id,alice,1,rev,gross,0);
+        vm.prank(bob); m.buy{value:gross}(id,alice,1,rev,0);
         assertEq(m.payments().creditOf(royalty),0.99 ether);
         assertEq(m.payments().creditOf(address(uint160(fee.incomeId()))),0.01 ether);
     }
@@ -189,17 +189,17 @@ contract ScopedReleaseTest is Test {
         s.words=new Word[](1); s.words[0]=Word(Source.Beneficiary,0);
         s.supply=10; s.maxUnits=10; s.consumable=true; s.cancelable=true;
         s.backingPerUnit=0.1 ether; s.backingSpentPerUnit=0.1 ether; s.valuePerUnit=0.1 ether;
-        s.surplusTo=alice; s.gasLimit=150_000;
+        s.surplusTo=alice; 
         vm.prank(alice); uint256 id=m.createAndAsk{value:1 ether}(s,alice,0.12 ether,0.12 ether);
-        uint256 rev=m.askOf(id,alice).revision;
-        vm.prank(bob); m.buyAndExecute{value:0.36 ether}(id,alice,3,rev,0.36 ether,0,2,bob,0);
+        uint256 rev=m.askOf(id,alice).orderId;
+        vm.prank(bob); m.buyAndExecute{value:0.36 ether}(id,alice,3,rev,0,2,bob,0);
         assertEq(m.balanceOf(bob,id),1); assertEq(m.totalSupply(id),8);
         assertEq(p.creditOf(bob),0.2 ether); assertEq(p.creditOf(alice),0.36 ether);
         assertEq(address(m.actionOf(id)).balance,0.8 ether);
-        vm.prank(bob); m.cancel(id,1);
+        vm.prank(bob); m.surrender(id,1);
         assertEq(p.creditOf(bob),0.3 ether);
         assertEq(address(m.actionOf(id)).balance,0.7 ether);
-        vm.prank(alice); m.cancel(id,7);
+        vm.prank(alice); m.surrender(id,7);
         assertEq(p.creditOf(alice),1.06 ether); assertEq(m.totalSupply(id),0);
         assertEq(address(m.actionOf(id)).balance,0); assertEq(p.totalCredits(),1.36 ether);
     }
@@ -208,27 +208,27 @@ contract ScopedReleaseTest is Test {
         Spec memory s;
         s.target=address(r); s.targetHash=s.target.codehash; s.selector=r.run.selector;
         s.words=new Word[](0); s.supply=1; s.maxUnits=1; s.consumable=true; s.cancelable=true;
-        s.surplusTo=alice; s.gasLimit=100_000; s.policy=address(r); s.policyHash=s.policy.codehash;
+        s.surplusTo=alice;  s.policy=address(r); s.policyHash=s.policy.codehash;
         vm.prank(alice); id=m.createAndAsk(s,alice,1 ether,0);
     }
     function testAskReceiverCannotFinishSaleWithRevokedBacking() public {
         (RevocableResource r,uint256 id)=revocable();
         BackingReceiver buyer=new BackingReceiver(r);
-        uint256 rev=m.askOf(id,alice).revision;
+        uint256 rev=m.askOf(id,alice).orderId;
         vm.expectRevert(); buyer.buy{value:1 ether}(m,id,alice,rev);
         assertTrue(r.available()); assertEq(m.balanceOf(alice,id),1);
         assertEq(m.balanceOf(address(buyer),id),0);
-        assertEq(m.askOf(id,alice).revision,rev);
+        assertEq(m.askOf(id,alice).orderId,rev);
         assertEq(m.payments().totalCredits(),0); assertEq(address(m).balance,0);
     }
     function testBidReceiverCannotFinishSaleWithRevokedBacking() public {
         (RevocableResource r,uint256 id)=revocable();
         BackingReceiver buyer=new BackingReceiver(r);
         buyer.bid{value:1 ether}(m,id);
-        uint256 rev=m.bidOf(id,address(buyer)).revision;
+        uint256 rev=m.bidOf(id,address(buyer)).orderId;
         vm.prank(alice); vm.expectRevert(); m.sell(id,address(buyer),1,rev,0,0);
         assertTrue(r.available()); assertEq(m.balanceOf(alice,id),1);
-        assertEq(m.bidOf(id,address(buyer)).revision,rev);
+        assertEq(m.bidOf(id,address(buyer)).orderId,rev);
         assertEq(m.totalBidEscrow(),1 ether); assertEq(m.payments().totalCredits(),0);
         buyer.cancel(m,id); assertEq(m.payments().creditOf(address(buyer)),1 ether);
     }

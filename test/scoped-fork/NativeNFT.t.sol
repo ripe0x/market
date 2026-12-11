@@ -37,9 +37,9 @@ contract ScopedNFTForkTest is Test {
         s.words=new Word[](3);
         s.words[0]=Word(Source.Self,0); s.words[1]=Word(Source.Beneficiary,0);
         s.words[2]=Word(Source.Fixed,bytes32(tokenId));
-        s.supply=1; s.maxUnits=1; s.consumable=true; s.surplusTo=owner; s.gasLimit=300_000;
+        s.supply=1; s.maxUnits=1; s.consumable=true; s.surplusTo=owner; 
         s.policy=address(policy); s.policyHash=s.policy.codehash;
-        s.policyConfig=abi.encode(uint16(100),address(uint160(fee.incomeId())));
+        s.policyConfig=abi.encode(uint16(100));
         vm.startPrank(owner);
         id=m.create(s,owner);
         nft.transferFrom(owner,address(uint160(id)),tokenId);
@@ -60,7 +60,7 @@ contract ScopedNFTForkTest is Test {
         assertEq(advertised,royalty); assertEq(advertisedAmount,amount);
         (uint256 gross,uint256 net,uint256 rev)=m.quoteBuy(id,OPEPEN_OWNER,buyer,1);
         assertEq(gross,1 ether); assertEq(net,0.965 ether);
-        vm.prank(buyer); m.buyAndExecute{value:gross}(id,OPEPEN_OWNER,1,rev,gross,0,1,buyer,0);
+        vm.prank(buyer); m.buyAndExecute{value:gross}(id,OPEPEN_OWNER,1,rev,0,1,buyer,0);
         assertEq(OPEPEN.ownerOf(2),buyer); assertEq(m.totalSupply(id),0);
         assertEq(m.payments().creditOf(OPEPEN_OWNER),0.965 ether);
         assertEq(m.payments().creditOf(royalty),0.025 ether);

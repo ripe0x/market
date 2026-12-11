@@ -30,7 +30,7 @@ contract OverpayPolicy {
     function backed(address) external pure returns(bool) { return true; }
     function verify(address,Context calldata,bytes32) external pure returns(bool) { return true; }
     function royaltyInfo(address,uint256) external pure returns(address,uint256) { return (address(0),0); }
-    function payouts(address,address,address,uint256,uint256 gross) external pure returns(Payout[2] memory p) {
+    function payouts(address,uint256,uint256 gross) external pure returns(Payout[2] memory p) {
         p[0]=Payout(address(0x1234),gross+1);
     }
 }
@@ -48,7 +48,7 @@ contract ScopedIsolationTest is Test {
     function spec(address t,bytes4 selector,uint256 q) private view returns(Spec memory s) {
         s.target=t; s.targetHash=t.codehash; s.selector=selector; s.words=new Word[](0);
         s.supply=q; s.maxUnits=1; s.consumable=true; s.cancelable=true;
-        s.surplusTo=alice; s.gasLimit=250_000;
+        s.surplusTo=alice; 
     }
     function testTargetCannotUseApprovalGrantedToAction() public {
         AttackNFT nft=new AttackNFT(); nft.mint(alice,7);
@@ -92,27 +92,39 @@ contract ScopedIsolationTest is Test {
         s.policy=address(policy); s.policyHash=s.policy.codehash;
         vm.prank(alice); uint256 id=m.create(s,alice);
         vm.prank(alice); m.ask(id,1,1 ether,0);
-        uint256 askRev=m.askOf(id,alice).revision;
-        vm.prank(bob); vm.expectRevert(); m.buy{value:1 ether}(id,alice,1,askRev,1 ether,0);
+        uint256 askRev=m.askOf(id,alice).orderId;
+        vm.prank(bob); vm.expectRevert(); m.buy{value:1 ether}(id,alice,1,askRev,0);
         vm.prank(bob); m.bid{value:1 ether}(id,1,1 ether);
-        uint256 bidRev=m.bidOf(id,bob).revision;
+        uint256 bidRev=m.bidOf(id,bob).orderId;
         vm.prank(alice); vm.expectRevert(); m.sell(id,bob,1,bidRev,0,0);
         assertEq(m.totalBidEscrow(),1 ether); assertEq(m.payments().totalCredits(),0);
-        assertEq(m.balanceOf(alice,id),1); assertEq(m.askOf(id,alice).revision,askRev);
-        assertEq(m.bidOf(id,bob).revision,bidRev);
+        assertEq(m.balanceOf(alice,id),1); assertEq(m.askOf(id,alice).orderId,askRev);
+        assertEq(m.bidOf(id,bob).orderId,bidRev);
     }
-    function testStalePartialOrdersCannotFillAfterRevisionChanges() public {
-        Spec memory s=spec(address(target),target.invoke.selector,5);
+    function testPartialFillRetainsIdentityAndReplacementRejectsOldOrder() public {
+        Spec memory s=spec(address(target),target.invoke.selector,6);
         vm.prank(alice); uint256 id=m.create(s,alice);
-        vm.prank(alice); m.ask(id,3,1 ether,0);
-        uint256 askRev=m.askOf(id,alice).revision;
-        vm.prank(bob); m.buy{value:1 ether}(id,alice,1,askRev,1 ether,0);
-        vm.prank(carol); vm.expectRevert(); m.buy{value:1 ether}(id,alice,1,askRev,1 ether,0);
+        vm.prank(alice); m.ask(id,4,1 ether,0);
+        uint256 askId=m.askOf(id,alice).orderId;
+        vm.prank(bob); m.buy{value:1 ether}(id,alice,1,askId,0);
+        assertEq(m.askOf(id,alice).orderId,askId);
+        vm.prank(carol); m.buy{value:1 ether}(id,alice,1,askId,0);
+        assertEq(m.askOf(id,alice).quantity,2);
+        vm.prank(alice); m.ask(id,4,1 ether,0);
+        uint256 nextAsk=m.askOf(id,alice).orderId;
+        assertTrue(nextAsk!=askId);
+        vm.prank(bob); vm.expectRevert(); m.buy{value:1 ether}(id,alice,1,askId,0);
+        vm.prank(bob); vm.expectRevert(); m.buy{value:1 ether+1}(id,alice,1,nextAsk,0);
         vm.prank(carol); m.bid{value:2 ether}(id,2,1 ether);
-        uint256 bidRev=m.bidOf(id,carol).revision;
-        vm.prank(alice); m.sell(id,carol,1,bidRev,1 ether,0);
-        vm.prank(alice); vm.expectRevert(); m.sell(id,carol,1,bidRev,1 ether,0);
-        assertEq(m.totalBidEscrow(),1 ether); assertEq(m.balanceOf(carol,id),1);
+        uint256 bidId=m.bidOf(id,carol).orderId;
+        vm.prank(alice); m.sell(id,carol,1,bidId,1 ether,0);
+        assertEq(m.bidOf(id,carol).orderId,bidId);
+        vm.prank(alice); m.sell(id,carol,1,bidId,1 ether,0);
+        assertEq(m.totalBidEscrow(),0); assertEq(m.balanceOf(carol,id),3);
+        vm.prank(carol); m.bid{value:1 ether}(id,1,1 ether);
+        assertTrue(m.bidOf(id,carol).orderId!=bidId);
+        vm.prank(alice); vm.expectRevert(); m.sell(id,carol,1,bidId,1 ether,0);
+        assertEq(m.totalBidEscrow(),1 ether);
     }
     function test1024IndependentBidsAndPriorityRestoration() public {
         Spec memory s=spec(address(target),target.invoke.selector,1);

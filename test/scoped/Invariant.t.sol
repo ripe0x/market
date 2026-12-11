@@ -63,13 +63,13 @@ contract ScopedSequence is Test {
         } else if(op==4 && who!=other && asks[id][other].q!=0) {
             Ref storage a=asks[id][other];
             q=1+(r%a.q);
-            uint256 gross=q*a.price; uint256 rev=m.askOf(id,other).revision;
-            vm.prank(who); m.buy{value:gross}(id,other,q,rev,gross,0);
+            uint256 gross=q*a.price; uint256 rev=a.priority;
+            vm.prank(who); m.buy{value:gross}(id,other,q,rev,0);
             units[id][other]-=q; units[id][who]+=q; credits[other]+=gross;
             a.q-=q; if(a.q==0) delete asks[id][other];
         } else if(op==5 && who!=other && q!=0 && bids[id][other].q!=0) {
             Ref storage b=bids[id][other]; if(q>b.q) q=b.q;
-            uint256 gross=q*b.price; uint256 rev=m.bidOf(id,other).revision;
+            uint256 gross=q*b.price; uint256 rev=b.priority;
             vm.prank(who); m.sell(id,other,q,rev,gross,0);
             units[id][who]-=q; units[id][other]+=q; credits[who]+=gross;
             b.q-=q; if(b.q==0) delete bids[id][other];
@@ -79,13 +79,13 @@ contract ScopedSequence is Test {
             units[id][who]-=q; units[id][other]+=q; delete asks[id][who];
         } else if(op==7 && q!=0) {
             vm.prank(who); m.execute{value:2*q}(id,q,who,0);
-            delete asks[id][who];
             targetUnits+=q;
             if(id==ids[0]) {
+                delete asks[id][who];
                 units[id][who]-=q; supply[id]-=q; credits[who]+=q; targetValue+=3*q;
             } else targetValue+=2*q;
         } else if(op==8 && q!=0) {
-            vm.prank(who); m.cancel(id,q);
+            vm.prank(who); m.surrender(id,q);
             units[id][who]-=q; supply[id]-=q; delete asks[id][who];
             if(id==ids[0]) credits[who]+=2*q;
             else credits[actors[0]]+=q;
@@ -121,13 +121,13 @@ contract ScopedSequence is Test {
                 Order memory aa=m.askOf(id,who); Order memory bb=m.bidOf(id,who);
                 require(aa.quantity==a.q && bb.quantity==b.q && a.q<=n,"order quantity");
                 if(a.q!=0) {
-                    require(aa.price==a.price,"ask price");
+                    require(aa.price==a.price && aa.orderId==a.priority,"ask terms");
                     if(bestSeller==address(0) || a.price<bestAsk.price || (a.price==bestAsk.price && a.priority<bestAsk.priority)) {
                         bestSeller=who; bestAsk=a;
                     }
                 }
                 if(b.q!=0) {
-                    require(bb.price==b.price,"bid price");
+                    require(bb.price==b.price && bb.orderId==b.priority,"bid terms");
                     escrow+=b.q*b.price;
                     if(bestBidder==address(0) || b.price>bestBid.price || (b.price==bestBid.price && b.priority<bestBid.priority)) {
                         bestBidder=who; bestBid=b;
@@ -160,7 +160,7 @@ contract ScopedInvariantTest is StdInvariant,Test {
         s.words=new Word[](2); s.words[0]=Word(Source.Units,0); s.words[1]=Word(Source.Beneficiary,0);
         s.supply=20; s.maxUnits=20; s.consumable=true; s.cancelable=true;
         s.backingPerUnit=2; s.backingSpentPerUnit=1; s.valuePerUnit=3;
-        s.surplusTo=actors[0]; s.gasLimit=150_000;
+        s.surplusTo=actors[0]; 
         uint256[2] memory ids;
         vm.prank(actors[0]); ids[0]=m.create{value:40}(s,actors[0]);
         s.supply=10; s.maxUnits=10; s.consumable=false; s.backingPerUnit=1; s.backingSpentPerUnit=0; s.valuePerUnit=2;

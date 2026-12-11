@@ -14,7 +14,7 @@ contract AdversarialTarget is ERC1155Holder {
     address public caller;
     function run() external payable { ++calls; caller = msg.sender; }
     function fail() external pure { revert("refusal"); }
-    function cross(ScopedMarket m, uint256 id) external { m.cancel(id,1); }
+    function cross(ScopedMarket m, uint256 id) external { m.surrender(id,1); }
 }
 
 contract ReentryReceiver is ERC1155Holder {
@@ -31,7 +31,7 @@ contract ReentryReceiver is ERC1155Holder {
         external payable
     {
         market = m; purchased = id; other = otherId; armed = true;
-        m.buyAndExecute{value:msg.value}(id,seller,1,rev,msg.value,0,1,address(this),0);
+        m.buyAndExecute{value:msg.value}(id,seller,1,rev,0,1,address(this),0);
         armed = false;
     }
     function onERC1155Received(address, address, uint256 id, uint256, bytes memory)
@@ -70,16 +70,16 @@ contract HostilePolicy {
     }
     function verify(address,Context calldata,bytes32) external pure returns (bool) { return false; }
     function royaltyInfo(address,uint256) external pure returns(address,uint256) { return (address(0),0); }
-    function payouts(address,address,address,uint256,uint256) external pure returns (Payout[2] memory p) { return p; }
+    function payouts(address,uint256,uint256) external pure returns (Payout[2] memory p) { return p; }
 }
 contract HeapHarness {
     using OrderBook for OrderBook.Book;
     OrderBook.Book private book;
     function put(address who,uint256 price,uint256 rev,bool high) external {
-        book.put(who,Order(3,price,0,rev,rev),high);
+        book.put(who,Order(3,price,0,rev),high);
     }
     function remove(address who,bool high) external { book.remove(who,high); }
-    function fill(address who,uint256 q,uint256 rev,bool high) external { book.fill(who,q,rev,high); }
+    function fill(address who,uint256 q,bool high) external { book.fill(who,q,high); }
     function best() external view returns(address,Order memory) { return book.best(); }
     function get(address who) external view returns(Order memory) { return book.get(who); }
     function page() external view returns(address[] memory ids,uint256 next) { return book.page(0,64); }
@@ -99,7 +99,7 @@ contract ScopedAdversarialTest is Test, ERC1155Holder {
     function spec(uint256 q) private view returns(Spec memory s) {
         s.target=address(t); s.targetHash=s.target.codehash; s.selector=t.run.selector;
         s.words=new Word[](0); s.supply=q; s.maxUnits=q; s.consumable=true; s.cancelable=true;
-        s.surplusTo=alice; s.gasLimit=150_000;
+        s.surplusTo=alice; 
     }
     function create(uint256 q) private returns(uint256 id) {
         Spec memory s=spec(q); vm.prank(alice); id=m.create(s,alice);
@@ -118,7 +118,7 @@ contract ScopedAdversarialTest is Test, ERC1155Holder {
         ReentryReceiver r=new ReentryReceiver();
         r.post{value:2 ether}(m,second);
         vm.prank(alice); m.ask(first,1,1 ether,0);
-        uint256 rev=m.askOf(first,alice).revision;
+        uint256 rev=m.askOf(first,alice).orderId;
         r.buy{value:1 ether}(m,first,second,alice,rev);
         assertTrue(r.sameIdRejected()); assertTrue(r.otherCanceled());
         assertEq(m.totalSupply(first),0); assertEq(m.totalSupply(second),1);
@@ -147,14 +147,14 @@ contract ScopedAdversarialTest is Test, ERC1155Holder {
         vm.prank(alice); vm.expectRevert(); m.execute(id,1,alice,0);
         assertEq(t.calls(),0); assertEq(m.totalSupply(id),1);
         vm.etch(address(h),"");
-        vm.prank(alice); m.cancel(id,1);
+        vm.prank(alice); m.surrender(id,1);
         assertEq(p.creditOf(alice),1 ether);
     }
     function testOperatorCannotExerciseCancelListOrCancelAnotherBid() public {
         uint256 id=create(2);
         vm.prank(alice); m.setApprovalForAll(bob,true);
         vm.prank(bob); vm.expectRevert(); m.execute(id,1,bob,0);
-        vm.prank(bob); vm.expectRevert(); m.cancel(id,1);
+        vm.prank(bob); vm.expectRevert(); m.surrender(id,1);
         vm.prank(bob); vm.expectRevert(); m.ask(id,1,1 ether,0);
         vm.prank(alice); m.bid{value:1 ether}(id,1,1 ether);
         vm.prank(bob); vm.expectRevert(); m.cancelBid(id);
@@ -165,13 +165,13 @@ contract ScopedAdversarialTest is Test, ERC1155Holder {
     function testDuplicateBatchAndZeroTransfersDoNotLeaveOverstatedAsk() public {
         uint256 id=create(3);
         vm.prank(alice); m.ask(id,3,1 ether,0);
-        uint256 rev=m.askOf(id,alice).revision;
+        uint256 rev=m.askOf(id,alice).orderId;
         vm.prank(alice); m.safeTransferFrom(alice,bob,id,0,"");
-        assertEq(m.askOf(id,alice).revision,rev);
+        assertEq(m.askOf(id,alice).orderId,rev);
         uint256[] memory ids=new uint256[](2); ids[0]=id; ids[1]=id;
         uint256[] memory q=new uint256[](2); q[0]=2; q[1]=2;
         vm.prank(alice); vm.expectRevert(); m.safeBatchTransferFrom(alice,bob,ids,q,"");
-        assertEq(m.askOf(id,alice).revision,rev);
+        assertEq(m.askOf(id,alice).orderId,rev);
         q[1]=1;
         vm.prank(alice); m.safeBatchTransferFrom(alice,bob,ids,q,"");
         assertEq(m.balanceOf(bob,id),3); assertEq(m.askOf(id,alice).quantity,0);
@@ -193,25 +193,24 @@ contract ScopedAdversarialTest is Test, ERC1155Holder {
         uint256[8] memory price;
         uint256[8] memory qty;
         uint256[8] memory priority;
-        uint256[8] memory revision;
         for(uint256 i;i<32;++i) {
             uint256 r=uint256(keccak256(abi.encode(seed,i)));
             uint256 k=r%8; address who=address(uint160(k+100));
             uint256 op=(r>>8)%3;
             if(op==0) {
-                price[k]=(r>>16)%16; qty[k]=3; priority[k]=i+1; revision[k]=i+1;
+                price[k]=(r>>16)%16; qty[k]=3; priority[k]=i+1;
                 h.put(who,price[k],i+1,high);
             } else if(op==1) {
                 h.remove(who,high); qty[k]=0;
             } else if(qty[k]!=0) {
-                h.fill(who,1,i+1,high); --qty[k]; revision[k]=i+1;
+                h.fill(who,1,high); --qty[k];
             }
             uint256 expected=8; uint256 size;
             for(uint256 j;j<8;++j) {
                 Order memory o=h.get(address(uint160(j+100)));
                 assertEq(o.quantity,qty[j]);
                 if(qty[j]==0) continue;
-                ++size; assertEq(o.price,price[j]); assertEq(o.priority,priority[j]); assertEq(o.revision,revision[j]);
+                ++size; assertEq(o.price,price[j]); assertEq(o.orderId,priority[j]);
                 if(expected==8 || (price[j]==price[expected] ? priority[j]<priority[expected] : (high ? price[j]>price[expected] : price[j]<price[expected]))) expected=j;
             }
             (address best,Order memory root)=h.best();

@@ -19,7 +19,7 @@ contract ScopedMetadataTest is Test {
         Spec memory s;
         s.target=address(target); s.targetHash=s.target.codehash; s.selector=target.run.selector;
         s.words=new Word[](0); s.supply=q; s.maxUnits=q; s.consumable=true;
-        s.surplusTo=alice; s.gasLimit=100_000;
+        s.surplusTo=alice; 
         vm.prank(alice); id=m.create(s,alice);
     }
     function testApprovedArtworkBindingAndUniqueReceiptSeed() public {
