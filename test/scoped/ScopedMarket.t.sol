@@ -166,9 +166,11 @@ contract ScopedMarketTest is Test, ERC1155Holder {
         ScopedReceiver bad = new ScopedReceiver();
         bad.setReject(true);
         bad.place{value:2 ether}(m,id,1,2 ether);
-        vm.prank(alice); vm.expectRevert(); m.sell(id,address(bad),1,m.bidOf(id,address(bad)).revision,0,0);
+        uint256 badRevision = m.bidOf(id,address(bad)).revision;
+        uint256 goodRevision = m.bidOf(id,bob).revision;
+        vm.prank(alice); vm.expectRevert(); m.sell(id,address(bad),1,badRevision,0,0);
         assertEq(m.totalBidEscrow(),3 ether);
-        vm.prank(alice); m.sell(id,bob,1,m.bidOf(id,bob).revision,1 ether,0);
+        vm.prank(alice); m.sell(id,bob,1,goodRevision,1 ether,0);
         assertEq(m.balanceOf(bob,id),1); assertEq(m.totalBidEscrow(),2 ether);
     }
     function testReceiptRejectionCannotUndoExecution() public {
@@ -215,6 +217,7 @@ contract ScopedMarketTest is Test, ERC1155Holder {
     function testFeesAreOrdinaryActionsAndSnapshotNFTPolicy() public {
         FeePolicy f = new FeePolicy(m,alice,bob,100);
         f.initialize();
+        uint256 incomeId = f.incomeId(); uint256 rateId = f.rateId();
         vm.expectRevert(); f.initialize();
         vm.prank(alice); vm.expectRevert(); f.setRate(0);
         NFTPolicy policy = new NFTPolicy(m,f);
@@ -229,7 +232,7 @@ contract ScopedMarketTest is Test, ERC1155Holder {
         vm.prank(alice); vm.expectRevert(); m.ask(id,1,1 ether,0);
         vm.prank(alice); nft.transferFrom(alice,address(uint160(id)),7);
         assertEq(policy.actionForToken(address(nft),7),id);
-        vm.prank(bob); m.execute(f.rateId(),1,bob,25);
+        vm.prank(bob); m.execute(rateId,1,bob,25);
         assertEq(f.rate(),25);
         vm.prank(alice); m.ask(id,1,1 ether,0.94 ether);
         uint256 rev = m.askOf(id,alice).revision;
@@ -237,12 +240,12 @@ contract ScopedMarketTest is Test, ERC1155Holder {
         assertEq(nft.ownerOf(7),carol);
         assertEq(p.creditOf(alice),0.94 ether); assertEq(p.creditOf(royalty),0.05 ether);
         assertEq(p.creditOf(address(uint160(f.incomeId()))),0.01 ether);
-        vm.prank(alice); m.execute(f.incomeId(),1,alice,0.01 ether);
+        vm.prank(alice); m.execute(incomeId,1,alice,0.01 ether);
         assertEq(p.creditOf(alice),0.95 ether);
-        vm.prank(alice); m.safeTransferFrom(alice,carol,f.incomeId(),1,"");
+        vm.prank(alice); m.safeTransferFrom(alice,carol,incomeId,1,"");
         p.depositFor{value:0.3 ether}(address(uint160(f.incomeId())));
-        vm.prank(alice); vm.expectRevert(); m.execute(f.incomeId(),1,alice,0);
-        vm.prank(carol); m.execute(f.incomeId(),1,carol,0.3 ether);
+        vm.prank(alice); vm.expectRevert(); m.execute(incomeId,1,alice,0);
+        vm.prank(carol); m.execute(incomeId,1,carol,0.3 ether);
         assertEq(p.creditOf(carol),0.3 ether); assertEq(p.creditOf(alice),0.95 ether);
     }
 }

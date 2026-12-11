@@ -1,0 +1,32 @@
+name: Scoped Market prototype qualification
+on:
+  push:
+    branches: [codex/market-scoped-actions]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1.9.1
+        with:
+          version: v1.10.1
+      - run: |
+          set -euo pipefail
+          mkdir -p scoped-evidence
+          git rev-parse HEAD | tee scoped-evidence/revision.txt
+          forge --version | tee scoped-evidence/forge.txt
+          python3 docs/market/scoped-actions/validate_model.py | tee scoped-evidence/model.log
+          forge build contracts/scoped --sizes --skip test --skip script --no-dynamic-test-linking 2>&1 | tee scoped-evidence/build.log
+          forge test --match-path 'test/scoped/*.t.sol' --skip script --no-dynamic-test-linking -vv 2>&1 | tee scoped-evidence/tests.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scoped-market-evidence
+          path: scoped-evidence/
+          if-no-files-found: warn
