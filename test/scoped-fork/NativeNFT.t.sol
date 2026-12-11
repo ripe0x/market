@@ -6,6 +6,7 @@ import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
 import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
 import {FeePolicy} from "../../contracts/scoped/FeePolicy.sol";
 import {NFTPolicy} from "../../contracts/scoped/NFTPolicy.sol";
+import {NFTListings} from "../../contracts/scoped/NFTListings.sol";
 import {Spec,Word,Source} from "../../contracts/scoped/Types.sol";
 
 /// @notice Read-only RPC fork, local simulated transactions only. Same pinned assets as prior qualification.
@@ -46,10 +47,17 @@ contract ScopedNFTForkTest is Test {
         assertEq(policy.actionForToken(address(nft),tokenId),id);
     }
     function testOpepenAskAtomicExerciseAndRoyalty() public {
-        uint256 id=create(OPEPEN,2,OPEPEN_OWNER);
+        NFTListings helper=new NFTListings(policy);
+        assertEq(OPEPEN.ownerOf(2),OPEPEN_OWNER);
+        vm.startPrank(OPEPEN_OWNER);
+        OPEPEN.approve(address(helper),2);
+        uint256 id=helper.list(OPEPEN,2,100,1 ether,0.965 ether);
+        vm.stopPrank();
+        assertEq(policy.actionForToken(address(OPEPEN),2),id);
         (address royalty,uint256 amount)=IERC2981(address(OPEPEN)).royaltyInfo(2,1 ether);
         assertEq(amount,0.025 ether);
-        vm.prank(OPEPEN_OWNER); m.ask(id,1,1 ether,0.965 ether);
+        (address advertised,uint256 advertisedAmount)=m.royaltyInfo(id,1 ether);
+        assertEq(advertised,royalty); assertEq(advertisedAmount,amount);
         (uint256 gross,uint256 net,uint256 rev)=m.quoteBuy(id,OPEPEN_OWNER,buyer,1);
         assertEq(gross,1 ether); assertEq(net,0.965 ether);
         vm.prank(buyer); m.buyAndExecute{value:gross}(id,OPEPEN_OWNER,1,rev,gross,0,1,buyer,0);

@@ -73,3 +73,24 @@ jobs:
           name: scoped-market-fork-evidence
           path: scoped-fork-evidence/
           if-no-files-found: warn
+  artwork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1.9.1
+        with:
+          version: v1.10.1
+      - run: |
+          set -euo pipefail
+          mkdir -p scoped-art-evidence
+          git rev-parse HEAD | tee scoped-art-evidence/revision.txt
+          forge test --match-path 'test/RepriseRenderer.t.sol' --match-contract '^RepriseRendererTest$' --skip script --no-dynamic-test-linking -vv 2>&1 | tee scoped-art-evidence/golden.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scoped-market-art-evidence
+          path: scoped-art-evidence/
+          if-no-files-found: warn
