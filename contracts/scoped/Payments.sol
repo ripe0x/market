@@ -10,7 +10,6 @@ contract Payments {
     error InsufficientCredit();
     error PaymentFailed();
     event Credited(address indexed source, address indexed recipient, uint256 amount);
-    event Moved(address indexed owner, address indexed recipient, uint256 amount);
     event Withdrawn(address indexed owner, address indexed recipient, uint256 amount);
 
     constructor() { market = msg.sender; }
@@ -22,14 +21,6 @@ contract Payments {
         creditOf[to] += msg.value;
         totalCredits += msg.value;
         emit Credited(msg.sender, to, msg.value);
-    }
-    function moveAllCredit(address to, uint256 minimum) external {
-        if (!validRecipient(to) || to == msg.sender) revert InvalidRecipient();
-        uint256 amount = creditOf[msg.sender];
-        if (amount < minimum) revert InsufficientCredit();
-        creditOf[msg.sender] = 0;
-        creditOf[to] += amount;
-        emit Moved(msg.sender, to, amount);
     }
     function withdraw(address to, uint256 amount) external {
         if (!validRecipient(to)) revert InvalidRecipient();

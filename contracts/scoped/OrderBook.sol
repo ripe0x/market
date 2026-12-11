@@ -5,8 +5,7 @@ struct Order {
     uint256 quantity;
     uint256 price;
     uint256 minNetPerUnit;
-    uint256 revision;
-    uint256 priority;
+    uint256 orderId;
 }
 
 /// @notice Independent orders, indexed heap. No expiry and no external calls.
@@ -38,11 +37,11 @@ library OrderBook {
         b.index[who] = b.heap.length;
         _up(b, b.heap.length-1, high);
     }
-    function fill(Book storage b, address who, uint256 q, uint256 revision, bool high) internal {
+    function fill(Book storage b, address who, uint256 q, bool high) internal {
         Order storage o = b.orders[who];
         if (q == 0 || q > o.quantity) revert MissingOrder();
         if (q == o.quantity) remove(b, who, high);
-        else { o.quantity -= q; o.revision = revision; }
+        else o.quantity -= q;
     }
     function remove(Book storage b, address who, bool high) internal {
         uint256 p = b.index[who];
@@ -61,7 +60,7 @@ library OrderBook {
     function _better(Book storage b, uint256 i, uint256 j, bool high) private view returns (bool) {
         Order storage a = b.orders[b.heap[i]];
         Order storage z = b.orders[b.heap[j]];
-        return a.price == z.price ? a.priority < z.priority : (high ? a.price > z.price : a.price < z.price);
+        return a.price == z.price ? a.orderId < z.orderId : (high ? a.price > z.price : a.price < z.price);
     }
     function _swap(Book storage b, uint256 i, uint256 j) private {
         address x = b.heap[i];

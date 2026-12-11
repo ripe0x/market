@@ -5,8 +5,6 @@ import {ERC1155} from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
 import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
 import {ERC1155Utils} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Utils.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
-import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
-import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 import {Bounded} from "./Bounded.sol";
 import {Action} from "./Action.sol";
 import {Payments} from "./Payments.sol";
@@ -42,7 +40,6 @@ contract ScopedMarket is ERC1155 {
         address beneficiary;
         uint256 quantity;
         bytes32 resultHash;
-        bool claimed;
     }
     mapping(uint256 => Receipt) public receipts;
     error UnknownAction();
@@ -59,9 +56,9 @@ contract ScopedMarket is ERC1155 {
     error NotClaimable();
 
     event Created(uint256 indexed id, address indexed issuer, address indexed owner, bytes32 commitment);
-    event AskSet(uint256 indexed id, address indexed seller, uint256 quantity, uint256 price, uint256 revision);
+    event AskSet(uint256 indexed id, address indexed seller, uint256 quantity, uint256 price, uint256 orderId);
     event AskRemoved(uint256 indexed id, address indexed seller);
-    event BidSet(uint256 indexed id, address indexed bidder, uint256 quantity, uint256 price, uint256 revision);
+    event BidSet(uint256 indexed id, address indexed bidder, uint256 quantity, uint256 price, uint256 orderId);
     event BidCanceled(uint256 indexed id, address indexed bidder, uint256 amount);
     event Traded(uint256 indexed id, address indexed seller, address indexed buyer, uint256 quantity, uint256 gross, uint256 net, bool againstBid);
     event Executed(uint256 indexed id, address indexed holder, address indexed beneficiary, uint256 units, bytes32 resultHash, uint256 receiptId);
@@ -88,7 +85,7 @@ contract ScopedMarket is ERC1155 {
     }
 
     function uri(uint256 id) public view override returns (string memory) {
-        if (!isAction[id] && !receipts[id].claimed) revert UnknownAction();
+        if (!isAction[id] && totalSupply[id] != 1) revert UnknownAction();
         if (metadata != address(0) && Bounded.codeMatches(metadata, metadataHash)) {
             (bool ok, string memory rendered) = Bounded.stringQuery(
                 metadata, abi.encodeCall(IScopedMetadata.uri,(address(this),id)), 9_200_000, 65_536, 600_000
@@ -98,13 +95,8 @@ contract ScopedMarket is ERC1155 {
         return defaultURI(id);
     }
     function defaultURI(uint256 id) public view returns (string memory) {
-        if (!isAction[id] && !receipts[id].claimed) revert UnknownAction();
-        string memory status = !isAction[id] ? "receipt" : (live(id) ? "live" : (totalSupply[id] == 0 ? "exhausted" : "expired"));
-        return string.concat("data:application/json;base64,", Base64.encode(abi.encodePacked(
-            '{"name":"Market ',isAction[id] ? "Action " : "Receipt ",Strings.toString(id),
-            '","description":"Inspect committed terms and authority before trading.","attributes":[{"trait_type":"status","value":"',
-            status,'"}]}'
-        )));
+        if (!isAction[id] && totalSupply[id] != 1) revert UnknownAction();
+        return "data:application/json;base64,eyJuYW1lIjoiTWFya2V0IHtpZH0iLCJkZXNjcmlwdGlvbiI6Ik1ldGFkYXRhIHVuYXZhaWxhYmxlLiBJbnNwZWN0IGNvbW1pdHRlZCB0ZXJtcyBhbmQgYXV0aG9yaXR5IGluZGVwZW5kZW50bHkuIn0=";
     }
 
     function actionOf(uint256 id) public view returns (Action a) {
@@ -126,11 +118,11 @@ contract ScopedMarket is ERC1155 {
     function predictListedAction(address issuer, address owner, Spec calldata spec, uint256 nonce, uint256 price, uint256 minNetPerUnit)
         external view returns (address)
     {
-        return Clones.predictDeterministicAddress(address(implementation),
+        return Clones.predictDeterministicAddressWithImmutableArgs(address(implementation), abi.encode(issuer, block.chainid, spec),
             _listedSalt(_salt(issuer, owner, spec, nonce), price, minNetPerUnit), address(this));
     }
     function predictAction(address issuer, address owner, Spec calldata spec, uint256 nonce) external view returns (address) {
-        return Clones.predictDeterministicAddress(address(implementation), _salt(issuer, owner, spec, nonce), address(this));
+        return Clones.predictDeterministicAddressWithImmutableArgs(address(implementation), abi.encode(issuer, block.chainid, spec), _salt(issuer, owner, spec, nonce), address(this));
     }
     function create(Spec calldata spec, address owner) external payable returns (uint256 id) {
         id = _create(spec, owner, _salt(msg.sender, owner, spec, creationNonce[msg.sender]));
@@ -151,12 +143,12 @@ contract ScopedMarket is ERC1155 {
     function _create(Spec calldata spec, address owner, bytes32 salt) private returns (uint256 id) {
         _party(owner);
         ++creationNonce[msg.sender];
-        Action a = Action(payable(Clones.cloneDeterministic(address(implementation), salt)));
+        Action a = Action(payable(Clones.cloneDeterministicWithImmutableArgs(address(implementation), abi.encode(msg.sender, block.chainid, spec), salt)));
         id = uint256(uint160(address(a)));
         if (owner == address(a)) revert InvalidParty();
         isAction[id] = true;
         _lock(id);
-        a.initialize{value: msg.value}(spec, msg.sender);
+        a.validateCreation{value: msg.value}();
         _move(id, address(0), owner, spec.supply, false);
         emit Created(id, msg.sender, owner, a.commitment());
     }
@@ -184,9 +176,9 @@ contract ScopedMarket is ERC1155 {
         _party(seller);
         if (minNetPerUnit > price || (price != 0 && q > type(uint256).max / price)) revert LimitExceeded();
         a.requireBacked();
-        uint256 rev = ++sequence;
-        asks[id].put(seller, Order(q, price, minNetPerUnit, rev, rev), false);
-        emit AskSet(id, seller, q, price, rev);
+        uint256 orderId = ++sequence;
+        asks[id].put(seller, Order(q, price, minNetPerUnit, orderId), false);
+        emit AskSet(id, seller, q, price, orderId);
     }
     function cancelAsk(uint256 id) external {
         actionOf(id);
@@ -201,11 +193,11 @@ contract ScopedMarket is ERC1155 {
         if (q == 0 || q > totalSupply[id] || price == 0 || q > type(uint256).max / price) revert InvalidQuantity();
         if (bids[id].get(msg.sender).quantity != 0) revert ExistingBid();
         if (msg.value != q * price) revert WrongValue();
-        uint256 rev = ++sequence;
-        bids[id].put(msg.sender, Order(q, price, 0, rev, rev), true);
+        uint256 orderId = ++sequence;
+        bids[id].put(msg.sender, Order(q, price, 0, orderId), true);
         totalBidEscrow += msg.value;
         _unlock(id);
-        emit BidSet(id, msg.sender, q, price, rev);
+        emit BidSet(id, msg.sender, q, price, orderId);
     }
     function cancelBid(uint256 id) external {
         actionOf(id);
@@ -221,98 +213,87 @@ contract ScopedMarket is ERC1155 {
     }
 
     function quoteBuy(uint256 id, address seller, address buyer, uint256 q)
-        external view returns (uint256 gross, uint256 net, uint256 revision)
+        external view returns (uint256 gross, uint256 net, uint256 orderId)
     {
-        Action a = _requireLive(id);
-        Order memory o = asks[id].get(seller);
-        _balance(id, seller, q);
-        if (q > o.quantity || seller == buyer) revert StaleOrder();
-        _party(buyer);
-        gross = q * o.price;
-        (, net) = _payouts(a, seller, buyer, q, gross);
-        if (net < q * o.minNetPerUnit) revert LimitExceeded();
-        revision = o.revision;
+        Order memory o;
+        (, o, gross, net,) = _quote(id, seller, buyer, q, false);
+        orderId = o.orderId;
     }
     function quoteSell(uint256 id, address seller, address bidder, uint256 q)
-        external view returns (uint256 gross, uint256 net, uint256 revision)
+        external view returns (uint256 gross, uint256 net, uint256 orderId)
     {
-        Action a = _requireLive(id);
-        Order memory o = bids[id].get(bidder);
-        _balance(id, seller, q);
-        if (q > o.quantity || seller == bidder) revert StaleOrder();
-        gross = q * o.price;
-        (, net) = _payouts(a, seller, bidder, q, gross);
-        revision = o.revision;
+        Order memory o;
+        (, o, gross, net,) = _quote(id, seller, bidder, q, true);
+        orderId = o.orderId;
     }
-    function buy(uint256 id, address seller, uint256 q, uint256 revision, uint256 maxGross, uint64 validUntil)
+    function buy(uint256 id, address seller, uint256 q, uint256 orderId, uint64 validUntil)
         external payable
     {
         _lock(id);
-        _buy(id, seller, q, revision, maxGross, validUntil, 0);
-        actionOf(id).requireBacked(); // receiver hook may have changed external authority
+        _buy(id, seller, q, orderId, validUntil, 0);
+        actionOf(id).requireBacked();
         _unlock(id);
     }
     function buyAndExecute(
-        uint256 id, address seller, uint256 q, uint256 revision, uint256 maxGross, uint64 validUntil,
+        uint256 id, address seller, uint256 q, uint256 orderId, uint64 validUntil,
         uint256 useUnits, address beneficiary, uint256 number
     ) external payable returns (uint256 receiptId) {
         _lock(id);
         if (useUnits == 0 || useUnits > q) revert InvalidQuantity();
         (uint256 value,) = actionOf(id).funding(useUnits);
-        _buy(id, seller, q, revision, maxGross, validUntil, value);
+        _buy(id, seller, q, orderId, validUntil, value);
         receiptId = _execute(id, Context(msg.sender, beneficiary, useUnits, number), value);
         _unlock(id);
     }
-    function _buy(uint256 id, address seller, uint256 q, uint256 revision, uint256 maxGross, uint64 validUntil, uint256 exerciseValue)
+    function _buy(uint256 id, address seller, uint256 q, uint256 orderId, uint64 validUntil, uint256 exerciseValue)
         private
     {
-        Action a = _requireLive(id);
-        _balance(id, seller, q);
-        _party(msg.sender);
-        Order memory o = asks[id].get(seller);
-        if (seller == msg.sender || o.revision != revision || q > o.quantity) revert StaleOrder();
-        uint256 gross = q * o.price;
         _limit(validUntil);
-        if (gross > maxGross) revert LimitExceeded();
+        (, Order memory o, uint256 gross, uint256 net, Payout[2] memory p) = _quote(id, seller, msg.sender, q, false);
+        if (o.orderId != orderId) revert StaleOrder();
         if (msg.value != gross + exerciseValue) revert WrongValue();
-        (Payout[2] memory p, uint256 net) = _payouts(a, seller, msg.sender, q, gross);
-        if (net < q * o.minNetPerUnit) revert LimitExceeded();
-        asks[id].fill(seller, q, ++sequence, false);
+        asks[id].fill(seller, q, false);
         _creditSale(seller, net, p);
         _move(id, seller, msg.sender, q, true);
         emit Traded(id, seller, msg.sender, q, gross, net, false);
     }
-    function sell(uint256 id, address bidder, uint256 q, uint256 revision, uint256 minNet, uint64 validUntil)
+    function sell(uint256 id, address bidder, uint256 q, uint256 orderId, uint256 minNet, uint64 validUntil)
         external
     {
         _lock(id);
-        Action a = _requireLive(id);
-        _balance(id, msg.sender, q);
-        _party(msg.sender);
-        Order memory o = bids[id].get(bidder);
-        if (bidder == msg.sender || o.revision != revision || q > o.quantity) revert StaleOrder();
         _limit(validUntil);
-        uint256 gross = q * o.price;
-        (Payout[2] memory p, uint256 net) = _payouts(a, msg.sender, bidder, q, gross);
+        (Action a, Order memory o, uint256 gross, uint256 net, Payout[2] memory p) = _quote(id, msg.sender, bidder, q, true);
+        if (o.orderId != orderId) revert StaleOrder();
         if (net < minNet) revert LimitExceeded();
-        bids[id].fill(bidder, q, ++sequence, true);
+        bids[id].fill(bidder, q, true);
         totalBidEscrow -= gross;
         _creditSale(msg.sender, net, p);
         _move(id, msg.sender, bidder, q, false);
-        a.requireBacked(); // same post-receipt guarantee as a standalone buy
+        a.requireBacked();
         _unlock(id);
         emit Traded(id, msg.sender, bidder, q, gross, net, true);
     }
-    function _payouts(Action a, address seller, address buyer, uint256 q, uint256 gross)
-        private view returns (Payout[2] memory p, uint256 net)
+
+    // Shared order, backing and price checks for quotes and settlement. The caller
+    // additionally commits the order identity, transaction deadline and payment limits.
+    function _quote(uint256 id, address seller, address buyer, uint256 q, bool againstBid)
+        private view returns (Action a, Order memory o, uint256 gross, uint256 net, Payout[2] memory p)
     {
+        a = _requireLive(id);
+        _balance(id, seller, q);
+        _party(seller);
+        _party(buyer);
+        o = againstBid ? bids[id].get(buyer) : asks[id].get(seller);
+        if (seller == buyer || q > o.quantity) revert StaleOrder();
+        gross = q * o.price;
         a.requireBacked();
-        p = a.salePayouts(seller, buyer, q, gross);
+        p = a.salePayouts(q, gross);
         net = gross;
         for (uint256 i; i < 2; ++i) {
             if (p[i].amount > net || (p[i].amount != 0 && !payments.validRecipient(p[i].recipient))) revert InvalidPayout();
             net -= p[i].amount;
         }
+        if (!againstBid && net < q * o.minNetPerUnit) revert LimitExceeded();
     }
     function _creditSale(address seller, uint256 net, Payout[2] memory p) private {
         if (net != 0) payments.depositFor{value: net}(seller);
@@ -331,37 +312,24 @@ contract ScopedMarket is ERC1155 {
     function _execute(uint256 id, Context memory c, uint256 value) private returns (uint256 receiptId) {
         Action a = _requireLive(id);
         _balance(id, c.holder, c.units);
-        (uint256 expected,) = a.funding(c.units);
-        if (value != expected) revert WrongValue();
         a.requireBacked();
-        Spec memory s = a.spec();
-        if (s.consumable) _move(id, c.holder, address(0), c.units, false);
-        else _removeAsk(id, c.holder);
+        bool consume = a.consumable();
+        if (consume) _move(id, c.holder, address(0), c.units, false);
         bytes32 result = a.perform{value: value}(c);
-        if (s.consumable) {
+        if (consume) {
             receiptId = nextReceiptId++;
-            receipts[receiptId] = Receipt(id, c.holder, c.beneficiary, c.units, result, false);
+            receipts[receiptId] = Receipt(id, c.holder, c.beneficiary, c.units, result);
         }
         emit Executed(id, c.holder, c.beneficiary, c.units, result, receiptId);
     }
-    function cancel(uint256 id, uint256 q) external {
-        _lock(id);
-        Action a = _requireLive(id);
-        if (!a.spec().cancelable) revert Unavailable();
-        _surrender(a, id, q);
-        _unlock(id);
-    }
-    function claim(uint256 id, uint256 q) external {
+    function surrender(uint256 id, uint256 q) external {
         _lock(id);
         Action a = actionOf(id);
-        if (!a.expired()) revert Unavailable();
-        _surrender(a, id, q);
-        _unlock(id);
-    }
-    function _surrender(Action a, uint256 id, uint256 q) private {
+        if (!a.maySurrender()) revert Unavailable();
         _balance(id, msg.sender, q);
         _move(id, msg.sender, address(0), q, false);
         a.refund(msg.sender, q);
+        _unlock(id);
         emit Surrendered(id, msg.sender, q);
     }
     function sweepSurplus(uint256 id) external {
@@ -372,9 +340,8 @@ contract ScopedMarket is ERC1155 {
     function claimReceipt(uint256 id, address recipient) external {
         _lock(id);
         Receipt storage r = receipts[id];
-        if (r.holder != msg.sender || r.claimed) revert NotClaimable();
+        if (r.actionId == 0 || r.holder != msg.sender || totalSupply[id] != 0) revert NotClaimable();
         _party(recipient);
-        r.claimed = true;
         _move(id, address(0), recipient, 1, false);
         _unlock(id);
         emit ReceiptClaimed(id, recipient);
@@ -385,7 +352,9 @@ contract ScopedMarket is ERC1155 {
     // No persistent or transient bypass flag, pending transition or external mover.
     function _move(uint256 id, address from, address to, uint256 q, bool keepAsk) private {
         if (!locked[id] || q == 0 || (from == address(0) && to == address(0))) revert InvalidTransition();
-        if (!isAction[id] && !receipts[id].claimed) revert UnknownAction();
+        // A receipt has exactly one mint and no burn path. Supply is its claimed flag.
+        if (!isAction[id] && (receipts[id].actionId == 0 || from != address(0) || totalSupply[id] != 0 || q != 1))
+            revert InvalidTransition();
         if (to != address(0)) _party(to);
         uint256[] memory ids = new uint256[](1);
         uint256[] memory amounts = new uint256[](1);
@@ -409,7 +378,7 @@ contract ScopedMarket is ERC1155 {
         for (uint256 i; i < ids.length; ++i) {
             uint256 id = ids[i];
             if (locked[id]) revert Busy();
-            if (!isAction[id] && !receipts[id].claimed) revert UnknownAction();
+            if (!isAction[id] && totalSupply[id] != 1) revert UnknownAction();
         }
         super._update(from, to, ids, amounts);
         for (uint256 i; i < ids.length; ++i) {

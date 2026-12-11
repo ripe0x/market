@@ -21,7 +21,6 @@ struct Spec {
     uint256 valuePerUnit;
     address refundTo; // zero = actual holder at burn
     address surplusTo;
-    uint32 gasLimit;
     address policy;
     bytes32 policyHash;
     bytes policyConfig;
@@ -35,7 +34,7 @@ interface IPolicy {
     function verify(address action, Context calldata context, bytes32 resultHash) external view returns (bool);
     // Explicit external royalty advertisement; unrelated deductions are not royalties.
     function royaltyInfo(address action, uint256 gross) external view returns (address, uint256);
-    function payouts(address action, address seller, address buyer, uint256 units, uint256 gross)
+    function payouts(address action, uint256 units, uint256 gross)
         external view returns (Payout[2] memory);
 }
 interface ILedger {

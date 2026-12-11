@@ -25,7 +25,7 @@ contract NFTListings {
         address owner=msg.sender;
         if (abi.decode(Bounded.query(collection,abi.encodeCall(IERC721.ownerOf,(tokenId)),50_000,32),(address))!=owner)
             revert Unavailable();
-        (uint16 current,address income)=policy.feePolicy().currentFee();
+        (uint16 current,)=policy.feePolicy().currentFee();
         if (current!=expectedFeeBps) revert Unavailable();
         Spec memory s;
         s.target=collection; s.targetHash=collection.codehash; s.selector=IERC721.transferFrom.selector;
@@ -33,9 +33,9 @@ contract NFTListings {
         s.words[0]=Word(Source.Self,0);
         s.words[1]=Word(Source.Beneficiary,0);
         s.words[2]=Word(Source.Fixed,bytes32(tokenId));
-        s.supply=1; s.maxUnits=1; s.consumable=true; s.surplusTo=owner; s.gasLimit=300_000;
+        s.supply=1; s.maxUnits=1; s.consumable=true; s.surplusTo=owner; 
         s.policy=address(policy); s.policyHash=address(policy).codehash;
-        s.policyConfig=abi.encode(expectedFeeBps,income);
+        s.policyConfig=abi.encode(expectedFeeBps);
         address predicted=market.predictListedAction(address(this),owner,s,market.creationNonce(address(this)),price,minimumNet);
         // Exact owner, collection, token ID and destination, no caller-supplied call payload.
         // If creation, receiver acceptance, backing checks or listing fail, deposit rolls back.

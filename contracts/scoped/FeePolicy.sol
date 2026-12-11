@@ -37,15 +37,15 @@ contract FeePolicy {
         Spec memory s;
         s.target = address(market.payments());
         s.targetHash = s.target.codehash;
-        s.selector = Payments.moveAllCredit.selector;
+        s.selector = Payments.withdraw.selector;
         s.words = new Word[](2);
         s.words[0] = Word(Source.Beneficiary, bytes32(0));
         s.words[1] = Word(Source.Number, bytes32(0));
-        s.maxNumber = type(uint256).max; // caller's minimum collected credit
+        s.maxNumber = type(uint256).max; // exact withdrawal amount
         s.supply = 1;
         s.maxUnits = 1;
         s.surplusTo = incomeOwner;
-        s.gasLimit = 200_000;
+        
         incomeId = market.create(s, incomeOwner);
 
         s.target = address(this);

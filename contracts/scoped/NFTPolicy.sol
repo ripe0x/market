@@ -16,12 +16,15 @@ import {Spec, Source, Context, Payout, IPolicy} from "./Types.sol";
 contract NFTPolicy is IPolicy {
     ScopedMarket public immutable market;
     FeePolicy public immutable feePolicy;
+    address public immutable income;
     error InvalidCommitment();
     error InvalidRoyalty();
     constructor(ScopedMarket m, FeePolicy f) {
-        if (address(f.market()) != address(m)) revert InvalidCommitment();
+        if (address(f.market()) != address(m) || !f.initialized()) revert InvalidCommitment();
         market = m;
         feePolicy = f;
+        income = address(uint160(f.incomeId()));
+        if (income == address(0)) revert InvalidCommitment();
     }
     function _spec(address account) private view returns (Spec memory s) {
         if (!market.isAction(uint256(uint160(account)))) revert InvalidCommitment();
@@ -46,12 +49,12 @@ contract NFTPolicy is IPolicy {
             || s.words[0].source != Source.Self || s.words[1].source != Source.Beneficiary
             || s.words[2].source != Source.Fixed || s.supply != 1 || s.maxUnits != 1
             || !s.consumable || s.cancelable || s.deadline != 0
-            || s.backingPerUnit != 0 || s.valuePerUnit != 0 || s.policyConfig.length != 64
+            || s.backingPerUnit != 0 || s.valuePerUnit != 0 || s.policyConfig.length != 32
             || !_supports(s.target, type(IERC165).interfaceId) || _supports(s.target, 0xffffffff)
             || !_supports(s.target, type(IERC721).interfaceId)) return false;
-        (uint16 rate, address recipient) = abi.decode(s.policyConfig, (uint16, address));
-        (uint16 current, address income) = feePolicy.currentFee();
-        return rate == current && recipient == income;
+        uint16 rate = abi.decode(s.policyConfig, (uint16));
+        (uint16 current,) = feePolicy.currentFee();
+        return rate == current;
     }
     function backed(address account) external view returns (bool) {
         Spec memory s = _spec(account);
@@ -62,15 +65,15 @@ contract NFTPolicy is IPolicy {
         return c.units == 1 && Bounded.codeMatches(s.target, s.targetHash)
             && _owner(s.target, uint256(s.words[2].value)) == c.beneficiary;
     }
-    function payouts(address account, address, address, uint256 units, uint256 gross)
+    function payouts(address account, uint256 units, uint256 gross)
         external view returns (Payout[2] memory p)
     {
         Spec memory s = _spec(account);
         if (units != 1) revert InvalidCommitment();
-        (uint16 rate, address recipient) = abi.decode(s.policyConfig, (uint16, address));
-        if (rate > 100 || recipient != address(uint160(feePolicy.incomeId()))) revert InvalidCommitment();
+        uint16 rate = abi.decode(s.policyConfig, (uint16));
+        if (rate > 100) revert InvalidCommitment();
         uint256 fee = Math.mulDiv(gross, rate, 10_000);
-        p[0] = Payout(recipient, fee);
+        p[0] = Payout(income, fee);
         (address royaltyTo, uint256 royalty) = _royalty(s, gross);
         if (royalty > gross - fee) royalty = gross - fee;
         p[1] = Payout(royaltyTo, royalty);

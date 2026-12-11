@@ -21,9 +21,8 @@ contract ScopedMetadata {
     }
     function sourceAction(ScopedMarket m,uint256 id) public view returns(uint256 source) {
         if(m.isAction(id)) return id;
-        bool claimed;
-        (source,,,,,claimed)=m.receipts(id);
-        if(!claimed) revert InvalidToken();
+        (source,,,,)=m.receipts(id);
+        if(source==0 || m.totalSupply(id)!=1) revert InvalidToken();
     }
     function artAddress(ScopedMarket m,uint256 id) public view returns(address) {
         uint256 source=sourceAction(m,id);

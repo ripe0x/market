@@ -25,6 +25,16 @@ library Bounded {
         internal returns (bytes32 resultHash)
     {
         if (gasleft() < gasLimit + gasLimit / 63 + 30_000) revert InsufficientGas();
+        return _invoke(target, value, data, gasLimit);
+    }
+    function invokeUncapped(address target, uint256 value, bytes memory data)
+        internal returns (bytes32)
+    {
+        return _invoke(target, value, data, gasleft());
+    }
+    function _invoke(address target, uint256 value, bytes memory data, uint256 gasLimit)
+        private returns (bytes32 resultHash)
+    {
         bool ok;
         uint256 n;
         assembly ("memory-safe") {
