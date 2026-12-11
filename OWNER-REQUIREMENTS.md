@@ -174,3 +174,8 @@ The owner approved making the ordinary offer receipt a separate claim so an ERC1
 | ID | Acceptance outcome | Boundary |
 | --- | --- | --- |
 | R42 | Complete an ordinary offer independently of receipt issuance. Its fixed maker may claim one optional receipt later to a chosen recipient. | Supersedes D628's synchronous issuance rule. The NFT delivery, credits and maker recovery stay bound to the offer. Failed receipt acceptance leaves a retryable claim and preserves completed settlement. |
+
+
+## Scoped action replacement, 2026-12-10
+
+The owner approved the scoped-action design and instructed its implementation, iterative review and validation. The [decision record](docs/market/scoped-actions/DECISIONS.md) and [specification](docs/market/scoped-actions/SPEC.md) define the replacement direction on `codex/market-scoped-actions`. This supersedes incompatible design decisions for the replacement only, including separate series and offer execution kernels and privileged modules. Shared custody is limited to settled credits; action backing and bid escrow remain segregated. The [qualification record](docs/market/scoped-actions/STATUS.md) distinguishes tested behavior, implementation tradeoffs requiring acceptance and unclosed release gates. Earlier outcomes remain historical evidence for their respective versions. No merge or public deployment is authorized by this decision.

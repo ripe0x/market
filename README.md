@@ -1,5 +1,7 @@
 # Market
 
+> **Scoped-action replacement review branch:** the newly approved architecture is implemented in [contracts/scoped](contracts/scoped). Start with its [qualification record](docs/market/scoped-actions/STATUS.md), [decisions](docs/market/scoped-actions/DECISIONS.md) and [specification](docs/market/scoped-actions/SPEC.md). This is a tested prototype pending release approval and independent audit. The description below, older contracts and original deployment scripts refer to the preserved previous candidate; they are not the replacement's deployment instructions.
+
 Market is an onchain marketplace for authorized contract actions. A transferable right gives its holder access to a committed operation. A funded offer pays someone who satisfies its conditions. Both have isolated accounts, readable terms and onchain settlement.
 
 An action can deliver an NFT, exercise a permission reserved by another contract, collect assigned module income, or set the bounded fee offered to future NFT accounts. An ordinary NFT bid commits capital to buying matching tokens for a fixed recipient. The bound module defines the operation and its validation rules. Contracts can discover supported opportunities, read their terms, and transact directly.
