@@ -47,7 +47,7 @@ jobs:
           forge script script/scoped/DeployScoped.s.sol:DeployScoped --rpc-url "$RPC" --broadcast --slow --skip test --no-dynamic-test-linking --force 2>&1 | tee scoped-evidence/deploy.log
           python3 script/scoped/check_local.py "$RPC" broadcast/DeployScoped.s.sol/31337/run-latest.json "$FOUNDRY_OUT" | tee scoped-evidence/readback.log
           cp broadcast/DeployScoped.s.sol/31337/run-latest.json scoped-evidence/deploy-receipts.json
-          export SCOPED_MARKET="$(python3 -c 'import json; print(json.load(open("scoped-evidence/deployment-manifest.json"))["contracts"]["ScopedMarket"]["address"])')"
+          export SCOPED_MARKET="$(python3 -c 'import json; print(json.load(open("scoped-evidence/deployment-manifest.json"))["contracts"]["Market"]["address"])')"
           export SCOPED_FEE="$(python3 -c 'import json; print(json.load(open("scoped-evidence/deployment-manifest.json"))["contracts"]["FeePolicy"]["address"])')"
           export SCOPED_LISTINGS="$(python3 -c 'import json; print(json.load(open("scoped-evidence/deployment-manifest.json"))["contracts"]["NFTListings"]["address"])')"
           export FOUNDRY_OUT="$PWD/scoped-lifecycle-out"

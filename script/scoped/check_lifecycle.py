@@ -18,7 +18,7 @@ manifest=json.loads(Path("scoped-evidence/deployment-manifest.json").read_text()
 record=json.loads(Path(path).read_text())
 receipts=record["receipts"]
 assert len(receipts)==len(record["transactions"])==14,(len(receipts),len(record["transactions"]))
-m=manifest["contracts"]["ScopedMarket"]["address"].lower()
+m=manifest["contracts"]["Market"]["address"].lower()
 f=manifest["contracts"]["FeePolicy"]["address"]
 p=manifest["contracts"]["Payments"]["address"]
 seller=manifest["incomeOwner"].lower()

@@ -17,7 +17,7 @@ for receipt in receipts:
     assert number(receipt["gasUsed"]) <= 16_777_216
     print("PASS signed receipt", receipt["transactionHash"], "gas", number(receipt["gasUsed"]))
 # Use ordered actual CREATE receipts, not optional Foundry contract-name annotations.
-names = {0:"RepriseRenderer",1:"ScopedMetadata",2:"ScopedMarket",3:"FeePolicy",5:"NFTPolicy",6:"NFTListings"}
+names = {0:"RepriseRenderer",1:"ScopedMetadata",2:"Market",3:"FeePolicy",5:"NFTPolicy",6:"NFTListings"}
 created = {}
 for i, name in names.items():
     assert txs[i]["transactionType"] == "CREATE"
@@ -33,7 +33,7 @@ def addr(addr_,sig,*args):
     return "0x"+raw(addr_,sig,*args)[-40:].lower()
 def eq(a,b):
     assert a.lower()==b.lower(), (a,b)
-m=created["ScopedMarket"]
+m=created["Market"]
 f=created["FeePolicy"]
 n=created["NFTPolicy"]
 listings=created["NFTListings"]
@@ -105,7 +105,23 @@ for label, address in {**created,"Payments":payments,"Action":implementation,"In
         commitment=h(w(31337)+w(m)+w(address)+w(f)+w(160)+spec)
         assert raw(address,"commitment()").lower()==commitment
     else:
-        artifact=json.loads((Path(artifact_dir)/(label+".sol")/(label+".json")).read_text())
+        if label=="Market":
+            # Historical Market remains in this repository. Select the artifact
+            # by exact signed creation code, not an ambiguous short name.
+            tx=txs[2]["transaction"]
+            init=bytes.fromhex((tx.get("input") or tx.get("data")).removeprefix("0x"))
+            matches=[]
+            for candidate in Path(artifact_dir).rglob("Market*.json"):
+                obj=json.loads(candidate.read_text())
+                creation=obj.get("bytecode",{}).get("object","")
+                if creation and init.startswith(bytes.fromhex(creation.removeprefix("0x"))):
+                    if obj.get("deployedBytecode",{}).get("object"):
+                        matches.append((candidate,obj))
+            assert len(matches)==1, ("ambiguous Market artifact", [str(x[0]) for x in matches])
+            artifact=matches[0][1]
+            print("Qualified Market artifact",matches[0][0].relative_to(artifact_dir))
+        else:
+            artifact=json.loads((Path(artifact_dir)/(label+".sol")/(label+".json")).read_text())
         compiled=artifact["deployedBytecode"]
         if label in created:
             idx=next(i for i,name in names.items() if name==label)
@@ -126,7 +142,7 @@ for label, address in {**created,"Payments":payments,"Action":implementation,"In
         entry["abiSha256"]=hashlib.sha256(json.dumps(artifact["abi"],sort_keys=True,separators=(",",":")).encode()).hexdigest()
         entry["creationSha256"]=hashlib.sha256(bytes.fromhex(artifact["bytecode"]["object"].removeprefix("0x"))).hexdigest()
     manifest["contracts"][label]=entry
-    if label in ("Action","Payments","ScopedMarket","NFTListings"):
+    if label in ("Action","Payments","Market","NFTListings"):
         # Exclude Solidity CBOR trailer and skip PUSH immediate bytes, not arbitrary byte matches.
         metadata_length=int.from_bytes(actual[-2:],"big")
         assert metadata_length+2 < len(actual)

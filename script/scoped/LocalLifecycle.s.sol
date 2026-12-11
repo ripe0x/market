@@ -4,7 +4,7 @@ pragma solidity ^0.8.30;
 import {Script,console2} from "forge-std/Script.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {ERC2981} from "@openzeppelin/contracts/token/common/ERC2981.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {FeePolicy} from "../../contracts/scoped/FeePolicy.sol";
 import {NFTListings} from "../../contracts/scoped/NFTListings.sol";
 import {Payments} from "../../contracts/scoped/Payments.sol";
@@ -29,7 +29,7 @@ contract LocalLifecycle is Script {
         uint256 sellerKey=vm.envUint("SCOPED_LOCAL_KEY");
         uint256 buyerKey=vm.deriveKey("test test test test test test test test test test test junk",1);
         address seller=vm.addr(sellerKey); address buyer=vm.addr(buyerKey);
-        ScopedMarket m=ScopedMarket(vm.envAddress("SCOPED_MARKET"));
+        Market m=Market(vm.envAddress("SCOPED_MARKET"));
         FeePolicy f=FeePolicy(vm.envAddress("SCOPED_FEE"));
         NFTListings helper=NFTListings(vm.envAddress("SCOPED_LISTINGS"));
         require(address(f.market())==address(m) && address(helper.market())==address(m)

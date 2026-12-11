@@ -3,7 +3,7 @@ pragma solidity ^0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC2981} from "@openzeppelin/contracts/interfaces/IERC2981.sol";
-import {ScopedMarket} from "../../contracts/scoped/ScopedMarket.sol";
+import {Market} from "../../contracts/scoped/Market.sol";
 import {FeePolicy} from "../../contracts/scoped/FeePolicy.sol";
 import {NFTPolicy} from "../../contracts/scoped/NFTPolicy.sol";
 import {NFTListings} from "../../contracts/scoped/NFTListings.sol";
@@ -15,7 +15,7 @@ contract ScopedNFTForkTest is Test {
     IERC721 private constant AZUKI=IERC721(0xED5AF388653567Af2F388E6224dC7C4b3241C544);
     address private constant OPEPEN_OWNER=0x16a2EBd556Af2a39eBa349be7D6eba7A57c47711;
     address private constant AZUKI_OWNER=0xC8967D1537F7B995607A1DEa2B0C06E18A9756a2;
-    ScopedMarket m;
+    Market m;
     FeePolicy fee;
     NFTPolicy policy;
     address buyer;
@@ -25,7 +25,7 @@ contract ScopedNFTForkTest is Test {
         assertEq(block.chainid,1); assertEq(block.number,26_559_660);
         buyer=makeAddr("scoped fork buyer"); incomeOwner=makeAddr("scoped fork income");
         vm.deal(buyer,10 ether);
-        m=new ScopedMarket(address(0));
+        m=new Market(address(0));
         fee=new FeePolicy(m,incomeOwner,makeAddr("scoped fork rate"),100);
         fee.initialize();
         policy=new NFTPolicy(m,fee);

@@ -1,6 +1,6 @@
 # Scoped Market integration reference
 
-This document describes the replacement review graph in `contracts/scoped/`. Market is the product name; `ScopedMarket` is the current implementation artifact name, to distinguish it from the preserved previous candidate. This is not a public deployment guide.
+This document describes the replacement review graph in `contracts/scoped/`. The active core is `contracts/scoped/Market.sol:Market`. The root `contracts/Market.sol` belongs to the preserved historical graph. Always select the fully qualified source and artifact. This is not a public deployment guide.
 
 ## Core concepts
 
