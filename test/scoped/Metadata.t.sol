@@ -10,7 +10,7 @@ import {RepriseRenderer} from "../../periphery/RepriseRenderer.sol";
 contract MetadataTarget { function run() external {} }
 contract BrokenMetadata {
     function uri(address,uint256) external pure returns(string memory) {
-        assembly { return(0, 70_000) }
+        assembly { return(0, 70000) }
     }
 }
 contract ScopedMetadataTest is Test {

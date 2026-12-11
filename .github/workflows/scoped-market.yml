@@ -25,9 +25,47 @@ jobs:
           forge build contracts/scoped --sizes --skip test --skip script --no-dynamic-test-linking 2>&1 | tee scoped-evidence/build.log
           forge test --match-path 'test/scoped/*.t.sol' --skip script --no-dynamic-test-linking -vvv 2>&1 | tee scoped-evidence/tests.log
           FOUNDRY_PROFILE=invariant forge test --match-path 'test/scoped/Invariant.t.sol' --skip script --no-dynamic-test-linking -vv 2>&1 | tee scoped-evidence/invariant.log
+      - name: Signed private Anvil lifecycle and readback
+        shell: bash
+        env:
+          SCOPED_LOCAL_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+        run: |
+          set -euo pipefail
+          RPC=http://127.0.0.1:18545
+          anvil --host 127.0.0.1 --port 18545 --chain-id 31337 --hardfork osaka > scoped-evidence/anvil.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for _ in {1..50}; do
+            if cast chain-id --rpc-url "$RPC" >/dev/null 2>&1; then break; fi
+            sleep 0.2
+          done
+          test "$(cast chain-id --rpc-url "$RPC")" = 31337
+          forge script script/scoped/DeployScoped.s.sol:DeployScoped --rpc-url "$RPC" --broadcast --slow --skip test --no-dynamic-test-linking 2>&1 | tee scoped-evidence/deploy.log
+          python3 script/scoped/check_local.py "$RPC" broadcast/DeployScoped.s.sol/31337/run-latest.json | tee scoped-evidence/readback.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: scoped-market-evidence
           path: scoped-evidence/
+          if-no-files-found: warn
+  fork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1.9.1
+        with:
+          version: v1.10.1
+      - run: |
+          set -euo pipefail
+          mkdir -p scoped-fork-evidence
+          git rev-parse HEAD | tee scoped-fork-evidence/revision.txt
+          forge test --match-path 'test/scoped-fork/*.t.sol' --skip script --no-dynamic-test-linking -vvv 2>&1 | tee scoped-fork-evidence/fork.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scoped-market-fork-evidence
+          path: scoped-fork-evidence/
           if-no-files-found: warn
